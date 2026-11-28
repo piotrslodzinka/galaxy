@@ -44,7 +44,7 @@
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.45.4
+//  GALAXY – prototyp v0.47.0
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -59,7 +59,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.45.4',
+  version: 'v0.47.0',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -563,6 +563,15 @@ let checkpoint = loadCheckpoint();
 function loadCheckpointScore() { try { return parseInt(localStorage.getItem('galaxy_checkpoint_score') || '0', 10) || 0; } catch (e) { return 0; } }
 function saveCheckpointScore(v) { try { localStorage.setItem('galaxy_checkpoint_score', String(v)); } catch (e) { } }
 let checkpointScore = loadCheckpointScore();
+// v0.46.0: menu startowe – „Kontynuuj” (zapis na starcie każdego poziomu) i „Start od poziomu” (wynik po każdym bossie osobno)
+const loadJSON = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+const saveJSON = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+let resumeSave = loadJSON('galaxy_resume', null);
+let cpScores = loadJSON('galaxy_cp_scores', {});
+if (checkpoint > 1 && cpScores[checkpoint] == null) { cpScores[checkpoint] = checkpointScore; saveJSON('galaxy_cp_scores', cpScores); }   // przeniesienie dotychczasowego punktu kontynuacji
+const CP_LEVELS = [11, 21, 31, 41];
+const cpLevels = () => CP_LEVELS.filter(l => l <= checkpoint);
+const cpScore = l => cpScores[l] != null ? cpScores[l] : (l === checkpoint ? checkpointScore : 0);
 function loadBest() { try { return parseInt(localStorage.getItem('galaxy_best') || '0', 10) || 0; } catch (e) { return 0; } }
 function saveBest(v) { try { localStorage.setItem('galaxy_best', String(v)); } catch (e) { } }
 function blinkOn(t, T, f0, f1) {
@@ -1188,23 +1197,31 @@ function regroup() {
   launchFighters(list, false);
 }
 
-function startGame(level) {
-  boardOpen = false; statsOpen = false; hint = null;
+function startGame(level, resume = null) {
+  boardOpen = false; statsOpen = false; hint = null; menuReset();
   paused = false;
   fitCanvas();
   computeLayout();
   newGame(START_LEVEL > 1 ? START_LEVEL : (level || 1));
   g.gid = Date.now().toString(36); g.startLevel = g.level;   // v0.45.0: dane testowe – numer gry
   // kontynuacja po bossie: start z zapamiętanym wynikiem; progi dodatkowych statków przesunięte bez przyznawania statków
-  if (START_LEVEL === 1 && level > 1 && level === checkpoint) {
-    g.score = checkpointScore; ST().startScore = checkpointScore; ST().startLevel = level;   // v0.39.2: statystyki – wynik, z którym zaczęto
+  if (START_LEVEL === 1 && level > 1 && (resume || level <= checkpoint)) {
+    const sc = resume ? resume.score : cpScore(level);       // v0.46.0: wynik dla wybranego poziomu (albo z zapisu kontynuacji)
+    g.score = sc; ST().startScore = sc; ST().startLevel = level;   // v0.39.2: statystyki – wynik, z którym zaczęto
     while (g.score >= g.nextExtra) { g.prevExtra = g.nextExtra; g.nextExtra += g.extraGap; g.extraGap += CFG.extraShipGapGrowth; }
   }
+  if (resume && START_LEVEL === 1) {                          // v0.46.0: kontynuacja – zapas i ulepszenia z początku przerwanego poziomu
+    g.reserve = resume.reserve; g.pods = resume.pods ? { ...resume.pods } : g.pods; g.rapidSlots = resume.rapidSlots || g.rapidSlots;
+    g.rapid = resume.rapid || 0; if (resume.shrunk) g.shrunk = true; if (resume.full) equipFull();
+    if (g.tl) { g.tl.equip = teleEquip(); g.tl.ship = { t0: 0, eq: g.tl.equip }; g.tl.ships0 = g.reserve + 1; }
+  }
+  g.resumeLv = 0;
   state = 'playing';
 }
 
 function endGame() {
   if (state === 'end') return;                         // v0.30.0: tylko raz (wynik zapisuje się do „Twoich”)
+  clearResume();                                             // v0.46.0: po końcu gry „Kontynuuj” znika
   teleLevelEnd('gameover');                                  // v0.45.0
   flushPool();                                              // niepodliczone bonusy poziomu wliczają się do wyniku
   const newRecord = g.score > best;
@@ -1771,7 +1788,15 @@ function updateDive(f, dt) {
   }
 }
 
+function saveResume() {                                     // v0.46.0: zapis na starcie poziomu (do „Kontynuuj”)
+  if (!g || g.test || START_LEVEL > 1) return;
+  resumeSave = { level: g.level, score: g.score, reserve: g.reserve, pods: g.pods ? { ...g.pods } : null, rapid: g.rapid || 0,
+    rapidSlots: g.rapidSlots || CFG.rapidSlotsBase, shrunk: !!g.shrunk, full: !!g.fullArm, mode: DIFF_MODE, v: CFG.version };
+  saveJSON('galaxy_resume', resumeSave);
+}
+function clearResume() { resumeSave = null; saveJSON('galaxy_resume', null); }
 function update(dt) {
+  if (!g.test && g.resumeLv !== g.level && !g.complete) { g.resumeLv = g.level; saveResume(); }
   if (g.tl && !g.transition) g.tl.t += dt;                   // v0.45.0: dane testowe – czas poziomu (czas gry)
   const { sw, sh, FW, FH, fw, fh } = g;
   const P = g.player, DP = g.P;
@@ -2346,6 +2371,7 @@ function update(dt) {
       checkpoint = g.level + 1; saveCheckpoint(checkpoint);
       checkpointScore = g.score + g.transition.total; saveCheckpointScore(checkpointScore);
     }
+    if (B && !g.test) { cpScores[g.level + 1] = g.score + g.transition.total; saveJSON('galaxy_cp_scores', cpScores); }   // v0.46.0: wynik po tym bossie (ostatni raz)
     g.formationActive = false; g.regrouping = false;
     }
   }
@@ -2534,20 +2560,23 @@ function drawRocket(s) {
 function drawCapsules() {
   if (!g.capsules) return;
   const r = g.sw * CFG.capsuleRadiusPct;
-  for (const c of g.capsules) {
-    if (c.type === 'life') { drawLifeCapsule(c.x, c.y, r, c.rot || 0); continue; }   // v0.35.0
-    if (c.type === 'full') { drawFullCapsule(c.x, c.y, r); continue; }   // v0.44.0
+  for (const c of g.capsules) drawCapsule(c, r);
+}
+function drawCapsule(c, r) {                                  // v0.46.0: także w „O grze”
+  {
+    if (c.type === 'life') { drawLifeCapsule(c.x, c.y, r, c.rot || 0); return; }   // v0.35.0
+    if (c.type === 'full') { drawFullCapsule(c.x, c.y, r); return; }   // v0.44.0
     ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
     ctx.fillStyle = CFG.colors.bg; ctx.fill();
     ctx.lineWidth = r * 0.16; ctx.strokeStyle = c.type === 'rapid' ? CFG.colors.boost : c.type === 'shrink' ? CFG.colors.bonus : CFG.colors.ship; ctx.stroke();
-    if (c.type === 'shrink') { drawShrinkSymbol(c.x, c.y, r); continue; }   // od v0.16.0: zielony symbol zmniejszenia
-    if (c.type === 'rapid') { drawBolt(c.x, c.y, r * 1.25, CFG.colors.boost); continue; }  // symbol: pomarańczowa błyskawica
+    if (c.type === 'shrink') { drawShrinkSymbol(c.x, c.y, r); return; }   // od v0.16.0: zielony symbol zmniejszenia
+    if (c.type === 'rapid') { drawBolt(c.x, c.y, r * 1.25, CFG.colors.boost); return; }  // symbol: pomarańczowa błyskawica
     if (c.type === 'podL' || c.type === 'podR') {                 // symbol: mały statek z jednym skrzydłem (lewym albo prawym)
       const tw = r * 0.62, th = tw * 0.87, pw = tw * 0.5, ph = th * 0.5, sgn = c.type === 'podL' ? -1 : 1, base = c.y + th * 0.55;
       const cx = c.x - sgn * pw * 0.45;
       drawShip(cx, c.y + th * 0.05, tw, th);
       drawShip(cx + sgn * (tw / 2 + pw * 0.2 + pw / 2), base - ph / 2, pw, ph);
-      continue;
+      return;
     }
     const tw = r * 0.62, th = tw * 0.87, dx = r * 0.36;            // symbol: dwa małe trójkąty (skrzydła)
     drawShip(c.x - dx, c.y + th * 0.1, tw, th);
@@ -2621,6 +2650,7 @@ const SFX = (() => {
   const Ly = (wave, f0, f1, dur, vol, delay = 0, extra = {}) => ({ wave, f0, f1, dur, vol, delay, ...extra });
   const DEF = {
     shot:      { gap: 0.05, layers: [Ly('square', 1400, 420, 0.06, 0.10)] },
+    menu:      { gap: 0.03, layers: [Ly('triangle', 1900, 1300, 0.035, 0.09)] },   // v0.46.0: klik w menu
     hit:       { gap: 0.04, layers: [Ly('triangle', 1800, 1500, 0.05, 0.22), Ly('square', 900, 900, 0.03, 0.06)] },
     kill:      { gap: 0.04, layers: [Ly('noise', 9000, 6000, 0.06, 0.30), Ly('square', 220, 180, 0.05, 0.14)] },   // wariant I „Klik 8-bit” (v0.9.2)
     enemyShot: { gap: 0.06, layers: [Ly('sawtooth', 520, 260, 0.10, 0.06)] },
@@ -2972,13 +3002,13 @@ function text(str, x, y, size, color, weight = '700', align = 'center', font = F
 const MONO = FONT;   // cyfry też w Oxanium
 
 // v0.40.0: logo A – napis GALAXY, obie litery A to trójkąty statku; opcjonalny podpis SPACE SHOOTER
-function drawLogo(cx, cy, size, sub = false) {
+function drawLogo(cx, cy, size, sub = false, left = false) {
   ctx.font = `800 ${size}px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = CFG.colors.text;
   const sp = size * 0.04, tw = size * 0.72, tg = size * 0.02;
   const parts = ['G', 'A', 'L', 'A', 'XY'], w = parts.map(t => t === 'A' ? tw + 2 * tg : ctx.measureText(t).width);
   const total = w.reduce((a, b) => a + b, 0) + sp * (parts.length - 1);
   const base = cy + size * 0.36;                           // linia bazowa: litery wyśrodkowane pionowo na cy
-  let x = cx - total / 2;
+  let x = left ? cx : cx - total / 2;
   parts.forEach((t, i) => {
     if (t === 'A') drawPoly([[x + tg + tw / 2, base - size * 0.72], [x + tg + tw, base], [x + tg, base]], CFG.colors.ship);
     else { ctx.fillStyle = CFG.colors.text; ctx.fillText(t, x, base); }
@@ -3587,6 +3617,25 @@ const inRect = (p, b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= 
 // Przyciski: ekran startowy (gdy jest punkt kontynuacji) i ekran końca
 const startButtons = () => [{ b: buttonRect(LH * 0.545), label: 'Nowa gra', level: 1 },
                             { b: buttonRect(LH * 0.625), label: `Od poziomu ${checkpoint}`, level: checkpoint, alt: true }];
+function endLayout() {                                         // v0.47.0
+  const rows = [['Poziom', endInfo.complete ? '50 + finał' : `LEVEL ${endInfo.level}`], ['Wynik', fmtPts(endInfo.score)],
+    ['Najlepszy', endInfo.newRecord ? `${fmtPts(best)} · nowy rekord!` : fmtPts(best), endInfo.newRecord ? CFG.colors.accent : null]];
+  if (endInfo.rank) rows.push(['Świat dziś', `${fmtNum(endInfo.rank.world)}. miejsce`, CFG.colors.ship], ['Znajomi', `${endInfo.rank.friends}. miejsce`, CFG.colors.ship]);
+  const sep = L.fy + 220 + rows.length * 62, y0 = sep + 100, items = [{ key: 'new', icon: 'play', label: 'Zagraj od nowa', col: CFG.colors.ship }];
+  if (checkpoint > 1) items.push({ key: 'cp', icon: 'lv', label: `Od poziomu ${checkpoint}`, info: `${fmtPts(cpScore(checkpoint))} pkt`, level: checkpoint });
+  items.push({ key: 'board', icon: 'cup', label: 'Wyniki' }, { key: 'stats', icon: 'chart', label: 'Statystyki' }, { key: 'menu', icon: 'home', label: 'Menu' });
+  const st = Math.min(112, (L.fy + L.fh - 70 - y0) / Math.max(1, items.length - 1));   // niski ekran – ciaśniej
+  items.forEach((m, i) => m.y = y0 + i * st);
+  return { rows, sep, items };
+}
+function endTap(p) {
+  if (performance.now() - endShownAt <= 400) return;
+  const m = endLayout().items.find(q => Math.abs(p.y - q.y) < 56); if (!m) return;
+  SFX.play('menu');
+  if (m.key === 'new') startGame(1); else if (m.key === 'cp') startGame(m.level);
+  else if (m.key === 'board') boardOpen = true; else if (m.key === 'stats') openStats(0);
+  else if (m.key === 'menu') { state = 'start'; menuReset(); }
+}
 const endButtons = () => {                                     // v0.30.0: przyciski ułożone od dołu ramki z miejscem w rankingu (mieszczą się też na niskich ekranach)
   const y1 = Math.min(LH * 0.726, L.fy + L.fh - (checkpoint > 1 ? 388 : 230)), y2 = y1 + 120, b3 = buttonRect(checkpoint > 1 ? y2 + 110 + 48 : y2); b3.h = 90;
   return [{ b: buttonRect(y1), label: 'Zagraj od początku', level: 1 }]
@@ -3601,6 +3650,233 @@ function drawButton({ b, label, alt, level }) {
   // pod przyciskiem kontynuacji: mały, neutralny napis z wynikiem (mniejszy niż BONUS)
   if (level > 1) text(`będziesz kontynuować z ${checkpointScore} pkt`, LW / 2, b.y + b.h + 26, 24, CFG.colors.muted, '500');
 }
+
+
+// ---------- v0.47.0: ekrany w stylu menu (mockup „Pauza, Ustawienia, Wyniki, Statystyki – w stylu menu”, decyzja 184) ----------
+// tło jak w grze, tytuł w lewym górnym rogu ze strzałką wstecz (zamiast przycisku „Wróć”), zakładki-napisy z podkreśleniem
+const SX = () => L.fx + 70;                                     // lewa krawędź treści
+function drawScreenBg(dim = 0) {
+  ctx.save(); roundRectPath(L.fx, L.fy, L.fw, L.fh, CFG.frameRadiusDp / scale); ctx.fillStyle = CFG.colors.bg; ctx.fill(); ctx.clip(); ctx.translate(L.fx, L.fy); BG.draw(); ctx.restore();
+  drawFrame();
+}
+function drawHeader(title, back = true, right = null) {
+  const x0 = SX(), y = L.fy + 106;
+  if (back) { ctx.save(); ctx.strokeStyle = CFG.colors.muted; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(x0 + 18, y - 18); ctx.lineTo(x0, y); ctx.lineTo(x0 + 18, y + 18); ctx.stroke(); ctx.restore(); }
+  text(title, back ? x0 + 50 : x0, y, 56, CFG.colors.text, '800', 'left');
+  if (right) text(right, L.fx + L.fw - 70, y, 30, CFG.colors.muted, '600', 'right');
+}
+const backHit = p => p.x >= L.fx && p.x < L.fx + L.fw * 0.6 && p.y >= L.fy && p.y < L.fy + 175;
+function textTabs(y, labels, x0 = SX()) {                        // prostokąty zakładek-napisów
+  ctx.font = `700 34px ${FONT}`; let x = x0;
+  return labels.map(l => { const w = ctx.measureText(l).width, r = { x: x - 14, y: y - 36, w: w + 28, h: 72, tx: x, tw: w, l }; x += w + 52; return r; });
+}
+function drawTextTabs(rs, act) {
+  rs.forEach((r, i) => { const on = i === act; text(r.l, r.tx, r.y + 36, 34, on ? CFG.colors.ship : CFG.colors.muted, on ? '700' : '600', 'left');
+    if (on) { ctx.fillStyle = CFG.colors.ship; ctx.fillRect(r.tx, r.y + 60, r.tw, 5); } });
+}
+function listItem(y, icon, label, o = {}) {                     // ikonka + napis jak w menu
+  const x = SX() + (o.indent || 0), col = o.col || CFG.colors.text, icol = o.icol || o.col || CFG.colors.muted;
+  menuIcon(icon, x + 23, y, 46, icol);
+  text(label, x + 72, y, o.size || 50, col, '700', 'left');
+  if (o.info) text(o.info, L.fx + L.fw - 70, y, 30, CFG.colors.muted, '500', 'right');
+  if (o.sub) text(o.sub, x + 72, y + 46, 28, o.subCol || CFG.colors.muted, '500', 'left');
+  return { x: L.fx, y: y - 56, w: L.fw, h: o.sub ? 140 : 112 };
+}
+
+// ---------- v0.46.0: menu startowe (mockup „Menu startowe – minimalistyczne”, decyzja 183) ----------
+// Ikonka + napis, menu u góry do lewej, logo na dole; pozycje z opcjami rozwijają się w miejscu; klik – cichy dźwięk.
+const menu = { open: null, sub: null, page: null, scroll: 0, pos: {}, last: 0, ms: 0, msT: 0 };
+let aboutDrag = null, menuDrag = null;   // v0.46.1: menu przewijane
+function menuReset() { menu.open = null; menu.sub = null; menu.page = null; menu.scroll = 0; menu.pos = {}; menu.ms = menu.msT = 0; }
+const menuArea = () => { const by = L.fy + L.fh - 70; return { top: L.fy + 90, bottom: by - 105 }; };   // v0.46.1: menu nad logo, przewijane
+const fmtPts = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+function menuIcon(name, x, y, s, c) {                           // x, y – środek ikonki; linie jak w mockupie
+  ctx.save(); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = s * 0.11; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const u = s / 14, X = k => x + (k - 7) * u, Y = k => y + (k - 7) * u, line = pts => { ctx.beginPath(); pts.forEach(([a, b], i) => i ? ctx.lineTo(X(a), Y(b)) : ctx.moveTo(X(a), Y(b))); ctx.stroke(); };
+  switch (name) {
+    case 'play': ctx.beginPath(); ctx.moveTo(X(3), Y(1)); ctx.lineTo(X(13), Y(7)); ctx.lineTo(X(3), Y(13)); ctx.closePath(); ctx.fill(); break;
+    case 'cup': line([[3, 1], [11, 1], [11, 5]]); ctx.beginPath(); ctx.arc(X(7), Y(5), 4 * u, 0, Math.PI); ctx.stroke(); line([[3, 1], [3, 5]]); line([[7, 9], [7, 12]]); line([[4, 13], [10, 13]]);
+      ctx.beginPath(); ctx.arc(X(2.2), Y(4), 1.6 * u, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke(); ctx.beginPath(); ctx.arc(X(11.8), Y(4), 1.6 * u, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke(); break;
+    case 'chart': line([[1, 12], [5, 7], [8, 9], [13, 2]]); break;
+    case 'gear': ctx.beginPath(); ctx.arc(x, y, 2.4 * u, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([2.2 * u, 1.5 * u]); ctx.beginPath(); ctx.arc(x, y, 5.6 * u, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); break;
+    case 'info': ctx.beginPath(); ctx.arc(x, y, 6 * u, 0, Math.PI * 2); ctx.stroke(); line([[7, 6], [7, 10]]); ctx.beginPath(); ctx.arc(X(7), Y(3.8), 0.9 * u, 0, Math.PI * 2); ctx.fill(); break;
+    case 'resume': ctx.beginPath(); ctx.arc(x, y, 5 * u, -0.3 * Math.PI, 1.7 * Math.PI * 0.95); ctx.stroke(); line([[10, 0.5], [10.5, 3.5], [7.5, 4]]); break;
+    case 'new': line([[7, 2], [7, 12]]); line([[2, 7], [12, 7]]); break;
+    case 'lv': line([[2, 12], [2, 8], [6, 8], [6, 4], [10, 4], [10, 1], [13, 1]]); break;
+    case 'dot': ctx.beginPath(); ctx.arc(x, y, 1.6 * u, 0, Math.PI * 2); ctx.fill(); break;
+    case 'exit': line([[8, 2], [2, 2], [2, 12], [8, 12]]); line([[6, 7], [13, 7]]); line([[10, 4], [13, 7], [10, 10]]); break;   // v0.47.0
+    case 'home': line([[1.5, 7], [7, 2], [12.5, 7]]); line([[3, 6], [3, 12.5], [11, 12.5], [11, 6]]); break;
+    case 'x': line([[3, 3], [11, 11]]); line([[11, 3], [3, 11]]); break;
+    case 'check': line([[2, 7.5], [5.5, 11], [12, 3]]); break;
+  }
+  ctx.restore();
+}
+function menuChevron(x, y, s, c, open) {
+  ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = s * 0.1; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+  if (open) { ctx.moveTo(x - s * 0.28, y - s * 0.14); ctx.lineTo(x, y + s * 0.14); ctx.lineTo(x + s * 0.28, y - s * 0.14); }
+  else { ctx.moveTo(x - s * 0.12, y - s * 0.28); ctx.lineTo(x + s * 0.16, y); ctx.lineTo(x - s * 0.12, y + s * 0.28); }
+  ctx.stroke(); ctx.restore();
+}
+const ABOUT_SECTIONS = [['play', 'Jak grać'], ['ship', 'Statek i ulepszenia'], ['caps', 'Kapsuły'], ['enemies', 'Wrogowie'], ['boss', 'Bossowie'], ['camp', 'Kampania'], ['score', 'Punktacja'], ['news', 'Co nowego']];
+function menuItems() {
+  const it = [], M = [['play', 'Graj', 'graj'], ['cup', 'Wyniki', 'wyniki'], ['chart', 'Statystyki', 'stats'], ['gear', 'Ustawienia', 'settings'], ['info', 'O grze', 'about']];
+  for (const [icon, label, key] of M) {
+    it.push({ key, lvl: 0, icon, label, expand: key === 'graj' || key === 'about' ? menu.open === key : undefined });
+    if (menu.open !== key) continue;
+    if (key === 'graj') {
+      if (resumeSave && START_LEVEL === 1) it.push({ key: 'cont', lvl: 1, icon: 'resume', label: 'Kontynuuj', info: `L${resumeSave.level} · ${fmtPts(resumeSave.score)} pkt` });
+      it.push({ key: 'new', lvl: 1, icon: 'new', label: 'Nowa gra' });
+      const cps = START_LEVEL === 1 ? cpLevels() : [];
+      if (cps.length) {
+        it.push({ key: 'from', lvl: 1, icon: 'lv', label: 'Start od poziomu', expand: menu.sub === 'from' });
+        if (menu.sub === 'from') for (const l of cps) it.push({ key: 'lv' + l, lvl: 2, icon: 'dot', label: `Level ${l}`, info: `${fmtPts(cpScore(l))} pkt`, level: l });
+      }
+    } else for (const [id, name] of ABOUT_SECTIONS) it.push({ key: 'page:' + id, lvl: 1, icon: 'dot', label: name, page: id });
+  }
+  // pozycje docelowe (od góry); po każdej rozwiniętej grupie odstęp
+  let y = menuArea().top + 60, prevLvl = 0;
+  for (const m of it) {
+    if (m.lvl === 0 && prevLvl > 0) y += 30;
+    m.h = m.lvl === 0 ? 113 : m.lvl === 1 ? 90 : 80; m.ty = y + m.h / 2 - (m.lvl ? 14 : 0); y += m.h; prevLvl = m.lvl;
+  }
+  it.contentH = y + 30 - menuArea().top;
+  return it;
+}
+function drawMenu(now) {
+  const dt = Math.min(0.05, menu.last ? (now - menu.last) / 1000 : 0); menu.last = now;
+  const items = menuItems(), x0 = L.fx + 92, W = CFG.colors.text, dimAll = !!menu.open, A = menuArea(), viewH = A.bottom - A.top;
+  const maxS = Math.max(0, items.contentH - viewH);
+  if (!menuDrag) menu.msT = clamp(menu.msT, 0, maxS); menu.ms += (menu.msT - menu.ms) * Math.min(1, dt * 14); if (menuDrag) menu.ms = menu.msT;
+  ctx.save(); ctx.beginPath(); ctx.rect(L.fx, A.top, L.fw, viewH); ctx.clip();
+  ctx.translate(0, -menu.ms);
+  for (const m of items) {
+    const P = menu.pos[m.key] || (menu.pos[m.key] = { y: m.lvl ? m.ty - 30 : m.ty, a: m.lvl ? 0 : 1 });
+    P.y += (m.ty - P.y) * Math.min(1, dt * 16); P.a = Math.min(1, P.a + dt * 6); m.y = P.y;
+    const x = x0 + m.lvl * 80, active = (m.lvl === 0 && menu.open === m.key) || (m.key === 'from' && menu.sub === 'from');
+    const dim = m.lvl === 0 && dimAll && !active, col = active ? CFG.colors.ship : dim ? '#4a5573' : W, icol = active ? CFG.colors.ship : dim ? '#4a5573' : CFG.colors.muted;
+    const fs = m.lvl === 0 ? 50 : m.lvl === 1 ? 43 : 40;
+    ctx.globalAlpha = P.a;
+    menuIcon(m.icon, x + 23, m.y, m.lvl === 0 ? 46 : 40, icol);
+    text(m.label, x + 72, m.y, fs, col, m.lvl === 0 ? '700' : '600', 'left');
+    const rx = L.fx + L.fw - 70;
+    if (m.info) text(m.info, rx, m.y, 30, CFG.colors.muted, '500', 'right');
+    if (m.expand !== undefined) menuChevron(rx - 12, m.y, 40, icol, m.expand);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  for (const k in menu.pos) if (!items.some(m => m.key === k)) delete menu.pos[k];
+  if (maxS > 0) {                                             // pasek przewijania + wygaszenie przy krawędziach
+    const bh = viewH * viewH / items.contentH, byy = A.top + (viewH - bh) * (menu.ms / maxS); ctx.fillStyle = BTN.line; ctx.fillRect(L.fx + L.fw - 24, byy, 8, bh);
+  }
+  // na dole: logo (do lewej); v0.46.1: bez najlepszego wyniku
+  drawLogo(x0, L.fy + L.fh - 100, 74, false, true);
+}
+function menuTap(p) {
+  const items = menuItems(), A = menuArea(); if (p.y < A.top || p.y > A.bottom) return; p = { x: p.x, y: p.y + menu.ms };
+  const m = items.find(q => p.y >= q.ty - q.h / 2 && p.y <= q.ty + q.h / 2 && p.x >= L.fx && p.x <= L.fx + L.fw);
+  if (!m) return;
+  SFX.play('menu');
+  if (m.key === 'graj' || m.key === 'about') { menu.open = menu.open === m.key ? null : m.key; menu.sub = null; if (menu.open) menu.msT = Math.max(0, m.ty - m.h / 2 - A.top - 20); else menu.msT = 0; return; }   // v0.46.1: rozwinięta grupa przewija się do góry
+  if (m.key === 'wyniki') { boardOpen = true; return; }
+  if (m.key === 'stats') { openStats(1); return; }
+  if (m.key === 'settings') { settingsOpen = true; return; }
+  if (m.key === 'cont') { startGame(resumeSave.level, resumeSave); return; }
+  if (m.key === 'new') { startGame(1); return; }
+  if (m.key === 'from') { menu.sub = menu.sub === 'from' ? null : 'from'; return; }
+  if (m.level) { startGame(m.level); return; }
+  if (m.page) { menu.page = m.page; menu.scroll = 0; }
+}
+// ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
+/*NEWS*/const NEWS = [{"v": "v0.47.0 · 2026-11-29", "items": ["Pauza, Ustawienia, Wyniki, Statystyki, ekran końca gry i ekran zgody na dane testowe w stylu nowego menu: tło jak w grze, tytuł w lewym górnym rogu, strzałka wstecz zamiast przycisku „Wróć”, akcje jako ikonka + napis zamiast dużych przycisków.", "Pauza: menu Wznów, Ustawienia, Wyniki, Statystyki i (na czerwono) Wyjdź do menu – dwa dotknięcia; dotknięcie poza menu wznawia grę. Ikonki z rogów pauzy zniknęły.", "Wyniki i Statystyki: zakładki jako napisy z podkreśleniem.", "Ustawienia: małe przełączniki i cienkie suwaki.", "Koniec gry: podsumowanie do lewej (poziom, wynik, najlepszy, miejsca w rankingu) i akcje: Zagraj od nowa, Od poziomu N, Wyniki, Statystyki, Menu (nowe – powrót do menu startowego).", "Na niskich ekranach Ustawienia i ekran końca gry są ciaśniejsze, żeby wszystko się mieściło."]}, {"v": "v0.46.1 · 2026-11-29", "items": ["Menu startowe przewija się palcem (i kółkiem myszy), gdy nie mieści się nad logo; rozwinięta grupa (np. O grze) sama przesuwa się do góry.", "Z ekranu startowego zniknął najlepszy wynik (jest w Wynikach i Statystykach)."]}, {"v": "v0.46.0 · 2026-11-29", "items": ["Nowy ekran startowy: tło jak w grze, menu u góry do lewej (ikonka + napis), na dole najlepszy wynik i logo. Zamiast „Dotknij, aby zacząć”: Graj, Wyniki, Statystyki, Ustawienia, O grze.", "Graj rozwija się w miejscu: Kontynuuj (wraca na początek przerwanego poziomu – z wynikiem, statkami i ulepszeniami z tamtej chwili), Nowa gra, Start od poziomu (L11, L21, L31, L41 – po pokonanych bossach, z wynikiem z ostatniego razu).", "O grze: kompendium w grze – Jak grać, Statek i ulepszenia, Kapsuły, Wrogowie, Bossowie, Kampania, Punktacja, Co nowego.", "Cichy klik przy każdym dotknięciu pozycji menu."]}, {"v": "v0.45.4 · 2026-11-28", "items": ["Gra ma własną ikonę na karcie przeglądarki: niebieski statek na ciemnym tle (jak „A” w logo). Ta sama ikona przy „Dodaj do ekranu głównego” na telefonie."]}, {"v": "v0.45.3 · 2026-11-28", "items": ["Dane testowe: każdy utracony statek to osobny wiersz w zakładce „utraty” arkusza – uzbrojenie statku przy wlocie i w chwili utraty (skrzydłowi, przyspieszenie, zmniejszenie, pełne uzbrojenie), jak długo żył, co go zniszczyło i kto strzelał, ilu wrogów było na planszy, gdzie stał statek, ile statków zostało w zapasie.", "W wierszu poziomu dochodzi uzbrojenie na końcu poziomu (obok uzbrojenia na starcie)."]}];/*/NEWS*/
+const ABOUT = {
+  play: [
+    { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
+    { t: 'Cel', d: 'Zestrzel całą eskadrę, aby przejść poziom. Im szybciej, tym większy bonus za czas (zielony licznik BONUS w rogu planszy).' },
+    { t: 'Pauza i dźwięk', d: 'Przyciski w lewym górnym rogu planszy. Dotknięcie planszy wznawia grę; „Wyjdź do menu” (dotknąć dwa razy) przerywa grę – wrócisz do niej przez „Kontynuuj”.' },
+    { t: 'Aura', d: 'Niebieska aura chroni nowy statek przez 5 s, zielona – w przerwie między poziomami. Myśliwiec, który w nią wleci, ginie.' },
+    { t: 'Podpowiedzi', d: 'Przy pierwszym spotkaniu czegoś nowego gra zatrzymuje się i wyjaśnia. Wyłączysz je w Ustawieniach.' }],
+  ship: [
+    { ic: 'ship', t: 'Zapas statków', d: 'Zaczynasz z 3 statkami, najwyżej 5. Dodatkowe dostajesz za progi punktów: 1000, 3000, 6000, 10 000…' },
+    { ic: 'pods', t: 'Skrzydłowi', d: 'Dwa małe statki obok skrzydeł strzelają razem z Tobą. Trafiony skrzydłowy znika, statek żyje dalej.' },
+    { ic: 'rapid', t: 'Przyspieszenie', d: 'Każda kapsuła: strzelanie szybsze o 20%. Maksimum rośnie po każdym parzystym bossie.' },
+    { ic: 'shrink', t: 'Zmniejszenie', d: 'Statek maleje do wielkości myśliwców – łatwiej przemknąć między pociskami. Tylko na poziomach z mniejszymi myśliwcami.' },
+    { t: 'Po utracie statku', d: 'Ulepszenia przepadają, ale z wraku wyskakują kapsuły – nowy statek może je zebrać.' }],
+  caps: [
+    { ic: 'pods', t: 'Skrzydłowi – oba', d: 'Co 100 zniszczonych wrogów (co 150 przy dużej eskadrze). Gdy masz obu: +50 pkt.' },
+    { ic: 'podL', t: 'Skrzydłowy – jeden', d: 'Lewy albo prawy, wg symbolu. Czasem przy zestrzeleniu myśliwca i z wraku statku.' },
+    { ic: 'rapid', t: 'Przyspieszenie', d: 'Czasem przy trafieniu myśliwca. Przy maksimum: +50 pkt.' },
+    { ic: 'shrink', t: 'Zmniejszenie', d: 'Rzadko przy zestrzeleniu, z wraku zmniejszonego statku i od Bossa 4.' },
+    { ic: 'life', t: 'Statek', d: 'Bardzo rzadko przy zestrzeleniu i z co piątego bossa: dodatkowy statek w zapasie.' },
+    { ic: 'full', t: 'Pełne uzbrojenie', d: 'Tylko z ostatniego bossa (L50): szybsze strzelanie o 200%, obaj skrzydłowi i działka rakietowe do końca kampanii.' },
+    { t: 'Jak zbierać', d: 'Kapsuły spadają wolno i same lecą do statku, gdy jest blisko.' }],
+  enemies: [
+    { en: 'normal', t: 'Myśliwiec', d: 'Podstawowy. Strzela w dół, czasem nurkuje – kolor przed nurkowaniem zdradza wariant.' },
+    { en: 'armored', t: 'Pancerny', d: 'Kropki nad myśliwcem: tyle trafień więcej wytrzyma.' },
+    { en: 'gunner', t: 'Strzelec', d: 'Strzela często, wytrzymuje 3 trafienia.' },
+    { en: 'twin', t: 'Dwójkowy', d: 'Strzela dwoma pociskami na skos.' },
+    { en: 'split', t: 'Rozdzielacz', d: 'Pocisk liniowy prosto w dół.' },
+    { en: 'slash', t: 'Ukośnik', d: 'Pocisk po skosie – uważaj przy krawędziach.' },
+    { en: 'cluster', t: 'Kasetowy', d: 'Zrzuca bombę, która rozpada się na odłamki. Bombę można zestrzelić.' },
+    { en: 'rocket', t: 'Rakietowiec', d: 'Rakieta skręca za statkiem. Zestrzel ją albo zrób unik w ostatniej chwili.' },
+    { en: 'medic', t: 'Medyk', d: 'Co 5 s dokłada sąsiadom kropkę pancerza. Warto go strącić najpierw.' },
+    { en: 'shield', t: 'Tarczownik', d: 'Łuk z płyt osłania 3 pola pod nim. Każda płyta pęka od trafienia; trafiony Tarczownik traci cały łuk.' },
+    { en: 'bonus', t: 'Zielony statek', d: 'Gdy BONUS dojdzie do zera, dołącza do eskadry. Wytrzymuje 5 trafień i daje premię.' }],
+  boss: [
+    { t: 'Statek-matka', d: 'Co 10 poziomów. Kadłub chroni pancerz z płyt – każda pęka od trafienia, kadłub trafisz przez dziurę.' },
+    { t: 'Eskorta', d: 'Myśliwce w kolumnach i rzędzie pod bossem. Wolne miejsca zajmują sąsiedzi, więc eskorta zawsze stoi przed bossem. Od Bossa 2 przed eskortą stają Tarczownicy.' },
+    { t: 'Posiłki', d: 'Gdy eskorta topnieje, na kadłubie miga POSIŁKI! i przylatują nowe myśliwce. Każdy kolejny boss wzywa je częściej.' },
+    { t: 'Nagrody', d: 'Pokonany boss zostawia kapsuły – im dalszy boss, tym więcej. Ostatni (L50) daje Pełne uzbrojenie.' },
+    { t: 'Start od poziomu', d: 'Po pokonaniu bossa możesz kolejną grę zacząć od poziomu za nim (Graj → Start od poziomu).' }],
+  camp: [
+    { t: '50 poziomów', d: 'Pięć aktów po 10 poziomów; każdy kończy boss. Eskadry rosną, a wrogowie są coraz mniejsi.' },
+    { t: 'Nowi wrogowie', d: 'Pierwsze spotkanie z nowym typem oznacza napis NOWY na ekranie przejścia.' },
+    { t: 'Utrudnienia', d: 'Na ekranie przejścia widać, co się zaostrza (tempo, ogień, nurkowania…) – nazwa i poziom.' },
+    { t: 'Posiłki eskadry', d: 'Od L18 w połowie poziomu (później też przy 3/4) zapowiadana eskadra posiłków wlatuje od góry.' },
+    { t: 'Ostatnia fala', d: 'Po Bossie 5: napis OSTATNIA FALA i eskadra 15 × 5. Zestrzel ją, aby ukończyć kampanię.' }],
+  score: [
+    { t: 'Zestrzelenie', d: '1 pkt za myśliwiec + 1 pkt za każdą kropkę pancerza.' },
+    { t: 'Seria', d: 'Każde kolejne trafienie z rzędu daje 1 pkt więcej; co 5. trafienie +10 pkt. Pudło zeruje serię.' },
+    { t: 'W locie', d: '+5 pkt za trafienie nurkującego myśliwca.' },
+    { t: 'Bonus za czas', d: '60 pkt minus czas poziomu w sekundach (bez bossów).' },
+    { t: 'Podsumowanie', d: 'Bonusy z poziomu doliczają się na ekranie przejścia. Kapsuły ponad komplet dają +25 / +50 pkt.' }],
+};
+function aboutRows(id) { return id === 'news' ? NEWS.map(n => ({ t: n.v, d: n.items.join(' • ') })) : (ABOUT[id] || []); }
+function drawAboutIcon(r, x, y, s) {
+  if (r.en) {
+    const w = s, h = w * Math.sqrt(3) / 2;
+    if (r.en === 'armored') { drawTypeShape('normal', x, y, w, h, CFG.colors.armored); for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.arc(x + (i - 0.5) * w * 0.22, y - h * 0.72, w * 0.06, 0, Math.PI * 2); ctx.fillStyle = CFG.colors.fighter; ctx.fill(); } return; }
+    if (r.en === 'bonus') { drawTypeShape('normal', x, y, w, h, CFG.colors.bonus); return; }
+    drawTypeShape(r.en === 'normal' ? 'normal' : r.en, x, y, w, h, r.en === 'normal' ? CFG.colors.fighter : typeColor(r.en)); return;
+  }
+  if (r.ic === 'ship') { drawShip(x, y, s, s * 0.87); return; }
+  if (r.ic) drawCapsule({ type: r.ic, x, y }, s * 0.55);
+}
+function aboutLayout() {
+  const top = L.fy + 250, bottom = L.fy + L.fh - 40, x0 = L.fx + 70;
+  return { top, bottom, x0, back: { x: L.fx + 20, y: L.fy + 40, w: 140, h: 130 } };
+}
+function drawAbout() {
+  const A = aboutLayout(), sec = ABOUT_SECTIONS.find(s => s[0] === menu.page), rows = aboutRows(menu.page);
+  ctx.save(); roundRectPath(L.fx, L.fy, L.fw, L.fh, CFG.frameRadiusDp / scale); ctx.fillStyle = CFG.colors.bg; ctx.fill(); ctx.clip(); BG.draw(); ctx.restore(); drawFrame();
+  ctx.save(); ctx.strokeStyle = CFG.colors.muted; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';   // strzałka wstecz
+  ctx.beginPath(); ctx.moveTo(A.x0 + 18, L.fy + 88); ctx.lineTo(A.x0, L.fy + 106); ctx.lineTo(A.x0 + 18, L.fy + 124); ctx.stroke(); ctx.restore();
+  text(sec ? sec[1] : '', A.x0 + 50, L.fy + 105, 56, CFG.colors.text, '800', 'left');
+  text('O grze', A.x0 + 50, L.fy + 160, 30, CFG.colors.muted, '500', 'left');
+  const icoW = 70, tx = A.x0 + (rows.some(r => r.en || r.ic) ? icoW + 30 : 0), tw = L.fx + L.fw - 70 - tx;
+  let h = 0; const laid = rows.map(r => { const lines = wrapLines(r.d, tw, 31); const hh = 56 + lines.length * 42 + 34; const o = { r, lines, y: h, hh }; h += hh; return o; });
+  const viewH = A.bottom - A.top; menu.scroll = clamp(menu.scroll, 0, Math.max(0, h - viewH));
+  ctx.save(); ctx.beginPath(); ctx.rect(L.fx, A.top - 10, L.fw, viewH + 10); ctx.clip();
+  for (const o of laid) {
+    const y = A.top - menu.scroll + o.y; if (y > A.bottom || y + o.hh < A.top - 20) continue;
+    if (o.r.en || o.r.ic) drawAboutIcon(o.r, A.x0 + icoW / 2, y + 34, 60);
+    text(o.r.t, tx, y + 24, 40, CFG.colors.text, '700', 'left');
+    o.lines.forEach((l, i) => text(l, tx, y + 72 + i * 42, 31, CFG.colors.muted, '500', 'left'));
+  }
+  ctx.restore();
+  if (h > viewH) { const bh = viewH * viewH / h, by = A.top + (viewH - bh) * (menu.scroll / (h - viewH)); ctx.fillStyle = BTN.line; ctx.fillRect(L.fx + L.fw - 24, by, 8, bh); }
+}
+function aboutTap(p) { const A = aboutLayout(); if (inRect(p, A.back) || p.y < A.top - 20) { SFX.play('menu'); menu.page = null; } }
 
 // Przycisk pauzy: lewy górny róg pola gry, biały symbol ❚❚ (strefa dotyku ok. 44 dp)
 // Przyciski w lewym górnym rogu ramki (od v0.9.5, styl B z mockupu): szare ikony w kwadratowych ramkach 33 dp;
@@ -3701,39 +3977,37 @@ const nickInput = (() => {                                   // v0.45.0: pole ni
 })();
 const nickVal = () => nickInput.value.trim().replace(/\s+/g, ' ');
 const nickOk = () => nickVal().length >= 2;
-const consentLayout = () => {
-  const Y = k => L.fy + L.fh * k, fw = 760;
-  return { Y, field: { x: (LW - fw) / 2, y: Y(0.465), w: fw, h: 110 }, ok: buttonRect(Y(0.63)), no: buttonRect(Y(0.715)) };
+const consentLayout = () => {                                    // v0.47.0: styl menu
+  const fy = L.fy + 600, fw = L.fw - 140;
+  return { field: { x: SX(), y: fy, w: fw, h: 110 }, ok: fy + 290, no: fy + 402 };
 };
 function openConsent(edit) { consentOpen = true; consentEdit = !!edit; nickInput.value = TELE.nick; nickInput.style.display = 'block'; }
 function closeConsent() { consentOpen = false; consentEdit = false; nickInput.style.display = 'none'; nickInput.blur(); }
 function consentAccept() { if (!nickOk()) { nickInput.focus(); return; } TELE.decide(true, nickVal()); closeConsent(); }
 function consentDecline() { if (!consentEdit) TELE.decide(false); closeConsent(); }
-function drawConsent() {
-  const C = consentLayout(), Y = C.Y;
-  ctx.save(); roundRectPath(L.fx, L.fy, L.fw, L.fh, CFG.frameRadiusDp / scale); ctx.fillStyle = CFG.colors.bg; ctx.fill(); ctx.restore(); drawFrame();
-  text(consentEdit ? 'DANE TESTOWE' : 'WERSJA TESTOWA', LW / 2, Y(0.11), 30, CFG.colors.muted, '700');
-  text(consentEdit ? 'Zmień nick' : 'Pomóż dopracować grę', LW / 2, Y(0.165), 64, CFG.colors.text, '800');
-  ['Za Twoją zgodą gra zapisze przebieg', 'każdego poziomu: czas, utracone statki', 'i co je zniszczyło, wyposażenie i wynik.', 'Dane widzi tylko zespół gry – posłużą', 'do ustawienia trudności.']
-    .forEach((l, i) => text(l, LW / 2, Y(0.235) + i * 52, 34, '#c8cfdf', '500'));
-  text('Twój nick', C.field.x, C.field.y - 36, 32, CFG.colors.muted, '600', 'left');
+function drawConsent() {                                         // v0.47.0: w stylu menu – tekst do lewej, akcje jak pozycje menu
+  const C = consentLayout(), x0 = SX();
+  drawScreenBg();
+  if (consentEdit) drawHeader('Zmień nick'); else { text('WERSJA TESTOWA', x0, L.fy + 44, 26, CFG.colors.muted, '700', 'left'); drawHeader('Pomóż dopracować grę', false); }
+  wrapLines('Za Twoją zgodą gra zapisze przebieg każdego poziomu: czas, utracone statki i co je zniszczyło, wyposażenie i wynik. Dane widzi tylko zespół gry – posłużą do ustawienia trudności.', L.fw - 140, 34)
+    .forEach((l, i) => text(l, x0, L.fy + 210 + i * 50, 34, '#c8cfdf', '500', 'left'));
+  text('Twój nick', x0, C.field.y - 36, 32, CFG.colors.muted, '600', 'left');
   roundRectPath(C.field.x, C.field.y, C.field.w, C.field.h, 22); ctx.fillStyle = '#0d1428'; ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = nickOk() || document.activeElement === nickInput ? CFG.colors.ship : BTN.line; ctx.stroke();
-  text('Tak oznaczymy Twoje wyniki w raporcie.', C.field.x, C.field.y + C.field.h + 38, 26, CFG.colors.muted, '500', 'left');
-  const b = C.ok, ok = nickOk();
-  if (ok) drawButton({ b, label: consentEdit ? 'Zapisz' : 'Zgadzam się i gram' });
-  else { roundRectPath(b.x, b.y, b.w, b.h, 24); ctx.fillStyle = '#1d2440'; ctx.fill(); text(consentEdit ? 'Zapisz' : 'Zgadzam się i gram', b.x + b.w / 2, b.y + b.h / 2, 46, CFG.colors.muted, '700'); }
-  drawButton({ b: C.no, label: consentEdit ? 'Anuluj' : 'Graj bez zbierania danych', alt: true });
-  if (!consentEdit) text('Zdanie zmienisz w Ustawieniach.', LW / 2, Y(0.83), 26, CFG.colors.muted, '500');
-  // pozycja pola HTML nad narysowanym polem
-  const r = canvas.getBoundingClientRect(), k = r.width / LW, f = C.field;
+  text('Tak oznaczymy Twoje wyniki w raporcie.', x0, C.field.y + C.field.h + 38, 26, CFG.colors.muted, '500', 'left');
+  const ok = nickOk();
+  listItem(C.ok, 'check', consentEdit ? 'Zapisz' : 'Zgadzam się i gram', { col: ok ? CFG.colors.ship : '#4a5573' });
+  listItem(C.no, 'x', consentEdit ? 'Anuluj' : 'Graj bez zbierania danych', {});
+  if (!consentEdit) text('Zdanie zmienisz w Ustawieniach.', x0, L.fy + L.fh - 60, 28, CFG.colors.muted, '500', 'left');
+  const r = canvas.getBoundingClientRect(), k = r.width / LW, f = C.field;   // pozycja pola HTML nad narysowanym polem
   Object.assign(nickInput.style, { left: (r.left + (f.x + 36) * k) + 'px', top: (r.top + f.y * k) + 'px', width: ((f.w - 72) * k) + 'px', height: (f.h * k) + 'px', fontSize: Math.max(12, 44 * k) + 'px' });
 }
 function consentTap(p) {
   const C = consentLayout();
   if (inRect(p, C.field)) { nickInput.focus(); return; }
-  if (inRect(p, C.ok)) { consentAccept(); return; }
-  if (inRect(p, C.no)) { consentDecline(); return; }
+  if (consentEdit && backHit(p)) { SFX.play('menu'); consentDecline(); return; }
+  if (Math.abs(p.y - C.ok) < 56) { SFX.play('menu'); consentAccept(); return; }
+  if (Math.abs(p.y - C.no) < 56) { SFX.play('menu'); consentDecline(); return; }
   nickInput.blur();
 }
 const settingsRect = () => pauseRect();                       // w miejscu przycisku pauzy (na ekranie startowym i w pauzie)
@@ -3752,49 +4026,46 @@ function drawSettingsButton() {
   for (let k = 0; k < 6; k++) { const [x, y] = P(k * Math.PI / 3 + Math.PI / 6, 8); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
   ctx.closePath(); ctx.fill();
 }
-const settingsLayout = () => {
-  const Y = k => L.fy + L.fh * k, tw = 150, th = 76, tx = L.fx + L.fw - 60 - tw;
+const settingsLayout = () => {                                   // v0.47.0: styl menu – małe przełączniki, cienkie suwaki, bez „Wróć”
+  const k = Math.min(1, (L.fh - 330) / 760), y0 = L.fy + 250 + 20 * k, tw = 100, th = 54, tx = L.fx + L.fw - 70 - tw;   // niski ekran – ciaśniej
   const row = y => ({ y, toggle: { x: tx, y: y - th / 2, w: tw, h: th }, hit: { x: L.fx, y: y - 55, w: L.fw, h: 110 } });
-  const slider = y => ({ y, x0: L.fx + 60, x1: L.fx + L.fw - 200, hit: { x: L.fx, y: y - 45, w: L.fw, h: 90 } });
-  return { title: Y(0.15), axis: row(Y(0.26)), hints: row(Y(0.36)), music: row(Y(0.46)), musicSl: slider(Y(0.535)), sfx: row(Y(0.63)), sfxSl: slider(Y(0.705)), tele: row(Y(0.80)), back: buttonRect(Y(0.87)),   // v0.45.0: + Dane testowe   // v0.31.0: + Podpowiedzi
-    ask: { all: buttonRect(Y(0.50)), rest: buttonRect(Y(0.58)), title: Y(0.40) } };
+  const slider = y => ({ y, x0: SX(), x1: L.fx + L.fw - 200, hit: { x: L.fx, y: y - 40, w: L.fw, h: 80 } });
+  return { axis: row(y0), hints: row(y0 + 135 * k), music: row(y0 + 270 * k), musicSl: slider(y0 + 345 * k), sfx: row(y0 + 450 * k), sfxSl: slider(y0 + 525 * k), sep: y0 + 610 * k, tele: row(y0 + 690 * k),
+    ask: { all: L.fy + 300, rest: L.fy + 420 } };
 };
-function drawToggle(t, on) {
+
+function drawToggle(t, on) {                                     // v0.47.0: mały przełącznik bez napisu ON/OFF
   roundRectPath(t.x, t.y, t.w, t.h, t.h / 2); ctx.fillStyle = on ? CFG.colors.ship : '#1d2440'; ctx.fill();
-  ctx.lineWidth = 3; ctx.strokeStyle = on ? CFG.colors.ship : BTN.line; ctx.stroke();
-  ctx.fillStyle = on ? CFG.colors.buttonText : BTN.icon; ctx.beginPath(); ctx.arc(on ? t.x + t.w - t.h / 2 : t.x + t.h / 2, t.y + t.h / 2, t.h * 0.36, 0, Math.PI * 2); ctx.fill();
-  text(on ? 'ON' : 'OFF', on ? t.x + t.h * 0.75 : t.x + t.w - t.h * 0.75, t.y + t.h / 2, 26, on ? CFG.colors.buttonText : BTN.icon, '700');
+  ctx.fillStyle = on ? CFG.colors.buttonText : BTN.icon; ctx.beginPath(); ctx.arc(on ? t.x + t.w - t.h / 2 : t.x + t.h / 2, t.y + t.h / 2, t.h * 0.34, 0, Math.PI * 2); ctx.fill();
 }
 function drawSlider(sl, v) {                                   // głośność: linia jak paski postępu, znacznik i procent
-  ctx.lineCap = 'round'; ctx.lineWidth = 10;
+  ctx.lineCap = 'round'; ctx.lineWidth = 6;
   ctx.strokeStyle = '#1d2440'; ctx.beginPath(); ctx.moveTo(sl.x0, sl.y); ctx.lineTo(sl.x1, sl.y); ctx.stroke();
   const x = sl.x0 + (sl.x1 - sl.x0) * v;
   ctx.strokeStyle = CFG.colors.ship; ctx.beginPath(); ctx.moveTo(sl.x0, sl.y); ctx.lineTo(Math.max(sl.x0 + 0.1, x), sl.y); ctx.stroke(); ctx.lineCap = 'butt';
-  ctx.fillStyle = CFG.colors.ship; ctx.beginPath(); ctx.arc(x, sl.y, 22, 0, Math.PI * 2); ctx.fill();
-  text(`${Math.round(v * 100)}%`, L.fx + L.fw - 60, sl.y, 34, CFG.colors.muted, '600', 'right');
+  ctx.fillStyle = CFG.colors.ship; ctx.beginPath(); ctx.arc(x, sl.y, 16, 0, Math.PI * 2); ctx.fill();
+  text(`${Math.round(v * 100)}%`, L.fx + L.fw - 70, sl.y, 30, CFG.colors.muted, '500', 'right');
 }
 function drawSettings() {
   const S = settingsLayout();
-  ctx.fillStyle = CFG.colors.overlay; ctx.fillRect(L.fx, L.fy, L.fw, L.fh);
-  ctx.fillStyle = 'rgba(7,11,24,0.85)'; ctx.fillRect(L.fx, L.fy, L.fw, L.fh);
-  text('Ustawienia', LW / 2, S.title, 80, CFG.colors.text, '800');
-  const label = (r, a, b) => { text(a, L.fx + 60, r.y - (b ? 8 : 0), 46, CFG.colors.text, '600', 'left'); if (b) text(b, L.fx + 60, r.y + 42, 28, CFG.colors.muted, '500', 'left'); };
-  label(S.axis, 'Pokaż oś statku', 'cienka linia nad statkiem przez całą planszę'); drawToggle(S.axis.toggle, settings.axis);
+  drawScreenBg(); drawHeader('Ustawienia');
+  const label = (r, a, b) => { text(a, SX(), r.y - (b ? 10 : 0), 42, CFG.colors.text, '700', 'left'); if (b) text(b, SX(), r.y + 36, 28, CFG.colors.muted, '500', 'left'); };
+  label(S.axis, 'Pokaż oś statku', 'cienka linia nad statkiem'); drawToggle(S.axis.toggle, settings.axis);
   label(S.hints, 'Podpowiedzi', 'wyjaśnienia przy pierwszym spotkaniu'); drawToggle(S.hints.toggle, settings.hints !== false);
   label(S.music, 'Muzyka'); drawToggle(S.music.toggle, SFX.musicOn); if (SFX.musicOn) drawSlider(S.musicSl, SFX.musicVol);
   label(S.sfx, 'Efekty dźwiękowe'); drawToggle(S.sfx.toggle, SFX.sfxOn); if (SFX.sfxOn) drawSlider(S.sfxSl, SFX.sfxVol);
-  if (SFX.muted) text('dźwięk wyciszony przyciskiem głośnika w grze', LW / 2, S.sfxSl.y + 52, 26, CFG.colors.muted, '500');
-  text('Dane testowe', L.fx + 60, S.tele.y - 8, 46, CFG.colors.text, '600', 'left');   // v0.45.0
-  const tn = TELE.nick, tw = text(tn ? `nick: ${tn} · ` : 'bez nicku · ', L.fx + 60, S.tele.y + 42, 28, CFG.colors.muted, '500', 'left');
-  ctx.font = `500 28px ${FONT}`; text('zmień nick', L.fx + 60 + ctx.measureText(tn ? `nick: ${tn} · ` : 'bez nicku · ').width, S.tele.y + 42, 28, CFG.colors.ship, '700', 'left');
+  if (SFX.muted) text('dźwięk wyciszony przyciskiem głośnika w grze', SX(), S.sfxSl.y + 48, 26, CFG.colors.muted, '500', 'left');
+  ctx.fillStyle = '#1d2440'; ctx.fillRect(SX(), S.sep, L.fw - 140, 3);
+  label(S.tele, 'Dane testowe', ' ');   // v0.45.0
+  const tn = TELE.nick, pre = tn ? `nick: ${tn} · ` : 'bez nicku · ';
+  text(pre, SX(), S.tele.y + 36, 28, CFG.colors.muted, '500', 'left');
+  ctx.font = `500 28px ${FONT}`; text('zmień nick', SX() + ctx.measureText(pre).width, S.tele.y + 36, 28, CFG.colors.ship, '700', 'left');
   drawToggle(S.tele.toggle, TELE.on);
-  drawButton({ b: S.back, label: 'Wróć', alt: true });
-  if (hintsAsk) {                                              // v0.31.0: włączenie po wyłączeniu – które podpowiedzi pokazać
-    ctx.save(); roundRectPath(L.fx, L.fy, L.fw, L.fh, CFG.frameRadiusDp / scale); ctx.fillStyle = CFG.colors.bg; ctx.fill(); ctx.restore(); drawFrame();
-    text('Które podpowiedzi pokazać?', LW / 2, S.ask.title, 52, CFG.colors.text, '800');
-    drawButton({ b: S.ask.all, label: 'Wszystkie od nowa' });
-    drawButton({ b: S.ask.rest, label: 'Tylko niewidziane', alt: true });
-    text('(te, których jeszcze nie widziałeś)', LW / 2, S.ask.rest.y + S.ask.rest.h + 34, 28, CFG.colors.muted, '500');
+  if (hintsAsk) {                                              // v0.31.0: włączenie po wyłączeniu – które podpowiedzi pokazać; v0.47.0: w stylu menu
+    drawScreenBg(); drawHeader('Podpowiedzi');
+    text('Które podpowiedzi pokazać?', SX(), L.fy + 200, 34, CFG.colors.muted, '600', 'left');
+    listItem(S.ask.all, 'resume', 'Wszystkie od nowa', { col: CFG.colors.ship });
+    listItem(S.ask.rest, 'play', 'Tylko niewidziane', { sub: 'te, których jeszcze nie widziałeś' });
   }
 }
 let hintsAsk = false;
@@ -3806,10 +4077,12 @@ function sliderSet(which, p, done) {
 function settingsTap(p) {
   const S = settingsLayout();
   if (hintsAsk) {
-    if (inRect(p, S.ask.all)) { HINTS.reset(); settings.hints = true; saveSettings(); hintsAsk = false; }
-    else if (inRect(p, S.ask.rest)) { settings.hints = true; saveSettings(); hintsAsk = false; }
+    if (backHit(p)) { hintsAsk = false; SFX.play('menu'); return; }
+    if (Math.abs(p.y - S.ask.all) < 56) { HINTS.reset(); settings.hints = true; saveSettings(); hintsAsk = false; SFX.play('menu'); }
+    else if (p.y > S.ask.rest - 56 && p.y < S.ask.rest + 84) { settings.hints = true; saveSettings(); hintsAsk = false; SFX.play('menu'); }
     return;
   }
+  if (backHit(p)) { settingsOpen = false; SFX.play('menu'); return; }   // v0.47.0: strzałka wstecz
   if (inRect(p, S.hints.hit)) {
     if (settings.hints !== false) { settings.hints = false; saveSettings(); }
     else if (HINTS.seenCount()) hintsAsk = true;               // były już jakieś podpowiedzi – zapytaj
@@ -3823,7 +4096,6 @@ function settingsTap(p) {
   if (inRect(p, S.sfx.hit)) { SFX.setSfxOn(!SFX.sfxOn); if (SFX.sfxOn) SFX.preview('capsule'); return; }
   if (inRect(p, S.tele.toggle) || (inRect(p, S.tele.hit) && p.x > S.tele.toggle.x - 40)) { if (TELE.on) TELE.setOn(false); else if (TELE.nick) TELE.setOn(true); else openConsent(true); return; }   // v0.45.0
   if (inRect(p, S.tele.hit)) { openConsent(true); return; }
-  if (inRect(p, S.back)) settingsOpen = false;
 }
 // Oś statku (opcja): bardzo cienka pionowa linia przez całą planszę w osi statku, przy górnej ramce mały trójkąt grotem w dół
 function drawShipAxis() {
@@ -3850,17 +4122,35 @@ function drawMuteButton() {
     ctx.moveTo(ox + 44 * u, oy + 28 * u); ctx.lineTo(ox + 60 * u, oy + 44 * u); ctx.moveTo(ox + 60 * u, oy + 28 * u); ctx.lineTo(ox + 44 * u, oy + 44 * u); ctx.stroke();
   }
 }
+function pauseItems() {                                          // v0.47.0: menu pauzy
+  const y0 = L.fy + 260, st = 112, it = [
+    { key: 'resume', icon: 'play', label: 'Wznów', col: CFG.colors.ship },
+    { key: 'settings', icon: 'gear', label: 'Ustawienia' }, { key: 'board', icon: 'cup', label: 'Wyniki' }, { key: 'stats', icon: 'chart', label: 'Statystyki' }];
+  it.forEach((m, i) => m.y = y0 + i * st);
+  it.push({ key: 'quit', icon: 'exit', label: quitArmed() ? 'Dotknij jeszcze raz' : 'Wyjdź do menu', col: '#ff6b6b', y: y0 + 4 * st + 40,
+    sub: quitArmed() ? 'aby wyjść – gra zostanie w „Kontynuuj”' : 'gra zostanie w „Kontynuuj”' });
+  return it;
+}
 function drawPaused() {
-  ctx.fillStyle = CFG.colors.overlay;
-  ctx.fillRect(L.fx, L.fy, L.fw, L.fh);
-  text('PAUZA', LW / 2, L.fy + L.fh * 0.44, 90, CFG.colors.text, '800');
-  text('Dotknij ekranu aby kontynuować', LW / 2, L.fy + L.fh * 0.52, 44, CFG.colors.muted, '600');
-  drawButton(quitButton());
+  ctx.fillStyle = 'rgba(7,11,24,0.78)'; ctx.fillRect(L.fx, L.fy, L.fw, L.fh);
+  drawHeader('Pauza', false, g && !g.test ? `LEVEL ${g.level} · ${fmtPts(g.score)}` : null);
+  const it = pauseItems();
+  ctx.fillStyle = '#1d2440'; ctx.fillRect(SX(), it[4].y - 96, L.fw - 140, 3);
+  for (const m of it) m.r = listItem(m.y, m.icon, m.label, { col: m.col, icol: m.col, sub: m.sub });
+  text('dotknięcie poza menu wznawia grę', SX(), L.fy + L.fh - 60, 28, CFG.colors.muted, '500', 'left');
+}
+function pauseTap(p) {
+  const m = pauseItems().find(q => p.y >= q.y - 56 && p.y <= q.y + (q.sub ? 84 : 56));
+  if (m) SFX.play('menu');
+  if (!m || m.key === 'resume') { paused = false; quitArmedAt = -1e9; return; }
+  if (m.key === 'settings') { settingsOpen = true; quitArmedAt = -1e9; return; }
+  if (m.key === 'board') { boardOpen = true; quitArmedAt = -1e9; return; }
+  if (m.key === 'stats') { openStats(0); return; }
+  if (m.key === 'quit') { if (quitArmed()) quitToMenu(); else quitArmedAt = performance.now(); }
 }
 // v0.23.0: wyjście z gry do menu z ekranu pauzy – drugie dotknięcie (w ciągu 3 s) potwierdza; wynik liczy się do rekordu
 let quitArmedAt = -1e9;
 const quitArmed = () => performance.now() - quitArmedAt < 3000;
-const quitButton = () => ({ b: buttonRect(L.fy + L.fh * 0.60), label: quitArmed() ? 'Potwierdź wyjście' : 'Wyjdź do menu', alt: !quitArmed() });
 function quitToMenu() {
   teleLevelEnd('quit');                                      // v0.45.0
   flushPool();
@@ -4390,11 +4680,9 @@ function drawStatsButton() {
   const P = (u, v) => [r.x + r.w * u, r.y + r.h * v];
   ctx.beginPath(); [[0.2, 0.72], [0.4, 0.46], [0.58, 0.58], [0.8, 0.26]].forEach(([u, v], i) => { const [x, y] = P(u, v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
 }
-const statsLayout = () => {
-  const Y = k => L.fy + L.fh * k, x0 = L.fx + 60, w = L.fw - 120, h = 76;
-  const tabs = [0, 1].map(i => ({ x: x0 + w / 2 * i, y: Y(0.165) - h / 2, w: w / 2, h }));
-  const back = buttonRect(Y(0.865));
-  return { title: Y(0.085), tabs, x0, w, listTop: Y(0.165) + h / 2 + 24, listBot: back.y - 30, back, rowH: 46 };
+const statsLayout = () => {                                      // v0.47.0: styl menu – zakładki-napisy, bez „Wróć”
+  const x0 = SX(), w = L.fw - 140, tabs = textTabs(L.fy + 215, ['Ta gra', 'Wszystkie gry']);
+  return { tabs, x0, w, listTop: L.fy + 290, listBot: L.fy + L.fh - 40, rowH: 46 };
 };
 function statsIcon(ic, x, y) {
   const s = 26;
@@ -4409,9 +4697,8 @@ function statsIcon(ic, x, y) {
 }
 function drawStats() {
   const S = statsLayout(), M = CFG.colors.muted;
-  ctx.save(); roundRectPath(L.fx, L.fy, L.fw, L.fh, CFG.frameRadiusDp / scale); ctx.fillStyle = CFG.colors.bg; ctx.fill(); ctx.restore(); drawFrame();
-  text('Statystyki', LW / 2, S.title, 80, CFG.colors.text, '800');
-  drawSeg(S.tabs, ['TA GRA', 'WSZYSTKIE GRY'], statsTab);
+  drawScreenBg(); drawHeader('Statystyki');
+  drawTextTabs(S.tabs, statsTab);
   const rows = statsRows(), contentH = rows.reduce((t, r) => t + (r.sec ? 62 : r.note ? 90 : S.rowH), 0) + 40, viewH = S.listBot - S.listTop;   // +40: ostatni wiersz nad cieniowaniem
   statsScroll = clamp(statsScroll, 0, Math.max(0, contentH - viewH));
   ctx.save(); ctx.beginPath(); ctx.rect(L.fx, S.listTop, L.fw, viewH); ctx.clip();
@@ -4435,14 +4722,13 @@ function drawStats() {
   if (contentH > viewH) {                                       // pasek przewijania
     const bh = viewH * viewH / contentH, by = S.listTop + (viewH - bh) * (statsScroll / (contentH - viewH));
     ctx.fillStyle = '#3a4568'; ctx.fillRect(L.fx + L.fw - 22, S.listTop, 6, viewH); ctx.fillStyle = M; ctx.fillRect(L.fx + L.fw - 22, by, 6, bh);
-    ctx.fillStyle = 'rgba(7,11,24,0.9)'; const gr = ctx.createLinearGradient(0, S.listBot - 50, 0, S.listBot); gr.addColorStop(0, 'rgba(7,11,24,0)'); gr.addColorStop(1, 'rgba(7,11,24,1)'); ctx.fillStyle = gr; ctx.fillRect(L.fx + 10, S.listBot - 50, L.fw - 40, 50);
+    const gr = ctx.createLinearGradient(0, S.listBot - 50, 0, S.listBot); gr.addColorStop(0, 'rgba(7,11,24,0)'); gr.addColorStop(1, 'rgba(7,11,24,1)'); ctx.fillStyle = gr; ctx.fillRect(L.fx + 10, S.listBot - 50, L.fw - 40, 50);
   }
-  drawButton({ b: S.back, label: 'Wróć', alt: true });
 }
 function statsTap(p) {
   const S = statsLayout(), i = S.tabs.findIndex(r => inRect(p, r));
-  if (i >= 0) { statsTab = i; statsScroll = 0; return; }
-  if (inRect(p, S.back)) statsOpen = false;
+  if (i >= 0) { statsTab = i; statsScroll = 0; SFX.play('menu'); return; }
+  if (backHit(p)) { statsOpen = false; SFX.play('menu'); }   // v0.47.0: strzałka wstecz
 }
 function openStats(tab) { statsOpen = true; statsTab = tab; statsScroll = 0; quitArmedAt = -1e9; }
 // ---------- v0.30.0: tablica wyników (mockup „Tablica wyników (propozycja)”, decyzja 133) ----------
@@ -4514,13 +4800,14 @@ function drawBoardButton() {
   const r = boardRect(); btnFrame(r); ctx.fillStyle = BTN.icon;
   iconPath(r, [[10, 38], [26, 38], [26, 60], [10, 60]]); iconPath(r, [[28, 14], [44, 14], [44, 60], [28, 60]]); iconPath(r, [[46, 46], [62, 46], [62, 60], [46, 60]]);
 }
-const boardLayout = () => {
-  const Y = k => L.fy + L.fh * k, x0 = L.fx + 60, w = L.fw - 120, inf = board.mode === 1, twoje = board.scope === 2;
-  const segs = (y, n, h = 76, x = x0, ww = w) => Array.from({ length: n }, (_, i) => ({ x: x + ww / n * i, y: y - h / 2, w: ww / n, h }));
-  const L1 = segs(Y(0.165), 2), L2 = segs(Y(0.225), 3);
-  let y = 0.278; const metric = inf ? segs(Y(y), 2, 56, LW / 2 - 200, 400) : null; if (inf) y += 0.05;
-  const period = twoje ? null : Array.from({ length: 3 }, (_, i) => ({ x: LW / 2 - 300 + i * 200, y: Y(y) - 30, w: 200, h: 60 })); if (!twoje) y += 0.045;
-  return { title: Y(0.085), x0, w, L1, L2, metric, period, head: Y(y), list: Y(y + 0.035), rowH: L.fh * 0.0385, back: buttonRect(Y(0.865)) };
+const boardLayout = () => {                                      // v0.47.0: styl menu – zakładki-napisy, bez „Wróć”
+  const x0 = SX(), w = L.fw - 140, inf = board.mode === 1, twoje = board.scope === 2;
+  let y = L.fy + 215; const L1 = textTabs(y, ['Kampania', 'Infiniti']); y += 72;
+  const L2 = textTabs(y, ['Świat', 'Znajomi', 'Twoje']); y += 72;
+  const metric = inf ? textTabs(y, ['Wynik', 'Level']) : null; if (inf) y += 72;
+  const period = twoje ? null : textTabs(y, ['Dziś', 'Tydzień', 'Zawsze']); if (!twoje) y += 72;
+  const head = y + 10, list = head + 40, rowH = Math.min(L.fh * 0.0385, (L.fy + L.fh - 110 - list) / 11);
+  return { x0, w, L1, L2, metric, period, head, list, rowH, bottom: L.fy + L.fh - 50 };
 };
 function drawSeg(rs, labels, act, size = 30) {
   const a = rs[0], b = rs[rs.length - 1], x = a.x, y = a.y, w = b.x + b.w - a.x, h = a.h;
@@ -4532,17 +4819,10 @@ function drawSeg(rs, labels, act, size = 30) {
 }
 function drawBoard() {
   const B = boardLayout(), M = CFG.colors.muted;
-  ctx.fillStyle = CFG.colors.overlay; ctx.fillRect(L.fx, L.fy, L.fw, L.fh);
-  ctx.fillStyle = 'rgba(7,11,24,0.85)'; ctx.fillRect(L.fx, L.fy, L.fw, L.fh);
-  text('Wyniki', LW / 2, B.title, 80, CFG.colors.text, '800');
-  drawSeg(B.L1, ['KAMPANIA', 'INFINITI'], board.mode);
-  drawSeg(B.L2, ['ŚWIAT', 'ZNAJOMI', 'TWOJE'], board.scope);
-  if (B.metric) drawSeg(B.metric, ['WYNIK', 'LEVEL'], board.metric, 26);
-  if (B.period) B.period.forEach((r, i) => {
-    const on = i === board.period, lab = ['Dziś', 'Tydzień', 'Zawsze'][i];
-    text(lab, r.x + r.w / 2, r.y + r.h / 2, 30, on ? CFG.colors.ship : M, '600');
-    if (on) { ctx.font = `600 30px ${FONT}`; const tw = ctx.measureText(lab).width; ctx.fillStyle = CFG.colors.ship; ctx.fillRect(r.x + r.w / 2 - tw / 2, r.y + r.h / 2 + 20, tw, 4); }
-  });
+  drawScreenBg(); drawHeader('Wyniki');
+  drawTextTabs(B.L1, board.mode); drawTextTabs(B.L2, board.scope);
+  if (B.metric) drawTextTabs(B.metric, board.metric);
+  if (B.period) drawTextTabs(B.period, board.period);
   const rows = BOARD.list(), twoje = board.scope === 2, byLevel = board.mode === 1 && board.metric === 1;
   const xr = B.x0 + 14, xn = B.x0 + 130, xa = B.x0 + B.w - 150, xb = B.x0 + B.w - 14, dark = '#5d6a86';
   if (board.mode === 1 && twoje) {
@@ -4556,7 +4836,7 @@ function drawBoard() {
     rows.forEach((r, i) => {
       const cy = B.list + i * B.rowH + B.rowH / 2;
       if (r.gap) { text('···', LW / 2, cy, 34, dark, '700'); return; }
-      if (r.me) { roundRectPath(B.x0, cy - B.rowH / 2 + 3, B.w, B.rowH - 6, 14); ctx.fillStyle = 'rgba(63,208,255,0.10)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = CFG.colors.ship; ctx.stroke(); }
+      if (r.me) { roundRectPath(B.x0 - 16, cy - B.rowH / 2 + 3, B.w + 32, B.rowH - 6, 14); ctx.fillStyle = 'rgba(63,208,255,0.12)'; ctx.fill(); }
       const main = r.me ? CFG.colors.ship : CFG.colors.text;
       text(fmtNum(r.rank), xr, cy, 32, r.rank === 1 ? CFG.colors.gunner : (r.me ? CFG.colors.ship : M), '700', 'left');
       text(r.name, xn, cy, 32, main, r.me ? '700' : '500', 'left');
@@ -4565,17 +4845,16 @@ function drawBoard() {
     });
   }
   const note = twoje ? (board.mode === 1 ? '' : `${SCORES_MAX} najlepszych gier na tym urządzeniu`) : 'przykładowe dane · prawdziwy ranking w wersji na Androida';
-  if (note) text(note, LW / 2, B.back.y - 40, 24, dark, '500');
-  drawButton({ b: B.back, label: 'Wróć', alt: true });
+  if (note) text(note, B.x0, B.bottom, 24, dark, '500', 'left');
 }
 function boardTap(p) {
   const B = boardLayout(), hit = rs => rs ? rs.findIndex(r => inRect(p, r)) : -1;
   let i;
-  if ((i = hit(B.L1)) >= 0) { board.mode = i; return; }
-  if ((i = hit(B.L2)) >= 0) { board.scope = i; return; }
-  if ((i = hit(B.metric)) >= 0) { board.metric = i; return; }
-  if ((i = hit(B.period)) >= 0) { board.period = i; return; }
-  if (inRect(p, B.back)) boardOpen = false;
+  if ((i = hit(B.L1)) >= 0) { board.mode = i; SFX.play('menu'); return; }
+  if ((i = hit(B.L2)) >= 0) { board.scope = i; SFX.play('menu'); return; }
+  if ((i = hit(B.metric)) >= 0) { board.metric = i; SFX.play('menu'); return; }
+  if ((i = hit(B.period)) >= 0) { board.period = i; SFX.play('menu'); return; }
+  if (backHit(p)) { boardOpen = false; SFX.play('menu'); }   // v0.47.0: strzałka wstecz
 }
 
 function render(now) {
@@ -4596,34 +4875,11 @@ function render(now) {
   }
   if (state === 'loading') { drawLoading(); return; }   // v0.40.0
   if (state === 'start') {
-    const sw = L.fw * CFG.shipWidthPct, sh = sw * Math.sqrt(3) / 2, gap = sw * CFG.gapPct;
-    ctx.save(); clipField();
-    BG.draw();
-    [3, 4, 5].forEach((n, r) => {
-      const rowW = n * sw + (n - 1) * gap;
-      for (let i = 0; i < n; i++) {
-        const x = (L.fw - rowW) / 2 + sw / 2 + i * (sw + gap), y = L.fh * 0.10 + r * (sh + gap);
-        if (r === 0 && i === 2) drawPoly(vShape(x, y, sw, sh), CFG.colors.gunner);
-        else drawPoly(triDown(x, y, sw, sh), CFG.colors.fighter);
-      }
-    });
-    drawShip(L.fw / 2, L.fh - L.fh * CFG.shipBottomPct - sh / 2 - sh * CFG.shipRaisePct, sw, sh);
-    ctx.restore();
+    ctx.save(); clipField(); BG.draw(); ctx.restore();       // v0.46.0: tło jak w grze, menu u góry do lewej, logo na dole
     drawFrame();
-    drawLogo(LW / 2, LH * 0.47, 150);                      // v0.40.0: logo A zamiast napisu
-    if (checkpoint > 1 && START_LEVEL === 1) {
-      startButtons().forEach(drawButton);
-      text('Najlepszy wynik', LW / 2, LH * 0.765, 40, CFG.colors.muted, '600');
-      text(pad6(best), LW / 2, LH * 0.81, 64, CFG.colors.text, '700', 'center', MONO);
-    } else {
-      ctx.globalAlpha = 0.55 + 0.45 * Math.sin(now / 350);
-      text('Dotknij, aby zacząć', LW / 2, LH * 0.57, 54, CFG.colors.text, '600');
-      ctx.globalAlpha = 1;
-      text('Najlepszy wynik', LW / 2, LH * 0.68, 40, CFG.colors.muted, '600');
-      text(pad6(best), LW / 2, LH * 0.725, 64, CFG.colors.text, '700', 'center', MONO);
-    }
-    if (START_LEVEL > 1) text(`Tryb testowy: start od poziomu ${START_LEVEL}`, LW / 2, LH * 0.80, 34, CFG.colors.kamikaze, '600');
-    drawSettingsButton(); drawBoardButton(); drawStatsButton();
+    drawMenu(now);
+    if (START_LEVEL > 1) text(`Tryb testowy: start od poziomu ${START_LEVEL}`, LW / 2, L.fy + L.fh * 0.70, 34, CFG.colors.kamikaze, '600');
+    if (menu.page) drawAbout();
     if (settingsOpen) drawSettings();
     if (boardOpen) drawBoard();
     if (statsOpen) drawStats();
@@ -4633,35 +4889,16 @@ function render(now) {
   }
 
   drawGame();
-  if (state === 'playing') { if (paused) { drawPaused(); drawSettingsButton(); drawBoardButton(); drawStatsButton(); if (settingsOpen) drawSettings(); if (boardOpen) drawBoard(); if (statsOpen) drawStats(); if (consentOpen) drawConsent(); } else if (hint) { drawPauseButton(); drawMuteButton(); drawHint(); } else { if (g.waitMove) drawControlsHint(now); drawPauseButton(); drawMuteButton(); } }
+  if (state === 'playing') { if (paused) { drawPaused(); if (settingsOpen) drawSettings(); if (boardOpen) drawBoard(); if (statsOpen) drawStats(); if (consentOpen) drawConsent(); } else if (hint) { drawPauseButton(); drawMuteButton(); drawHint(); } else { if (g.waitMove) drawControlsHint(now); drawPauseButton(); drawMuteButton(); } }
 
-  if (state === 'end') {
-    ctx.fillStyle = CFG.colors.overlay;
-    ctx.fillRect(L.fx, L.fy, L.fw, L.fh);
-    if (endInfo.complete) {                                   // v0.44.0
-      text('KAMPANIA', LW / 2, LH * 0.225, 44, CFG.colors.muted, '700');
-      text('Ukończona!', LW / 2, LH * 0.28, 110, CFG.colors.bonus, '800');
-      text('Pokonane', LW / 2, LH * 0.355, 40, CFG.colors.muted, '600');
-      text('50 POZIOMÓW + FINAŁ', LW / 2, LH * 0.395, 56, CFG.colors.text, '700');
-    } else {
-    text('Koniec gry', LW / 2, LH * 0.27, 120, CFG.colors.accent, '800');
-    text('Osiągnięty poziom', LW / 2, LH * 0.355, 40, CFG.colors.muted, '600');
-    text(`LEVEL ${endInfo.level}`, LW / 2, LH * 0.395, 64, CFG.colors.text, '700');
-    }
-    text('Wynik', LW / 2, LH * 0.455, 40, CFG.colors.muted, '600');
-    text(pad6(endInfo.score), LW / 2, LH * 0.495, 72, CFG.colors.text, '700', 'center', MONO);
-    text('Najlepszy wynik', LW / 2, LH * 0.555, 40, CFG.colors.muted, '600');
-    text(pad6(best), LW / 2, LH * 0.595, 64, endInfo.newRecord ? CFG.colors.accent : CFG.colors.text, '700', 'center', MONO);
-    if (endInfo.newRecord) text('Nowy rekord!', LW / 2, LH * 0.64, 44, CFG.colors.accent, '800');
-    if (endInfo.rank) {                                       // v0.30.0: miejsce w rankingu (w prototypie dane przykładowe)
-      const fy = LH * 0.662, fh = LH * 0.046, fw = 520;
-      roundRectPath(LW / 2 - fw / 2, fy, fw, fh, 16); ctx.lineWidth = 2.5; ctx.strokeStyle = BTN.line; ctx.stroke();
-      const line = (y, a, b) => { ctx.font = `600 28px ${FONT}`; const w1 = ctx.measureText(a).width; ctx.font = `800 28px ${FONT}`; const w2 = ctx.measureText(b).width;
-        const x = LW / 2 - (w1 + w2) / 2; text(a, x, y, 28, CFG.colors.muted, '600', 'left'); text(b, x + w1, y, 28, CFG.colors.ship, '800', 'left'); };
-      line(fy + fh * 0.32, 'Świat dziś: ', `${fmtNum(endInfo.rank.world)}. miejsce`);
-      line(fy + fh * 0.72, 'Znajomi: ', `${endInfo.rank.friends}. miejsce`);
-    }
-    endButtons().forEach(drawButton);
+  if (state === 'end') {                                     // v0.47.0: w stylu menu – podsumowanie do lewej i akcje jak pozycje menu
+    ctx.fillStyle = 'rgba(7,11,24,0.86)'; ctx.fillRect(L.fx, L.fy, L.fw, L.fh);
+    const x0 = SX(), xr = L.fx + L.fw - 70, E = endLayout();
+    if (endInfo.complete) { text('KAMPANIA', x0, L.fy + 44, 26, CFG.colors.muted, '700', 'left'); text('Ukończona!', x0, L.fy + 106, 56, CFG.colors.bonus, '800', 'left'); }
+    else text('Koniec gry', x0, L.fy + 106, 56, CFG.colors.accent, '800', 'left');
+    E.rows.forEach(([a, b, c], i) => { const y = L.fy + 220 + i * 62; text(a, x0, y, 34, CFG.colors.muted, '500', 'left'); text(b, xr, y, 40, c || CFG.colors.text, '800', 'right'); });
+    ctx.fillStyle = '#1d2440'; ctx.fillRect(x0, E.sep, L.fw - 140, 3);
+    for (const m of E.items) listItem(m.y, m.icon, m.label, { col: m.col, icol: m.col, info: m.info });
     if (boardOpen) drawBoard();
     if (statsOpen) drawStats();
   }
@@ -4687,18 +4924,15 @@ canvas.addEventListener('pointerdown', e => {
   if (settingsOpen) { settingsTap(p); pointerDown = false; return; }   // (suwaki przeciągane w pointermove)
   if (statsOpen) { statsDrag = { p0: p, y0: p.y, s0: statsScroll, moved: false }; return; }   // v0.39.0: statystyki – przewijanie albo dotknięcie (przy puszczeniu)
   if (boardOpen) { boardTap(p); pointerDown = false; return; }         // v0.30.0: tablica wyników
-  if ((state === 'start' || (state === 'playing' && paused)) && inRect(p, hitRect(statsRect()))) { openStats(state === 'start' ? 1 : 0); pointerDown = false; return; }
-  if ((state === 'start' || (state === 'playing' && paused)) && inRect(p, hitRect(boardRect()))) { boardOpen = true; quitArmedAt = -1e9; pointerDown = false; return; }
-  if ((state === 'start' || (state === 'playing' && paused)) && inRect(p, hitRect(settingsRect()))) { settingsOpen = true; quitArmedAt = -1e9; pointerDown = false; return; }
-  if (state === 'start') {
-    if (checkpoint > 1 && START_LEVEL === 1) { const hit = startButtons().find(x => inRect(p, x.b)); if (hit) startGame(hit.level); }
-    else startGame(1);
+  if (state === 'start') {                                   // v0.46.0: menu (pozycje rozwijane w miejscu) i działy „O grze”
+    if (menu.page) { aboutDrag = { y0: p.y, s0: menu.scroll, moved: false, p0: p }; return; }
+    menuDrag = { y0: p.y, s0: menu.msT, moved: false, p0: p }; return;   // v0.46.1: przeciągnięcie przewija, dotknięcie wybiera
   }
+
   else if (state === 'playing') {
     if (paused) {
       pointerDown = false;
-      if (inRect(p, quitButton().b)) { if (quitArmed()) quitToMenu(); else quitArmedAt = performance.now(); return; }   // v0.23.0: wyjście do menu
-      paused = false; quitArmedAt = -1e9; return;                // dotknięcie w obszar gry wznawia od miejsca zatrzymania
+      pauseTap(p); return;                                     // v0.47.0: menu pauzy; dotknięcie poza menu wznawia
     }
     if (hint) { hintTap(p); pointerDown = false; return; }   // v0.31.0: podpowiedź – strzałki albo wznowienie (bez ruchu statku)
     if (inRect(p, hitRect(pauseRect()))) { paused = true; pointerDown = false; return; }
@@ -4706,18 +4940,19 @@ canvas.addEventListener('pointerdown', e => {
     g.targetX = toField(p);
   }
   else if (state === 'end') {
-    const hit = endButtons().find(x => inRect(p, x.b));
-    if (performance.now() - endShownAt > 400 && hit) { if (hit.board) { boardOpen = true; pointerDown = false; } else if (hit.stats) { openStats(0); pointerDown = false; } else startGame(hit.level); }
+    endTap(p); pointerDown = false;                            // v0.47.0
   }
 });
 canvas.addEventListener('pointermove', e => {
+  if (menuDrag) { const q = toLogical(e), dy = q.y - menuDrag.y0; if (Math.abs(dy) > 12) menuDrag.moved = true; if (menuDrag.moved) menu.msT = menuDrag.s0 - dy; return; }
+  if (aboutDrag) { const q = toLogical(e), dy = q.y - aboutDrag.y0; if (Math.abs(dy) > 12) aboutDrag.moved = true; if (aboutDrag.moved) menu.scroll = aboutDrag.s0 - dy; return; }   // v0.46.0
   if (settingsOpen && settingsDrag) { sliderSet(settingsDrag, toLogical(e)); return; }
   if (statsOpen) { if (statsDrag) { const q = toLogical(e), dy = q.y - statsDrag.y0; if (Math.abs(dy) > 12) statsDrag.moved = true; if (statsDrag.moved) statsScroll = statsDrag.s0 - dy; } return; }
   if (state === 'playing' && !paused && !hint && (pointerDown || e.pointerType === 'mouse')) g.targetX = toField(toLogical(e));   // v0.31.0: przy podpowiedzi statek stoi
 });
-window.addEventListener('pointerup', () => { if (statsDrag) { const d = statsDrag; statsDrag = null; if (!d.moved && statsOpen) statsTap(d.p0); } pointerDown = false; if (settingsDrag === 'sfx') SFX.preview('capsule'); settingsDrag = null; });
-window.addEventListener('pointercancel', () => { pointerDown = false; statsDrag = null; });
-canvas.addEventListener('wheel', e => { if (statsOpen) { statsScroll += e.deltaY * 1.5; e.preventDefault(); } }, { passive: false });   // v0.39.0: przewijanie statystyk kółkiem
+window.addEventListener('pointerup', () => { if (menuDrag) { const d = menuDrag; menuDrag = null; pointerDown = false; if (!d.moved) menuTap(d.p0); return; } if (aboutDrag) { const d = aboutDrag; aboutDrag = null; if (!d.moved) aboutTap(d.p0); } if (statsDrag) { const d = statsDrag; statsDrag = null; if (!d.moved && statsOpen) statsTap(d.p0); } pointerDown = false; if (settingsDrag === 'sfx') SFX.preview('capsule'); settingsDrag = null; });
+window.addEventListener('pointercancel', () => { pointerDown = false; statsDrag = null; menuDrag = null; aboutDrag = null; });
+canvas.addEventListener('wheel', e => { if (state === 'start' && !menu.page && !statsOpen && !boardOpen && !settingsOpen) { menu.msT += e.deltaY; e.preventDefault(); return; } if (state === 'start' && menu.page && !statsOpen) { menu.scroll += e.deltaY * 1.5; e.preventDefault(); return; } if (statsOpen) { statsScroll += e.deltaY * 1.5; e.preventDefault(); } }, { passive: false });   // v0.39.0: przewijanie statystyk kółkiem
 // Pauza automatycznie, gdy aplikacja/karta przechodzi w tło
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') paused = true; });
 window.addEventListener('keydown', e => {
@@ -4730,6 +4965,8 @@ window.addEventListener('keydown', e => {
   if (hint && state === 'playing' && !paused) { if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { hint.i = clamp(hint.i + (e.code === 'ArrowLeft' ? -1 : 1), 0, hint.list.length - 1); hint.t0 = performance.now(); } else if (e.code === 'Space' || e.code === 'Enter') hint = null; if (e.code !== 'KeyP' && e.code !== 'Escape') return; }
   if (statsOpen) { if (e.code === 'Escape') statsOpen = false; else if (e.code === 'ArrowDown') statsScroll += 120; else if (e.code === 'ArrowUp') statsScroll -= 120; return; }   // v0.39.0
   if (boardOpen) { if (e.code === 'Escape') boardOpen = false; return; }
+  if (state === 'start' && menu.page) { if (e.code === 'Escape') menu.page = null; else if (e.code === 'ArrowDown') menu.scroll += 120; else if (e.code === 'ArrowUp') menu.scroll -= 120; return; }   // v0.46.0
+  if (state === 'start' && (e.code === 'Space' || e.code === 'Enter')) { if (resumeSave && START_LEVEL === 1) startGame(resumeSave.level, resumeSave); else startGame(1); return; }
   if ((e.code === 'KeyP' || e.code === 'Escape') && state === 'playing') { if (settingsOpen) return; paused = !paused; return; }
   if (e.code === 'Space' || e.code === 'Enter') { if (state !== 'playing' && performance.now() - endShownAt > 400) startGame(1); }
   // Skróty wersji roboczej (zawsze w wersji roboczej; w wersji dla testerów DEV_BUILD = false)
@@ -4861,7 +5098,7 @@ buildDevPanel();
 
 // Hak testowy
 window.__galaxy = { CFG, DIFF, STAGES, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
-  setDiffMode(m) { DIFF_MODE = m; }, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
+  setDiffMode(m) { DIFF_MODE = m; }, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
   startGame, newGame, update, render, addScore, destroyPlayer, destroyFighter, setupLevel, bossDie, openStats, statsRows, get statsOpen() { return statsOpen; }, set statsScroll(v) { statsScroll = v; }, get lastStats() { return lastStats; },
   allocation, drawDifficulty, emptyDiff, diffParams, startDive, BG, HINTS, get hint() { return hint; }, set hint(v) { hint = v; }, drawShip, shipHitPoly, podGeom, losePod, SFX, relaunch: (l, m) => launchFighters(l, true, m), get killsTotal() { return g.killsTotal || 0; } };
 
