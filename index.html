@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#070b18">
 <title>GALAXY</title>
 <!-- Font Oxanium (SIL Open Font License). W aplikacji na Androida plik fontu będzie dołączony lokalnie. -->
+<!-- v0.45.4: favicona (wariant A – statek) -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23070b18%22/%3E%3Cpolygon%20points%3D%2232%2C10%2056%2C52%208%2C52%22%20fill%3D%22%233fd0ff%22/%3E%3Cpolygon%20points%3D%2232%2C10%2056%2C52%2032%2C52%22%20fill%3D%22%237fe3ff%22/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACdUlEQVR4AbSUT2sTQRjGn5mEbJNQu021+UMhRSUU6s2DgmLxYESh4llFxT8nRaGHHqWKiMfiyYOi30C8KPoJPHrx4M2TmHjxFE3Avs7bsrvJzm53ZuwODHnn3Xmf35OwTyQmlu+XKo2HXqX+wavWe161QXuzlZbSZG3A98eRoQGvcuCcV/G+CIEHEKILiHns2VJaSpO1mcGsQHrbQLE6fxai8E6BW8GD3D6FaDErMKEMzMwWSLzKDZgqLF8A+2rSK09dU9+8mXovrwfql/DK5auSJI67MmaOncaRW/ddx8FsKUg4GSAp0b67gZU7a6Bi0ckEsyUE2i7T9QtXUDnYwXS5hJXHz1wkwGwJh1X057Bwcz2cPLp6EdOLh8OzTeFkYOH2Okq1uZDjFQS6my/Ds01hbWBqsYP66mWNcWipg9apM1o/q2FtoH1vQ/2PFDRdFuo+2dT6WQ2ey7oTPufYzarohY1Y0dhfs46lsYEgdjGmdrSNpbGBIHYaMdawjaWRgXjsYkztaBNLIwPx2GnEWMMmlpkG0mIXY2pH01hmGkiLnUaMNVjYJJZ8LzYaHbNiF91MrkximWrANHbJ6KibFctUA6axi1DJVVYsEw3Yxi4ZHXV3i2WiAdvYRajkardYagZcY5eMjrppsVQGqBddA1xjN66RVCsQ9FhST4LE5/GBr2uX8OlE03g/XWrCdL8+uTyOArMl0daEgckb+Z6YLUcknxPoV74oXZ2ZzJb48+MbtuiGfiXnDuE6s/ndwOh3/w3o73kQfUfeixmKNRr03jJq2wAXw8HP98PBcJkIj5SRj+oN6XP/f/fOPPVZk7WZwaydPvAPAAD//6z0vvwAAAAGSURBVAMA3bzIm8rmGtQAAAAASUVORK5CYII=">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400..800&display=swap" rel="stylesheet">
@@ -40,7 +44,7 @@
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.45.3
+//  GALAXY – prototyp v0.45.4
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -55,7 +59,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.45.3',
+  version: 'v0.45.4',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
