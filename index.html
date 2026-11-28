@@ -40,7 +40,7 @@
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.45.0
+//  GALAXY – prototyp v0.45.1
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -55,7 +55,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.45.0',
+  version: 'v0.45.1',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -1233,7 +1233,7 @@ function typeHull(type, x, y, w, h) {
   }
 }
 
-const stHit = s => { if (s.from && !g.test) ST().shots[s.from][1]++; };   // v0.39.0: celny strzał
+const stHit = s => { if (s.from === 'M' && g.tl) g.tl.hits++; if (s.from && !g.test) ST().shots[s.from][1]++; };   // v0.39.0: celny strzał
 function stKill(f) {                                         // v0.39.0: zestrzelenia według typów i ruchome cele
   if (g.test) return; const st = ST();
   if (f.type === 'mini') { stInc(st.moving, 'mini'); return; }
@@ -1374,9 +1374,9 @@ function spawnBonusShip() {
   g.bonusShip.f = f;
 }
 
-function enemyShot(x, y, ball = false) { g.shots.push({ owner: 'enemy', x, y, vy: g.enemyShotSpeed, ball }); SFX.play('enemyShot'); }   // ball – żółta kulka strzelca (od v0.13.2)
+function enemyShot(x, y, ball = false) { g.shots.push({ owner: 'enemy', x, y, vy: g.enemyShotSpeed, ball, by: g.shooter }); SFX.play('enemyShot'); }   // ball – żółta kulka strzelca (od v0.13.2)
 // Pociski nowych typów (od v0.15.0): kind = line | frag | sniper | rocket | bomb | mine; kolor = kolor typu
-function addEnemyShot(o) { g.shots.push({ owner: 'enemy', vx: 0, ...o }); }
+function addEnemyShot(o) { g.shots.push({ owner: 'enemy', vx: 0, by: g.shooter, ...o }); }   // v0.45.1: by – typ strzelającego (dane testowe)
 // v0.22.1: bomba kasetowego – średnica bez rozsunięcia i stopień rozsunięcia trójkątów przed wybuchem (0 … 1)
 const bombBaseD = s => g.shotW * 2.2 * (1 + (NT.clusterArmScale - 1) * clamp((s.age || 0) / NT.clusterArmTime, 0, 1));
 const bombSpread = s => s.hold === undefined ? 0 : easeOut(clamp((s.hold - NT.clusterHoldTime) / NT.clusterSpreadTime, 0, 1));
@@ -1398,6 +1398,7 @@ function shotSize(s) {
 }
 const shotRect = o => { const [w, h] = shotSize(o); return rectPoly(o.x - w / 2, o.y, o.x + w / 2, o.y + h); };
 function fireFrom(f) {
+  g.shooter = f.type || 'normal';
   const x = f.x, y = f.y + g.fh / 2, v = g.enemyShotSpeed, c = typeColor(f.type);
   switch (f.type) {
     case 'gunner': enemyShot(x, y, true); return;
@@ -1416,6 +1417,7 @@ function fireFrom(f) {
   SFX.play('enemyShot');
 }
 function fireSniper(f) {
+  g.shooter = 'sniper';
   const x = f.x, y = f.y + g.fh / 2, dx = f.aim.x - x, dy = Math.max(g.fh, f.aim.y - y), len = Math.hypot(dx, dy) || 1, v = g.enemyShotSpeed * NT.sniperSpeed;
   addEnemyShot({ x, y, vx: dx / len * v, vy: dy / len * v, kind: 'sniper', color: TYPE_CFG.sniper.color }); SFX.play('enemyShot');
 }
@@ -1520,7 +1522,7 @@ function updateProjectile(s, dt) {
     pcs.forEach((p, k) => {
       const v = g.enemyShotSpeed * 0.5;
       addEnemyShot({ x: p.x, y: p.y - fs / 2, vx: Math.cos(p.phi) * v, vy: Math.sin(p.phi) * v, kind: 'tfrag', color: s.color, R,
-        phi: p.phi, fan: Math.PI / 2 - p.fan, tip0: p.phi + Math.PI, spin: (k % 2 ? 1 : -1) * 2 * Math.PI, age: 0 });
+        phi: p.phi, fan: Math.PI / 2 - p.fan, tip0: p.phi + Math.PI, spin: (k % 2 ? 1 : -1) * 2 * Math.PI, age: 0, by: s.by });
     });
     SFX.play('enemyShot');
   } else if (s.kind === 'tfrag') {
@@ -1705,7 +1707,7 @@ function updateDive(f, dt) {
     f.x += D.vx * dt; f.y += D.vy * dt;
     while (D.dropXs.length && (D.side > 0 ? f.x >= D.dropXs[0] : f.x <= D.dropXs[0])) {
       D.dropXs.shift();
-      if (g.player.state === 'alive' && !g.transition) { addEnemyShot({ x: f.x, y: f.y + g.fh / 2, vy: g.enemyShotSpeed, kind: 'line', color: TYPE_CFG.slash.color }); SFX.play('enemyShot'); }
+      if (g.player.state === 'alive' && !g.transition) { g.shooter = 'slash'; addEnemyShot({ x: f.x, y: f.y + g.fh / 2, vy: g.enemyShotSpeed, kind: 'line', color: TYPE_CFG.slash.color }); SFX.play('enemyShot'); }
     }
     if (f.x < -g.fw || f.x > g.FW + g.fw || f.y > g.FH + g.fh) {
       D.phase = 'return'; D.t = 0;
@@ -2099,7 +2101,7 @@ function update(dt) {
     if (g.playerFireT <= 0) {
       g.playerFireT += CFG.playerFireInterval / (1 + (g.rapid || 0));   // przyspieszenie z kapsuł (do 2×)
       const K = g.shipK || 1;                                 // od v0.16.0: pociski zmniejszają się razem ze statkiem
-      g.shots.push({ owner: 'player', x: g.shipX, y: g.shipY - SH() / 2 - g.shotH * K, vy: -g.shotSpeed, noPenalty: !!g.transition, k: K, from: 'M' }); if (!g.test) ST().shots.M[0]++;
+      g.shots.push({ owner: 'player', x: g.shipX, y: g.shipY - SH() / 2 - g.shotH * K, vy: -g.shotSpeed, noPenalty: !!g.transition, k: K, from: 'M' }); if (!g.test) ST().shots.M[0]++; if (g.tl) g.tl.shots++;
       SFX.play('shot');                                      // jeden dźwięk na salwę statku i elementów
       for (const side of ['left', 'right']) if (hasPod(side)) {   // element strzela razem ze statkiem; jego pudło nie przerywa serii
         const p = podGeom(side);
@@ -3642,17 +3644,32 @@ const TELE = (() => {
 // przebieg poziomu – zbierany zawsze (lekki), wysyłany tylko za zgodą
 function teleLevelStart() {
   if (!g || g.test) return;
-  g.tl = { level: g.level, t: 0, deaths: [], score0: g.score, sent: false,
+  g.tl = { level: g.level, t: 0, deaths: [], score0: g.score, sent: false, ships0: g.reserve + 1, shots: 0, hits: 0, frames: 0, rt: 0, hints: [], away: false,
     equip: { pods: (hasPod('left') ? 1 : 0) + (hasPod('right') ? 1 : 0), rapid: Math.round((g.rapid || 0) * 100), shrunk: !!g.shrunk, full: !!g.fullArm } };
 }
 function teleDeath(cause) { if (g && g.tl && !g.tl.sent) g.tl.deaths.push({ t: Math.round(g.tl.t * 10) / 10, c: cause || 'inne' }); }
 function teleLevelEnd(outcome) {
   if (!g || g.test || !g.tl || g.tl.sent) return;
   const T = g.tl; T.sent = true;
-  TELE.send({ gid: g.gid, mode: DIFF_MODE, start: g.startLevel, level: T.level, outcome, time: Math.round(T.t * 10) / 10,
-    lost: T.deaths.length, deaths: T.deaths.slice(0, 60), equip: T.equip, pts: g.score - T.score0, score: g.score, boss: !!g.boss });
+  TELE.send(teleRec(outcome));
 }
-const shotCause = s => s.kind ? 'pocisk:' + s.kind : 'pocisk:zwykły';
+function teleRec(outcome) {
+  const T = g.tl, B = g.boss;
+  return { gid: g.gid, mode: DIFF_MODE, start: g.startLevel, level: T.level, outcome, time: Math.round(T.t * 10) / 10,
+    lost: T.deaths.length, deaths: T.deaths.slice(0, 60), equip: T.equip, pts: g.score - T.score0, score: g.score, boss: !!B,
+    ships0: T.ships0, ships1: (g.reserve || 0) + (g.player && (g.player.state === 'alive' || g.player.state === 'arriving') ? 1 : 0),        // v0.45.1: zapas statków na starcie / końcu
+    shots: T.shots, hits: T.hits, acc: T.shots ? Math.round(100 * T.hits / T.shots) : null,             // celność gracza
+    fps: T.rt > 0 ? Math.round(T.frames / T.rt) : null,                                                // płynność
+    bossWave: B ? B.calls || 0 : null, bossHp: B ? Math.round(100 * Math.max(0, B.hp) / B.maxHp) : null, // postęp na bossie
+    hints: T.hints.slice(0, 20), hintsOn: settings.hints !== false, os: TELE_OS };
+}
+const TELE_OS = (() => { const u = navigator.userAgent || ''; return /Android/i.test(u) ? 'android' : /iPhone|iPad|iPod/i.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'ios' : 'desktop'; })();
+// v0.45.1: porzucenie – karta/aplikacja schowana w trakcie poziomu: wpis „abandon” (raz na poziom; jeśli gracz wróci i skończy, przyjdzie też zwykły wpis)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'hidden' || state !== 'playing' || !g || !g.tl || g.tl.sent || g.tl.away) return;
+  g.tl.away = true; TELE.send(teleRec('abandon'));
+});
+const shotCause = s => 'pocisk:' + (s.kind || 'zwykły') + '/' + (s.by || '?');   // v0.45.1: + kto strzelił
 let consentOpen = false, consentEdit = false;                  // ekran zgody; consentEdit – zmiana nicku z Ustawień
 const settings = (() => { const d = { axis: false, hints: true }; try { Object.assign(d, JSON.parse(localStorage.getItem('galaxy_settings') || '{}')); } catch (e) { } return d; })();
 function saveSettings() { try { localStorage.setItem('galaxy_settings', JSON.stringify(settings)); } catch (e) { } }
@@ -3938,7 +3955,7 @@ const HINTS = (() => {
     if (q.length && !g.waitMove && P.state === 'alive' && (!g.transition || q.some(okInTr))) {
       const list = g.transition ? q.filter(okInTr) : q;
       g.hintQ = q.filter(x => !list.includes(x));
-      hint = { list, i: 0, t0: performance.now() }; list.forEach(x => seen.add(x.id)); save();
+      hint = { list, i: 0, t0: performance.now() }; list.forEach(x => seen.add(x.id)); save(); if (g && g.tl) list.forEach(x => g.tl.hints.push(x.id));
     }
   }
   function waitUpdate(dt) {                                    // samouczek sterowania: rusza się tylko statek
@@ -4722,10 +4739,11 @@ window.addEventListener('keydown', e => {
 // ---------- pętla ----------
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min((now - last) / 1000, 0.05);
+  const dt = Math.min((now - last) / 1000, 0.05), last0 = last;
   last = now;
   if (state === 'playing' && !paused && !hint) g.startT = (g.startT || 0) + dt;
   if (g) g.realDt = dt;
+  if (state === 'playing' && !paused && !hint && g && g.tl && !g.tl.sent) { g.tl.frames++; g.tl.rt += (now - last0) / 1000; }   // v0.45.1: średnie FPS poziomu
   if (state === 'loading') { loadT += dt; if (loadT >= CFG.loadingTime) { state = 'start'; startFadeT = CFG.loadingFade; if (TELE.undecided) openConsent(false); } }   // v0.40.0: ekran ładowania; v0.45.0: potem zgoda na dane testowe
   else if (startFadeT > 0) startFadeT = Math.max(0, startFadeT - dt);
   if (state === 'playing' && !paused && !hint && g && !g.test) { const st = ST(); st.time += dt; st.lvT += dt; }   // v0.39.0: statystyki – czas gry i poziomu                                       // v0.36.0: ruch statku w czasie rzeczywistym (także w czasie łagodnego startu)   // v0.32.0: start gry – przez 5 s czas gry przyspiesza od zera do pełnej prędkości
