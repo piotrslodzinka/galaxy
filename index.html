@@ -40,7 +40,7 @@
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.45.1
+//  GALAXY – prototyp v0.45.3
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -55,7 +55,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.45.1',
+  version: 'v0.45.3',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -1242,8 +1242,9 @@ function stKill(f) {                                         // v0.39.0: zestrze
 function destroyFighter(f) {
   stKill(f);
   if (f.type === 'shield') shatterShield(f);                  // v0.42.0: łuk z płyt rozpada się razem z Tarczownikiem
+  const moving = !!f.move;
   if (f.move) { f.sx = f.move.to[0]; f.sy = f.move.to[1]; f.move = null; }   // v0.18.2: zestrzelony w trakcie przesuwania – docelowe miejsce
-  f.anchor = f.state === 'formation' ? 'formation' : 'static';
+  f.anchor = f.state === 'formation' && !moving ? 'formation' : 'static';   // v0.45.2 (uwagi testerów, L10): wrak przesuwanego zostaje tam, gdzie go trafiono
   f.state = 'dying'; f.dt = 0; f.dive = null; f.warn = null;
   if (g.boss && g.boss.model === 'G' && f.slot && (f.slot.kind === 'bottom' || (f.slot.kind === 'col' && f.slot.col === 0)) && g.boss.state === 'alive') g.boss.refill.push(f);   // Boss 1: dolny rząd i (od v0.17.0) wewnętrzne kolumny uzupełniane
   g.destroyed += 1;
@@ -2298,6 +2299,7 @@ function update(dt) {
         g.shipX = FW / 2; g.targetX = FW / 2; g.prevShipX = FW / 2; g.shipTilt = 0;
         g.playerFireT = 0;
         if (g.fullArm) equipFull();                           // v0.44.0: kolejny statek znowu w pełnym uzbrojeniu
+        if (g.tl) g.tl.ship = { t0: g.tl.t, eq: teleEquip() };   // v0.45.3: dane testowe – nowy statek
       } else {
         P.state = 'dead';
       }
@@ -3642,12 +3644,21 @@ const TELE = (() => {
   };
 })();
 // przebieg poziomu – zbierany zawsze (lekki), wysyłany tylko za zgodą
+// v0.45.3: stan uzbrojenia statku (dane testowe) – na starcie poziomu, przy wlocie każdego statku, przy utracie i na końcu poziomu
+const teleEquip = () => ({ pods: (hasPod('left') ? 1 : 0) + (hasPod('right') ? 1 : 0), rapid: Math.round((g.rapid || 0) * 100), shrunk: !!g.shrunk, full: !!g.fullArm });
 function teleLevelStart() {
   if (!g || g.test) return;
   g.tl = { level: g.level, t: 0, deaths: [], score0: g.score, sent: false, ships0: g.reserve + 1, shots: 0, hits: 0, frames: 0, rt: 0, hints: [], away: false,
-    equip: { pods: (hasPod('left') ? 1 : 0) + (hasPod('right') ? 1 : 0), rapid: Math.round((g.rapid || 0) * 100), shrunk: !!g.shrunk, full: !!g.fullArm } };
+    equip: teleEquip() };
+  g.tl.ship = { t0: 0, eq: g.tl.equip };
 }
-function teleDeath(cause) { if (g && g.tl && !g.tl.sent) g.tl.deaths.push({ t: Math.round(g.tl.t * 10) / 10, c: cause || 'inne' }); }
+function teleDeath(cause) {
+  if (!g || !g.tl || g.tl.sent) return;
+  const T = g.tl, t = Math.round(T.t * 10) / 10, sh = T.ship || { t0: 0, eq: T.equip };
+  const left = g.fighters.filter(f => f.state === 'entering' || f.state === 'formation' || f.state === 'diving').length;
+  T.deaths.push({ t, c: cause || 'inne', life: Math.round((T.t - sh.t0) * 10) / 10, eq0: sh.eq, eq1: teleEquip(),   // v0.45.3: uzbrojenie przy wlocie statku i przy utracie
+    left, x: Math.round(100 * g.shipX / g.FW), res: g.reserve || 0 });                                                // wrogów na planszy, pozycja statku (% szerokości), zapas
+}
 function teleLevelEnd(outcome) {
   if (!g || g.test || !g.tl || g.tl.sent) return;
   const T = g.tl; T.sent = true;
@@ -3656,7 +3667,7 @@ function teleLevelEnd(outcome) {
 function teleRec(outcome) {
   const T = g.tl, B = g.boss;
   return { gid: g.gid, mode: DIFF_MODE, start: g.startLevel, level: T.level, outcome, time: Math.round(T.t * 10) / 10,
-    lost: T.deaths.length, deaths: T.deaths.slice(0, 60), equip: T.equip, pts: g.score - T.score0, score: g.score, boss: !!B,
+    lost: T.deaths.length, deaths: T.deaths.slice(0, 60), equip: T.equip, equipEnd: teleEquip(), pts: g.score - T.score0, score: g.score, boss: !!B,
     ships0: T.ships0, ships1: (g.reserve || 0) + (g.player && (g.player.state === 'alive' || g.player.state === 'arriving') ? 1 : 0),        // v0.45.1: zapas statków na starcie / końcu
     shots: T.shots, hits: T.hits, acc: T.shots ? Math.round(100 * T.hits / T.shots) : null,             // celność gracza
     fps: T.rt > 0 ? Math.round(T.frames / T.rt) : null,                                                // płynność
