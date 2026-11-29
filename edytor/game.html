@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.48.4
+//  GALAXY – prototyp v0.48.5
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.48.4',
+  version: 'v0.48.5',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -232,6 +232,7 @@ const CFG = {
   capsuleMagnetPct: 2.0,            // magnes: gdy statek jest bliżej niż 2 szerokości statku, kapsuła sama do niego leci
   capsuleMagnetSpeed: 6,            // jak szybko magnes przyciąga (większa liczba = szybciej)
   capsuleRadiusPct: 0.28,           // promień kapsuły: 28% szerokości statku
+  capsuleSlideIn: 12,               // v0.48.5: tempo wsuwania kapsuły do ramki (wykładniczo; ~0,3 s do pełnego wsunięcia)
   capsuleFullBonus: 50,             // kapsuła złapana przy komplecie elementów: +50 pkt
   capsuleHalfBonus: 25,
   // Od v0.10.0: kapsuła skrzydeł co 100 zniszczonych obiektów, a gdy eskadra poziomu ma ponad 20 myśliwców – co 150
@@ -2545,7 +2546,13 @@ function updateCapsules(dt) {
       if (c.x < rIn) { c.x = rIn; c.bvx = Math.abs(c.bvx); }                     // odbicie od lewej ramki
       else if (c.x > g.FW - rIn) { c.x = g.FW - rIn; c.bvx = -Math.abs(c.bvx); } // od prawej
       if (c.y < rIn) { c.y = rIn; c.bvy = Math.abs(c.bvy); }                     // od górnej
-    } else { c.y += vy * dt; c.x = clamp(c.x, rIn, g.FW - rIn); c.y = Math.max(c.y, rIn); }   // v0.48.4 (uwagi testerów): kapsuła zawsze cała w ramce
+    } else {
+      c.y += vy * dt;
+      // v0.48.5: kapsuła poza ramką płynnie wsuwa się do środka (ok. 0,3 s), potem zawsze cała w ramce (v0.48.4, uwagi testerów)
+      const tx = clamp(c.x, rIn, g.FW - rIn), ty = Math.max(c.y, rIn);
+      if (tx !== c.x || ty !== c.y) { const k = 1 - Math.exp(-dt * CFG.capsuleSlideIn); c.x += (tx - c.x) * k; c.y += (ty - c.y) * k;
+        if (Math.abs(tx - c.x) < 0.5) c.x = tx; if (Math.abs(ty - c.y) < 0.5) c.y = ty; }
+    }
     if (P.state !== 'alive') continue;
     const tx = g.shipX, ty = g.shipY, dx = tx - c.x, dy = ty - c.y, dist = Math.hypot(dx, dy);
     if (inMag) { const k = Math.min(1, dt * CFG.capsuleMagnetSpeed); c.x += dx * k; c.y += dy * k; }   // magnes
@@ -3928,7 +3935,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.48.4 · 2026-11-29", "items": ["Dwa ukośniki z tej samej strony nie startują już razem (wcześniej mogły lecieć równolegle, jeden nad drugim) – kolejny startuje co najmniej 2,2 s po poprzednim.", "Kapsuła jest zawsze cała w ramce – także gdy wypadnie z myśliwca przy krawędzi albo poza nią."]}, {"v": "v0.48.3 · 2026-11-29", "items": ["Edytor poziomów: test bota z wyborem ulepszeń (włącz/wyłącz każde osobno). Sama rozgrywka bez zmian."]}, {"v": "v0.48.2 · 2026-11-29", "items": ["Skrzydłowy z mini aurą strzela w rytmie statku (bez dodatkowego ognia).", "Poświata kapsuł tylko pod kapsułą (na zewnątrz okręgu), mniejsza; kapsuła działek – intensywniej niebieska poświata."]}, {"v": "v0.48.1 · 2026-11-29", "items": ["Skrzydłowy po utracie kropki pancerza: zamiast migania – mini aura na 3 s; w tym czasie nic go nie rani, a on strzela nieprzerwanym ogniem.", "Kapsuła działek rakietowych wypada także wtedy, gdy działka już są – złapana daje +50 pkt.", "Mniejsza poświata kapsuł skrzydłowych i działek.", "Samouczek skrzydłowych: jedna podpowiedź w 3 stronach z symulacjami (zbieranie, pancerz, trafienie)."]}, {"v": "v0.48.0 · 2026-11-29", "items": ["Skrzydłowi mają pancerz: kolejna kapsuła skrzydłowego daje kropkę pancerza (najwyżej 2, pod skrzydłowym). Trafienie zdejmuje kropkę; bez kropek skrzydłowy ginie. +50 pkt z kapsuły tylko przy pełnym pancerzu.", "Po utracie statku skrzydłowi wracają z nowym statkiem z kropką mniej (ci bez kropek przepadają); z wraku wypada jedna kapsuła skrzydłowego.", "Gwarantowane przyspieszenie: każdy pokonany boss daje +20% na stałe – także po utracie statku. Gwarantowane odcinki świecą na pasku przyspieszenia.", "Nowa kapsuła: działka rakietowe – z Bossa 4 (L40), a od L41 czasem z zestrzelonego myśliwca. Działka przepadają razem ze statkiem (z wraku wypada ich kapsuła).", "Kapsuły skrzydłowych: okrąg z białą poświatą; kapsuła działek – biały okrąg z niebieską poświatą i dwoma pociskami. Działka na statku – prostokąty wysunięte ze skrzydeł."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.48.5 · 2026-11-29", "items": ["Kapsuła, która pojawi się poza ramką, płynnie wsuwa się do środka (zamiast przeskoku)."]}, {"v": "v0.48.4 · 2026-11-29", "items": ["Dwa ukośniki z tej samej strony nie startują już razem (wcześniej mogły lecieć równolegle, jeden nad drugim) – kolejny startuje co najmniej 2,2 s po poprzednim.", "Kapsuła jest zawsze cała w ramce – także gdy wypadnie z myśliwca przy krawędzi albo poza nią."]}, {"v": "v0.48.3 · 2026-11-29", "items": ["Edytor poziomów: test bota z wyborem ulepszeń (włącz/wyłącz każde osobno). Sama rozgrywka bez zmian."]}, {"v": "v0.48.2 · 2026-11-29", "items": ["Skrzydłowy z mini aurą strzela w rytmie statku (bez dodatkowego ognia).", "Poświata kapsuł tylko pod kapsułą (na zewnątrz okręgu), mniejsza; kapsuła działek – intensywniej niebieska poświata."]}, {"v": "v0.48.1 · 2026-11-29", "items": ["Skrzydłowy po utracie kropki pancerza: zamiast migania – mini aura na 3 s; w tym czasie nic go nie rani, a on strzela nieprzerwanym ogniem.", "Kapsuła działek rakietowych wypada także wtedy, gdy działka już są – złapana daje +50 pkt.", "Mniejsza poświata kapsuł skrzydłowych i działek.", "Samouczek skrzydłowych: jedna podpowiedź w 3 stronach z symulacjami (zbieranie, pancerz, trafienie)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
