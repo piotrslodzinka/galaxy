@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.48.3
+//  GALAXY – prototyp v0.48.4
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.48.3',
+  version: 'v0.48.4',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -373,7 +373,7 @@ const TYPE_CFG = {
 };
 const NT = {
   twinAngleDeg: 14,                 // dwójkowy: pociski ±14° od pionu
-  slashWarn: 1.0, slashAngleDeg: 35, slashTime: 2.0 / 0.7,   // ukośnik: zapowiedź (miganie), kąt toru, czas przelotu przez szerokość ramki (v0.16.5: o 30% wolniej – było 2 s)
+  slashWarn: 1.0, slashGap: 1.2, slashAngleDeg: 35, slashTime: 2.0 / 0.7,   // ukośnik: zapowiedź (miganie), kąt toru, czas przelotu przez szerokość ramki (v0.16.5: o 30% wolniej – było 2 s)
   // v0.16.5: zrzut – po 1 pocisku na każdą przeciętą ćwiartkę szerokości ramki (na jej środku); start w 1. lub 4. ćwiartce – 3 pociski, w 2. lub 3. – 2
   sniperAim: 1.0, sniperLock: 0.3, sniperSpeed: 3.0,                   // snajper: celownik 1 s (ostatnie 0,3 s stoi), pocisk 3× szybszy
   rocketSpeed: 0.375,               // v0.42.4: o 25% wolniej (było 0,5)
@@ -1699,7 +1699,12 @@ function updateTypeBehaviour(f, dt) {
   } else if (T === 'medic') {
     f.gunT -= dt; if (f.gunT <= 0) { f.gunT += TYPE_CFG.medic.every; medicHeal(f); }
   } else if (T === 'slash') {
-    if (f.state === 'formation' && !f.warn) { f.gunT -= dt; if (f.gunT <= 0) { f.gunT = rnd(0.8, 1.2) * TYPE_CFG.slash.every; f.warn = { t: 0, variant: 'S' }; } }
+    if (f.state === 'formation' && !f.warn) { f.gunT -= dt; if (f.gunT <= 0) {
+      // v0.48.4 (uwagi testerów, L23): dwa ukośniki z tej samej strony nie startują razem – inaczej lecą równolegle, jeden nad drugim
+      const sd = f.x < g.FW / 2 ? 'L' : 'R'; g.slashCool ||= { L: 0, R: 0 };
+      if (g.slashCool[sd] > 0) f.gunT = g.slashCool[sd] + rnd(0.2, 0.8);
+      else { f.gunT = rnd(0.8, 1.2) * TYPE_CFG.slash.every; f.warn = { t: 0, variant: 'S' }; g.slashCool[sd] = NT.slashWarn + NT.slashGap; }
+    } }
   } else if (T === 'shield') {
   }
 }
@@ -2171,6 +2176,7 @@ function update(dt) {
 
   updateCapsules(dt);
   if (g.podInv) for (const sd of ['left', 'right']) if (g.podInv[sd] > 0) g.podInv[sd] -= dt;   // v0.48.0
+  if (g.slashCool) for (const sd of ['L', 'R']) if (g.slashCool[sd] > 0) g.slashCool[sd] -= dt;   // v0.48.4
   if (P.state === 'alive' && (g.rapid || 0) < rapidGuardNow() - 1e-9) g.rapid = rapidGuardNow();   // v0.48.0: gwarantowane przyspieszenie
 
   // Strzały gracza
@@ -2518,6 +2524,7 @@ function updateCapsules(dt) {
   if (!g.capsules) return;
   if (g.capsules.some(c => !capAllowed(c.type))) g.capsules = g.capsules.filter(c => capAllowed(c.type));   // v0.48.3: ulepszenia wyłączone w edytorze
   const P = g.player, r = g.sw * CFG.capsuleRadiusPct, vy = g.FH / CFG.capsuleFallTime;
+  const rIn = r * 1.15;                                       // v0.48.4: promień z okręgiem i poświatą – kapsuła nie wychodzi poza ramkę
   for (const c of g.capsules) {
     c.rot = (c.rot || 0) + dt;                                 // v0.35.0: obrót złotej kapsuły
     // v0.18.1 (uwagi testerów): w zasięgu magnesu kapsuła nie spada, tylko leci do statku – wcześniej kapsuła pod statkiem
@@ -2535,10 +2542,10 @@ function updateCapsules(dt) {
       c.bvy = Math.min(vFall, c.bvy + c.grav * dt);
       if (c.bvy >= 0) c.bvx *= Math.exp(-8 * dt);            // po szczycie znika ruch na boki
       c.x += c.bvx * dt; c.y += c.bvy * dt;
-      if (c.x < r) { c.x = r; c.bvx = Math.abs(c.bvx); }                     // odbicie od lewej ramki
-      else if (c.x > g.FW - r) { c.x = g.FW - r; c.bvx = -Math.abs(c.bvx); } // od prawej
-      if (c.y < r) { c.y = r; c.bvy = Math.abs(c.bvy); }                     // od górnej
-    } else c.y += vy * dt;
+      if (c.x < rIn) { c.x = rIn; c.bvx = Math.abs(c.bvx); }                     // odbicie od lewej ramki
+      else if (c.x > g.FW - rIn) { c.x = g.FW - rIn; c.bvx = -Math.abs(c.bvx); } // od prawej
+      if (c.y < rIn) { c.y = rIn; c.bvy = Math.abs(c.bvy); }                     // od górnej
+    } else { c.y += vy * dt; c.x = clamp(c.x, rIn, g.FW - rIn); c.y = Math.max(c.y, rIn); }   // v0.48.4 (uwagi testerów): kapsuła zawsze cała w ramce
     if (P.state !== 'alive') continue;
     const tx = g.shipX, ty = g.shipY, dx = tx - c.x, dy = ty - c.y, dist = Math.hypot(dx, dy);
     if (inMag) { const k = Math.min(1, dt * CFG.capsuleMagnetSpeed); c.x += dx * k; c.y += dy * k; }   // magnes
@@ -3921,7 +3928,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.48.3 · 2026-11-29", "items": ["Edytor poziomów: test bota z wyborem ulepszeń (włącz/wyłącz każde osobno). Sama rozgrywka bez zmian."]}, {"v": "v0.48.2 · 2026-11-29", "items": ["Skrzydłowy z mini aurą strzela w rytmie statku (bez dodatkowego ognia).", "Poświata kapsuł tylko pod kapsułą (na zewnątrz okręgu), mniejsza; kapsuła działek – intensywniej niebieska poświata."]}, {"v": "v0.48.1 · 2026-11-29", "items": ["Skrzydłowy po utracie kropki pancerza: zamiast migania – mini aura na 3 s; w tym czasie nic go nie rani, a on strzela nieprzerwanym ogniem.", "Kapsuła działek rakietowych wypada także wtedy, gdy działka już są – złapana daje +50 pkt.", "Mniejsza poświata kapsuł skrzydłowych i działek.", "Samouczek skrzydłowych: jedna podpowiedź w 3 stronach z symulacjami (zbieranie, pancerz, trafienie)."]}, {"v": "v0.48.0 · 2026-11-29", "items": ["Skrzydłowi mają pancerz: kolejna kapsuła skrzydłowego daje kropkę pancerza (najwyżej 2, pod skrzydłowym). Trafienie zdejmuje kropkę; bez kropek skrzydłowy ginie. +50 pkt z kapsuły tylko przy pełnym pancerzu.", "Po utracie statku skrzydłowi wracają z nowym statkiem z kropką mniej (ci bez kropek przepadają); z wraku wypada jedna kapsuła skrzydłowego.", "Gwarantowane przyspieszenie: każdy pokonany boss daje +20% na stałe – także po utracie statku. Gwarantowane odcinki świecą na pasku przyspieszenia.", "Nowa kapsuła: działka rakietowe – z Bossa 4 (L40), a od L41 czasem z zestrzelonego myśliwca. Działka przepadają razem ze statkiem (z wraku wypada ich kapsuła).", "Kapsuły skrzydłowych: okrąg z białą poświatą; kapsuła działek – biały okrąg z niebieską poświatą i dwoma pociskami. Działka na statku – prostokąty wysunięte ze skrzydeł."]}, {"v": "v0.47.5 · 2026-11-29", "items": ["Kapsuła jednego skrzydłowego z zestrzelonego myśliwca: gdy masz jednego skrzydłowego, zawsze daje tego brakującego (wcześniej losowo lewa albo prawa)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.48.4 · 2026-11-29", "items": ["Dwa ukośniki z tej samej strony nie startują już razem (wcześniej mogły lecieć równolegle, jeden nad drugim) – kolejny startuje co najmniej 2,2 s po poprzednim.", "Kapsuła jest zawsze cała w ramce – także gdy wypadnie z myśliwca przy krawędzi albo poza nią."]}, {"v": "v0.48.3 · 2026-11-29", "items": ["Edytor poziomów: test bota z wyborem ulepszeń (włącz/wyłącz każde osobno). Sama rozgrywka bez zmian."]}, {"v": "v0.48.2 · 2026-11-29", "items": ["Skrzydłowy z mini aurą strzela w rytmie statku (bez dodatkowego ognia).", "Poświata kapsuł tylko pod kapsułą (na zewnątrz okręgu), mniejsza; kapsuła działek – intensywniej niebieska poświata."]}, {"v": "v0.48.1 · 2026-11-29", "items": ["Skrzydłowy po utracie kropki pancerza: zamiast migania – mini aura na 3 s; w tym czasie nic go nie rani, a on strzela nieprzerwanym ogniem.", "Kapsuła działek rakietowych wypada także wtedy, gdy działka już są – złapana daje +50 pkt.", "Mniejsza poświata kapsuł skrzydłowych i działek.", "Samouczek skrzydłowych: jedna podpowiedź w 3 stronach z symulacjami (zbieranie, pancerz, trafienie)."]}, {"v": "v0.48.0 · 2026-11-29", "items": ["Skrzydłowi mają pancerz: kolejna kapsuła skrzydłowego daje kropkę pancerza (najwyżej 2, pod skrzydłowym). Trafienie zdejmuje kropkę; bez kropek skrzydłowy ginie. +50 pkt z kapsuły tylko przy pełnym pancerzu.", "Po utracie statku skrzydłowi wracają z nowym statkiem z kropką mniej (ci bez kropek przepadają); z wraku wypada jedna kapsuła skrzydłowego.", "Gwarantowane przyspieszenie: każdy pokonany boss daje +20% na stałe – także po utracie statku. Gwarantowane odcinki świecą na pasku przyspieszenia.", "Nowa kapsuła: działka rakietowe – z Bossa 4 (L40), a od L41 czasem z zestrzelonego myśliwca. Działka przepadają razem ze statkiem (z wraku wypada ich kapsuła).", "Kapsuły skrzydłowych: okrąg z białą poświatą; kapsuła działek – biały okrąg z niebieską poświatą i dwoma pociskami. Działka na statku – prostokąty wysunięte ze skrzydeł."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
