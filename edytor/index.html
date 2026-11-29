@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GALAXY – edytor poziomów</title>
+<style>
+:root { --bg:#070b18; --panel:#0e1426; --line:#3a4568; --muted:#8590a8; --text:#eef2fb; --acc:#3fd0ff; --red:#ff3b47; --green:#4cd97b; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:13px/1.4 Oxanium, "Segoe UI", system-ui, sans-serif; }
+header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 14px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:5; }
+h1 { font-size:15px; margin:0 10px 0 0; letter-spacing:.06em; }
+h1 b { color:var(--acc); }
+h2 { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:0 0 8px; font-weight:600; }
+select, input, button { font:inherit; color:var(--text); background:#141b31; border:1px solid var(--line); border-radius:6px; padding:5px 8px; }
+button { cursor:pointer; }
+button:hover:not(:disabled) { border-color:var(--acc); }
+button:disabled { opacity:.45; cursor:default; }
+button.pri { background:#0f3a4d; border-color:var(--acc); }
+button.danger:hover { border-color:var(--red); }
+input[type=number] { width:58px; }
+main { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:14px; padding:14px; }
+@media (max-width: 900px) { main { grid-template-columns:1fr; } }
+.card { background:var(--panel); border:1px solid #1f2843; border-radius:10px; padding:12px; margin-bottom:14px; }
+.row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.sp { flex:1; }
+.muted { color:var(--muted); }
+.small { font-size:11px; }
+#grid { overflow-x:auto; padding:4px 0; }
+.grow { display:flex; align-items:center; gap:3px; margin:3px 0; white-space:nowrap; }
+.grow .rl { width:22px; color:var(--muted); font-size:11px; text-align:right; margin-right:4px; }
+.gline { position:relative; flex:none; }
+.unit { position:absolute; top:2px; cursor:pointer; line-height:0; border-radius:4px; }
+.unit:hover { filter:brightness(1.25); }
+.unit.bad { outline:2px solid var(--red); outline-offset:2px; }
+.dot { position:absolute; top:50%; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:#fff; cursor:pointer; box-shadow:0 0 0 5px transparent; }
+.dot.half { background:var(--acc); width:7px; height:7px; margin:-3.5px 0 0 -3.5px; }
+.dot:hover { box-shadow:0 0 0 4px rgba(255,255,255,.18); }
+#pick { position:absolute; display:none; flex-wrap:wrap; gap:4px; width:274px; padding:6px; background:#141b31; border:1px solid var(--acc); border-radius:8px; z-index:15; box-shadow:0 6px 20px rgba(0,0,0,.5); }
+#pick button { width:40px; height:36px; padding:0; display:flex; align-items:center; justify-content:center; background:#0e1426; }
+#pick button.on { border-color:#fff; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; }
+.chip { display:flex; align-items:center; gap:6px; padding:4px 8px; border:1px solid var(--line); border-radius:14px; cursor:pointer; user-select:none; font-size:12px; }
+.chip.off { opacity:.4; }
+#score { font-size:44px; font-weight:700; line-height:1; }
+.bar { height:8px; border-radius:4px; background:linear-gradient(90deg,#4cd97b,#ffc61a 50%,#ff3b47); position:relative; margin:8px 0 4px; }
+.bar b { position:absolute; top:-4px; width:3px; height:16px; background:#fff; border-radius:2px; transform:translateX(-50%); }
+table { border-collapse:collapse; width:100%; font-size:12px; }
+td, th { padding:3px 4px; text-align:left; border-bottom:1px solid #1f2843; }
+th { color:var(--muted); font-weight:500; }
+#map { display:grid; grid-template-columns:repeat(10, 1fr); gap:3px; }
+#map div { text-align:center; padding:4px 0; border-radius:4px; font-size:11px; cursor:pointer; border:1px solid transparent; background:#141b31; }
+#map div.cur { border-color:#fff; }
+#map div small { display:block; font-size:10px; opacity:.85; }
+#gameWrap { width:206px; height:430px; overflow:hidden; border:1px solid var(--line); border-radius:8px; margin:0 auto; background:#000; }
+#game { width:412px; height:860px; border:0; transform:scale(.5); transform-origin:0 0; }
+#prog { height:4px; background:#1f2843; border-radius:2px; overflow:hidden; margin-top:8px; }
+#prog b { display:block; height:100%; width:0; background:var(--acc); transition:width .2s; }
+.warn { color:#ffc61a; font-size:12px; margin-top:6px; }
+#toast { position:fixed; bottom:14px; left:50%; transform:translateX(-50%); background:#141b31; border:1px solid var(--acc); padding:8px 14px; border-radius:8px; display:none; z-index:9; }
+</style>
+</head>
+<body>
+<header>
+  <h1>GALAXY <b>· edytor poziomów</b></h1>
+  <label class="muted">Kampania</label>
+  <select id="campSel"></select>
+  <button id="bNewCopy" title="Nowa kampania jako kopia wybranej">+ Kopia</button>
+  <button id="bNewBlank" title="Nowa, pusta kampania">+ Czysta</button>
+  <button id="bRename">Nazwa</button>
+  <button id="bDel" class="danger">Usuń</button>
+  <span class="sp"></span>
+  <button id="bSend" class="pri" title="Wyślij kampanię autorowi gry" style="display:none">Wyślij</button>
+  <button id="bExport" title="Pobierz kampanię jako plik JSON">Eksport</button>
+  <button id="bImport" title="Wczytaj kampanię z pliku JSON">Import</button>
+  <input type="file" id="fImport" accept=".json,application/json" hidden>
+  <span id="saveState" class="muted small"></span>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <div class="row">
+        <button id="bPrev">‹</button>
+        <select id="lvSel" style="min-width:260px"></select>
+        <button id="bNext">›</button>
+        <span class="sp"></span>
+        <span id="lvInfo" class="muted small"></span>
+      </div>
+    </div>
+    <div class="card" id="editCard">
+      <div class="row" style="margin-bottom:8px">
+        <h2 style="margin:0">Eskadra</h2>
+        <span class="sp"></span>
+        <label class="muted">Kolumny</label><input type="number" id="nCols" min="1" max="15">
+        <label class="muted">Rzędy</label><input type="number" id="nRows" min="1" max="8">
+        <button id="bReset" title="Przywróć układ i dostępność z kampanii PIERWSZA INWAZJA">Przywróć oryginał</button>
+        <button id="bClear" class="danger">Wyczyść</button>
+      </div>
+      <div class="muted small" style="margin-bottom:6px">Górny rząd = tył eskadry, dolny = front (najbliżej statku). Kliknij myśliwiec albo kropkę, by wybrać myśliwiec: <span style="color:#fff">●</span> pełne pole, <span style="color:#3fd0ff">●</span> pół pola.</div>
+      <div id="grid"></div>
+      <div id="warn"></div>
+    </div>
+    <div class="card" id="availCard">
+      <div class="row" style="margin-bottom:8px"><h2 style="margin:0">Dostępne myśliwce na tym poziomie</h2><span class="sp"></span><span class="muted small">kliknij, by włączyć / wyłączyć</span></div>
+      <div class="chips" id="avail"></div>
+    </div>
+    <div class="card" id="bossCard" style="display:none">
+      <h2>Poziom bez siatki</h2>
+      <div id="bossTxt" class="muted"></div>
+    </div>
+  </section>
+  <aside>
+    <div class="card">
+      <h2>Test bota · trudność</h2>
+      <div class="row">
+        <select id="mode">
+          <option value="2">Szybki (3 profile × 2)</option>
+          <option value="6">Dokładny (3 profile × 6)</option>
+        </select>
+        <button id="bTest" class="pri">Testuj poziom</button>
+        <button id="bStop" disabled>Stop</button>
+      </div>
+      <div id="prog"><b></b></div>
+      <div id="testState" class="muted small" style="margin-top:6px">Gra się ładuje…</div>
+      <div style="margin-top:10px" class="row"><span id="score">–</span><span class="muted" style="margin-left:6px">/ 100</span><span class="sp"></span><span id="scoreLbl" class="muted"></span></div>
+      <div class="bar"><b id="scoreMark" style="left:0;display:none"></b></div>
+      <div class="row small muted"><span>1 bardzo łatwy</span><span class="sp"></span><span>100 ultra trudny</span></div>
+      <div id="details" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:8px"><h2 style="margin:0">Mapa trudności kampanii</h2><span class="sp"></span><button id="bTestAll" title="Szybki test wszystkich poziomów po kolei">Testuj wszystkie</button></div>
+      <div id="map"></div>
+      <div class="muted small" style="margin-top:6px">Szare – jeszcze nie testowane albo zmienione po teście.</div>
+    </div>
+    <div class="card">
+      <h2>Podgląd testu</h2>
+      <div id="gameWrap"><iframe id="game" src="game.html?editor" title="GALAXY – gra do testów bota"></iframe></div>
+    </div>
+  </aside>
+</main>
+<div id="toast"></div>
+<div id="pick"></div>
+<div id="dlg" style="display:none;position:fixed;inset:0;background:rgba(3,6,14,.7);z-index:20;align-items:center;justify-content:center">
+  <div class="card" style="width:min(420px,92vw);margin:0">
+    <div id="dlgTxt" style="margin-bottom:10px"></div>
+    <input id="dlgIn" style="width:100%;margin-bottom:10px">
+    <div class="row"><span class="sp"></span><button id="dlgNo">Anuluj</button><button id="dlgOk" class="pri">OK</button></div>
+  </div>
+</div>
+<script>
+// ---------------- jednostki ----------------
+const UNITS = [
+  { ch: 'f', name: 'Myśliwiec', short: 'Myś', color: '#ff3b47' },
+  { ch: 'g', name: 'Strzelec', short: 'Strz', color: '#ffc61a' },
+  { ch: 'm', name: 'Medyk', short: 'Med', color: '#f4f6fb' },
+  { ch: 't', name: 'Dwójkowy', short: 'Dwój', color: '#ff6fae' },
+  { ch: 's', name: 'Rozdzielacz', short: 'Rozdz', color: '#2fe0c0' },
+  { ch: 'u', name: 'Ukośnik', short: 'Ukoś', color: '#6f7dff' },
+  { ch: 'o', name: 'Tarczownik', short: 'Tarcz', color: '#e0b0ff' },
+  { ch: 'k', name: 'Kasetowy', short: 'Kas', color: '#b07a4f' },
+  { ch: 'r', name: 'Rakietowiec', short: 'Rak', color: '#b6f03c' },
+];
+const U = Object.fromEntries(UNITS.map(u => [u.ch, u]));
+const DEF_ARM = { f: 0, g: 2, m: 1 };            // pancerność wyjściowa typu w grze (Strzelec 2, Medyk 1, reszta 0)
+const ARM_MAX = 5;                                // CFG.armorMax w grze
+const darkDots = ch => ['g', 'm', 's', 'o', 'r', 't'].includes(ch);   // jasne myśliwce – ciemne kropki
+const tokOf = ch => ch === '.' ? '.' : ch >= '1' && ch <= '5' ? 'f' + ch : ch + (DEF_ARM[ch] || 0);
+const armOf = t => +t.slice(1) || 0;
+const LAST = 51, BOSS = N => N % 10 === 0, FINAL = N => N === 51, EDITABLE = N => !BOSS(N) && !FINAL(N);
+const ORIG_NAME = 'PIERWSZA INWAZJA';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 2200); }
+
+// ---------------- dane kampanii ----------------
+let ORIG = null;          // CAMPAIGN z gry (lewe połowy)
+let DEF_AVAIL = {};       // N -> [znaki] dostępne wg PIERWSZEJ INWAZJI
+let camps = [], cur = null, N = 1;
+
+// Model poziomu: rzędy jak w grze – napisy o długości 2·kolumny − 1, znak co pół miejsca
+// (indeks parzysty = pełne pole, nieparzysty = pół pola); '.' = puste
+const toGame = L => L.rows.map(r => r.slice());
+// zapis z wcześniejszej wersji edytora ({half, cells}) -> napisy
+function norm(L) {
+  if (!L || !L.rows || !L.rows.length) return L;
+  if (typeof L.rows[0] === 'object' && !Array.isArray(L.rows[0])) {   // {half, cells} -> napisy
+    const W = 2 * L.cols - 1;
+    L.rows = L.rows.map(r => { const a = Array(W).fill('.'); r.cells.forEach((ch, j) => { const i = r.half ? 2 * j + 1 : 2 * j; if (i < W) a[i] = ch; }); return a.join(''); });
+  }
+  if (typeof L.rows[0] === 'string') L.rows = L.rows.map(r => [...r].map(tokOf));   // napisy -> znaczniki typ+pancerność
+  if (L.avail) { L.avail = L.avail.map(c => c >= '1' && c <= '5' ? 'f' : c).filter((c, i, a) => U[c] && a.indexOf(c) === i); if (!L.avail.includes('f')) L.avail.unshift('f'); }
+  return L;
+}
+const normCamp = c => { c.levels ||= {}; for (let n = 1; n <= LAST; n++) if (EDITABLE(n) && !c.levels[n]) c.levels[n] = emptyLevel(n); for (const n in c.levels) norm(c.levels[n]); return c; };
+const origRows = n => ORIG[n] ? ORIG[n].rows.map(l => l + [...l.slice(0, -1)].reverse().join('')) : null;
+const emptyLevel = n => ({ cols: 5, rows: [0, 1, 2].map(() => Array(9).fill('.')), avail: DEF_AVAIL[n].slice(), score: null });
+function origLevel(n) { const r = origRows(n); return { cols: (r[0].length + 1) / 2, rows: r.map(x => [...x].map(tokOf)), avail: DEF_AVAIL[n].slice(), score: null }; }
+function buildDefAvail() {
+  const seen = new Set(['f']);
+  for (let n = 1; n <= LAST; n++) {
+    if (ORIG[n]) for (const r of ORIG[n].rows) for (const ch of r) if (ch !== '.') seen.add(tokOf(ch)[0]);
+    DEF_AVAIL[n] = UNITS.map(u => u.ch).filter(ch => seen.has(ch));
+  }
+}
+function newCampaign(name, blank) {
+  const c = { id: 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, created: new Date().toISOString(), levels: {} };
+  for (let n = 1; n <= LAST; n++) if (EDITABLE(n)) c.levels[n] = blank ? emptyLevel(n) : origLevel(n);
+  c.bossScores = {};
+  return c;
+}
+const levelUnits = L => L.rows.reduce((s, r) => s + r.filter(t => t !== '.').length, 0);
+
+// ---------------- zapis: baza artefaktu (jeśli dostępna) + pamięć przeglądarki ----------------
+let db = null; const LS = 'galaxy_editor_campaigns';
+function lsSave() { try { localStorage.setItem(LS, JSON.stringify(camps)); } catch (e) { } }
+function lsLoad() { try { return JSON.parse(localStorage.getItem(LS) || '[]'); } catch (e) { return []; } }
+const pending = new Map(); let writing = false;
+function save(c) { c.updated = new Date().toISOString(); lsSave(); pending.set(c.id, c); $('saveState').textContent = 'zapisywanie…'; clearTimeout(save.t); save.t = setTimeout(flush, 900); }
+async function flush() {
+  if (writing) { save.t = setTimeout(flush, 400); return; }
+  if (!db) { pending.clear(); $('saveState').textContent = 'zapisano w przeglądarce'; return; }
+  writing = true;
+  try {
+    for (const [id, c] of [...pending]) { pending.delete(id); await db.collection('kampanie').doc(id).set(JSON.parse(JSON.stringify(c))); }
+    $('saveState').textContent = 'zapisano';
+  } catch (e) { $('saveState').textContent = 'zapisano tylko w przeglądarce'; }
+  writing = false;
+}
+async function removeCamp(c) { lsSave(); if (db) try { await db.collection('kampanie').doc(c.id).delete(); } catch (e) { } }
+async function loadCamps() {
+  let fromDb = null;
+  try {
+    if (window.claude && claude.use) {
+      db = await Promise.race([claude.use('db'), new Promise(r => setTimeout(() => r(null), 8000))]);
+      if (db) { const s = await db.collection('kampanie').get(); fromDb = s.docs.map(d => JSON.parse(JSON.stringify(d.data()))); }
+    }
+  } catch (e) { db = null; }
+  camps = (fromDb && fromDb.length ? fromDb : lsLoad()).map(normCamp);
+  if (!camps.length) { const c = newCampaign(ORIG_NAME, false); c.original = true; camps.push(c); save(c); }
+  else if (!fromDb || !fromDb.length) camps.forEach(c => pending.set(c.id, c)), flush();
+  camps.sort((a, b) => (b.original ? 1 : 0) - (a.original ? 1 : 0) || a.created.localeCompare(b.created));
+  cur = camps[0];
+  $('saveState').textContent = db ? 'zapis w bazie edytora' : 'zapis w przeglądarce';
+}
+
+// ---------------- widok ----------------
+function renderCampSel() {
+  $('campSel').innerHTML = camps.map(c => `<option value="${esc(c.id)}"${c === cur ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+}
+function lvLabel(n) {
+  if (BOSS(n)) return `Poziom ${n} · Boss ${n / 10}`;
+  if (FINAL(n)) return `Poziom 51 · Finał (losowy układ)`;
+  const o = ORIG[n], L = cur.levels[n], sc = L.score ? ` · ${L.score.value}` : '';
+  return `Poziom ${n} · ${levelUnits(L)} myśl.${o && cur.original ? ' · ' + o.shape : ''}${sc}`;
+}
+function renderLvSel() {
+  let h = '';
+  for (let a = 0; a < 6; a++) {
+    const from = a * 10 + 1, to = Math.min(LAST, a * 10 + 10); if (from > LAST) break;
+    h += `<optgroup label="${a < 5 ? 'Akt ' + (a + 1) : 'Finał'}">`;
+    for (let n = from; n <= to; n++) h += `<option value="${n}"${n === N ? ' selected' : ''}>${esc(lvLabel(n))}</option>`;
+    h += '</optgroup>';
+  }
+  $('lvSel').innerHTML = h;
+}
+function renderAll() { renderCampSel(); renderLvSel(); renderLevel(); renderMap(); }
+
+// ikona myśliwca (trójkąt jak w grze; pancerny – kropki pancerności)
+function icon(tok, s = 26) {
+  const ch = tok[0], u = U[ch], h = s * 0.866, n = armOf(tok), armored = ch === 'f' && n > 0;
+  const fill = armored ? '#6e0c16' : u.color, dot = darkDots(ch) ? '#111' : '#fff';
+  let o = `<svg width="${s}" height="${h}" viewBox="0 0 ${s} ${h}"><polygon points="1,1 ${s - 1},1 ${s / 2},${h - 1}" fill="${fill}"${armored ? ` stroke="${u.color}" stroke-width="2" stroke-linejoin="round"` : ''}/>`;
+  if (ch === 'm') { const c = s / 2, y = h * 0.42, a = s * 0.2, w = s * 0.075; o += `<rect x="${c - w}" y="${y - a}" width="${2 * w}" height="${2 * a}" fill="#ff3b47"/><rect x="${c - a}" y="${y - w}" width="${2 * a}" height="${2 * w}" fill="#ff3b47"/>`; }
+  const dy = ch === 'm' ? h * 0.12 : h * 0.3, ds = s * 0.15;
+  for (let k = 0; k < n; k++) o += `<circle cx="${s / 2 + (k - (n - 1) / 2) * ds}" cy="${dy}" r="${s * 0.05}" fill="${dot}"/>`;
+  return o + '</svg>';
+}
+const tokName = t => U[t[0]].name + ' · pancerność ' + armOf(t);
+const CS = 34, CG = 6;   // szerokość pola i odstęp (px)
+const blocked = (r, i) => (r[i - 1] || '.') !== '.' || (r[i + 1] || '.') !== '.';
+function renderLevel() {
+  closePick();
+  const edit = EDITABLE(N);
+  $('editCard').style.display = edit ? '' : 'none'; $('availCard').style.display = edit ? '' : 'none'; $('bossCard').style.display = edit ? 'none' : '';
+  $('lvInfo').textContent = edit ? (ORIG[N] && ORIG[N].label ? ORIG[N].label : '') : '';
+  if (!edit) {
+    $('bossTxt').textContent = BOSS(N) ? 'Poziom bossa – układ ustala gra (boss z eskortą). Można go przetestować botem dla porównania trudności.' : 'Finał – ostatnia fala 15 × 5 losowana przy każdej grze. Można go przetestować botem.';
+    showScore((cur.bossScores || {})[N]); return;
+  }
+  const L = cur.levels[N], W = 2 * L.cols - 1, step = (CS + CG) / 2, h = CS * 0.866;
+  $('nCols').value = L.cols; $('nRows').value = L.rows.length;
+  const g = $('grid'); g.innerHTML = '';
+  L.rows.forEach((r, ri) => {
+    const div = document.createElement('div'); div.className = 'grow';
+    div.innerHTML = `<span class="rl">${ri + 1}</span>`;
+    const line = document.createElement('div'); line.className = 'gline'; line.style.width = ((W - 1) * step + CS) + 'px'; line.style.height = (h + 4) + 'px';
+    for (let i = 0; i < W; i++) {
+      const ch = r[i], x = i * step;
+      if (ch !== '.') {
+        const ok = L.avail.includes(ch[0]), b = document.createElement('div'); b.className = 'unit' + (ok ? '' : ' bad'); b.style.left = x + 'px'; b.style.width = CS + 'px';
+        b.innerHTML = icon(ch, CS); b.title = tokName(ch) + (ok ? '' : ' – typ niedostępny na tym poziomie');
+        b.onclick = e => openPick(e.currentTarget, ri, i); line.appendChild(b);
+      } else if (!blocked(r, i)) {
+        const d = document.createElement('div'); d.className = 'dot' + (i % 2 ? ' half' : ''); d.style.left = (x + CS / 2) + 'px';
+        d.title = i % 2 ? 'pół pola' : 'pełne pole'; d.onclick = e => openPick(e.currentTarget, ri, i); line.appendChild(d);
+      }
+    }
+    div.appendChild(line); g.appendChild(div);
+  });
+  $('avail').innerHTML = UNITS.map(u => `<span class="chip${L.avail.includes(u.ch) ? '' : ' off'}" data-ch="${u.ch}" title="${esc(u.name)}">${icon(u.ch + '0', 16)}${esc(u.name)}</span>`).join('');
+  $('avail').querySelectorAll('.chip').forEach(el => el.onclick = () => {
+    const ch = el.dataset.ch; L.avail = L.avail.includes(ch) ? L.avail.filter(c => c !== ch) : UNITS.map(u => u.ch).filter(c => c === ch || L.avail.includes(c));
+    changed(); renderLevel();
+  });
+  renderWarn(); showScore(L.score);
+}
+// wybór myśliwca dla pola
+function openPick(el, ri, i) {
+  const L = cur.levels[N], r = L.rows[ri], ch = r[i], pk = $('pick');
+  let h = '';
+  for (const u of UNITS.filter(u => L.avail.includes(u.ch))) for (let a = 0; a <= ARM_MAX; a++) { const t = u.ch + a; h += `<button data-ch="${t}" title="${esc(tokName(t))}" class="${t === ch ? 'on' : ''}">${icon(t, 26)}</button>`; }
+  h += `<button data-ch="." title="Puste pole" class="${ch === '.' ? 'on' : ''}"><span class="dot${i % 2 ? ' half' : ''}" style="position:static;transform:none;display:inline-block"></span></button>`;
+  pk.innerHTML = h; pk.style.display = 'flex';
+  const b = el.getBoundingClientRect(); pk.style.left = Math.max(8, Math.min(b.left + window.scrollX - 8, window.scrollX + innerWidth - pk.offsetWidth - 8)) + 'px'; pk.style.top = (b.bottom + window.scrollY + 6) + 'px';
+  pk.querySelectorAll('button').forEach(bt => bt.onclick = e => {
+    e.stopPropagation(); L.rows[ri][i] = bt.dataset.ch; changed(); renderLevel();
+  });
+}
+function closePick() { const pk = $('pick'); if (pk) pk.style.display = 'none'; }
+document.addEventListener('click', e => { if (!e.target.closest('#pick') && !e.target.closest('.unit') && !e.target.closest('.dot')) closePick(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePick(); });
+// zmiana szerokości rzędu o 2·d pól (po d z każdej strony) – eskadra zostaje na środku
+function resizeRow(r, d) { return d >= 0 ? [...Array(d).fill('.'), ...r, ...Array(d).fill('.')] : r.slice(-d, r.length + d); }
+function renderWarn() {
+  const L = cur.levels[N], w = [];
+  const bad = new Set(); L.rows.forEach(r => r.forEach(t => { if (t !== '.' && !L.avail.includes(t[0])) bad.add(U[t[0]].name); }));
+  if (bad.size) w.push('Na siatce są myśliwce niedostępne na tym poziomie: ' + [...bad].join(', ') + '.');
+  if (!levelUnits(L)) w.push('Eskadra jest pusta – gra użyje oryginalnego układu, test bota jest wyłączony.');
+  if (L.rows.length > 6) w.push('Ponad 6 rzędów – eskadra może zejść nisko nad statek.');
+  $('warn').innerHTML = w.map(t => `<div class="warn">⚠ ${esc(t)}</div>`).join('');
+  $('bTest').disabled = testing || !gameReady || !levelUnits(L);
+}
+function changed() { const L = cur.levels[N]; if (L.score) L.score.stale = true; save(cur); renderLvSel(); renderMap(); }
+
+// ---------------- mapa trudności ----------------
+const heat = v => { const t = (v - 1) / 99; const c = t < 0.5 ? mix('#4cd97b', '#ffc61a', t * 2) : mix('#ffc61a', '#ff3b47', (t - 0.5) * 2); return c; };
+function mix(a, b, t) { const p = x => [1, 3, 5].map(i => parseInt(x.substr(i, 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
+function scoreOf(n) { return EDITABLE(n) ? cur.levels[n].score : (cur.bossScores || {})[n]; }
+function renderMap() {
+  let h = '';
+  for (let n = 1; n <= LAST; n++) {
+    const s = scoreOf(n), ok = s && !s.stale;
+    h += `<div data-n="${n}" class="${n === N ? 'cur' : ''}" style="${ok ? `background:${heat(s.value)};color:#111` : ''}" title="Poziom ${n}">${BOSS(n) ? 'B' + n / 10 : FINAL(n) ? 'F' : n}<small>${s ? s.value : '·'}</small></div>`;
+  }
+  $('map').innerHTML = h;
+  $('map').querySelectorAll('div').forEach(d => d.onclick = () => { N = +d.dataset.n; renderLvSel(); renderLevel(); renderMap(); });
+}
+function showScore(s) {
+  $('score').textContent = s ? s.value : '–'; $('score').style.color = s ? heat(s.value) : '';
+  $('scoreMark').style.display = s ? '' : 'none'; if (s) $('scoreMark').style.left = ((s.value - 1) / 99 * 100) + '%';
+  $('scoreLbl').textContent = s ? (s.stale ? 'nieaktualny – zmieniono poziom' : label(s.value)) : '';
+  if (!s) { $('details').innerHTML = '<div class="muted small">Brak testu dla tego poziomu.</div>'; return; }
+  const P = { slaby: 'Słaby', sredni: 'Średni', dobry: 'Dobry' };
+  let h = '<table><tr><th>Gracz</th><th>Utracone statki</th><th>Zalicza</th><th>Czas</th></tr>';
+  for (const k of ['slaby', 'sredni', 'dobry']) { const p = s.prof[k]; h += `<tr><td>${P[k]}</td><td>${p.deaths.toFixed(1)}</td><td>${Math.round(p.pass * 100)}%</td><td>${p.time} s</td></tr>`; }
+  h += '</table>';
+  const top = Object.entries(s.causes || {}).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  if (top.length) h += `<div class="muted small" style="margin-top:6px">Najczęstsze przyczyny utraty: ${top.map(([c, v]) => esc(c.replace('pocisk:', 'pocisk ')) + ' ' + v).join(', ')}</div>`;
+  h += `<div class="muted small" style="margin-top:4px">${s.runs} podejść · ${new Date(s.at).toLocaleString('pl-PL')}</div>`;
+  $('details').innerHTML = h;
+}
+const label = v => v <= 10 ? 'bardzo łatwy' : v <= 25 ? 'łatwy' : v <= 45 ? 'średni' : v <= 65 ? 'trudny' : v <= 85 ? 'bardzo trudny' : 'ultra trudny';
+
+// ---------------- gra w ramce + bot ----------------
+let GW = null, gameReady = false, testing = false, stopReq = false;
+async function initGame() {
+  const fr = $('game');
+  await new Promise(r => { if (fr.contentWindow && fr.contentWindow.__galaxy) r(); else fr.addEventListener('load', r, { once: true }); });
+  GW = fr.contentWindow;
+  for (let i = 0; i < 100 && !GW.__galaxy; i++) await new Promise(r => setTimeout(r, 50));
+  GW.__galaxy.skipLoading();
+  const sc = GW.document.createElement('script'); sc.src = 'bot.js'; GW.document.head.appendChild(sc);
+  await new Promise(r => sc.onload = r);
+  ORIG = JSON.parse(JSON.stringify(GW.__galaxy.CAMPAIGN));
+  buildDefAvail();
+}
+// podstaw całą kampanię do gry (puste poziomy – oryginał)
+function pushCampaign() {
+  const G = GW.__galaxy; G.clearLevelGrids();
+  for (let n = 1; n <= LAST; n++) if (EDITABLE(n) && levelUnits(cur.levels[n])) G.setLevelGrid(n, toGame(cur.levels[n]));
+}
+// Wynik 1–100: ważona liczba utraconych statków (słaby 25%, średni 50%, dobry 25%) + kara, gdy średni gracz nie kończy poziomu w 4 min
+function scoreFrom(res) {
+  const prof = {}, causes = {};
+  for (const k of ['slaby', 'sredni', 'dobry']) {
+    const L = res.filter(r => r.prof === k), n = L.length || 1;
+    prof[k] = { deaths: L.reduce((s, r) => s + r.deaths, 0) / n, pass: L.filter(r => r.done).length / n, time: Math.round(L.reduce((s, r) => s + r.time, 0) / n) };
+  }
+  res.forEach(r => { for (const c in r.causes) causes[c] = (causes[c] || 0) + r.causes[c]; });
+  const D = 0.25 * prof.slaby.deaths + 0.5 * prof.sredni.deaths + 0.25 * prof.dobry.deaths + 3 * (1 - prof.sredni.pass);
+  return { value: Math.round(1 + 99 * (1 - Math.exp(-D / 7))), D: +D.toFixed(2), prof, causes, runs: res.length, at: new Date().toISOString() };
+}
+async function testLevel(n, per, pr) {
+  const res = [], profs = ['slaby', 'sredni', 'dobry'], total = profs.length * per; let k = 0;
+  for (const p of profs) for (let i = 0; i < per; i++) {
+    if (stopReq) return null;
+    $('testState').textContent = `Poziom ${n} · gracz ${p === 'slaby' ? 'słaby' : p === 'sredni' ? 'średni' : 'dobry'} · podejście ${i + 1}/${per}`;
+    res.push(await GW.BOT.run(n, p, 240));
+    k++; pr(k / total);
+  }
+  return scoreFrom(res);
+}
+function setScore(n, s) { if (EDITABLE(n)) cur.levels[n].score = s; else (cur.bossScores ||= {})[n] = s; save(cur); }
+async function runTests(levels) {
+  testing = true; stopReq = false; setBusy(true); pushCampaign();
+  const per = +$('mode').value; let i = 0;
+  for (const n of levels) {
+    const s = await testLevel(n, per, f => $('prog').firstChild.style.width = ((i + f) / levels.length * 100) + '%');
+    if (!s) break;
+    setScore(n, s); i++; renderMap(); renderLvSel(); if (n === N) showScore(s);
+  }
+  GW.__galaxy.ext = false;
+  $('testState').textContent = stopReq ? 'Przerwano.' : 'Gotowe.'; $('prog').firstChild.style.width = stopReq ? '0' : '100%';
+  testing = false; setBusy(false);
+}
+function setBusy(b) {
+  ['bTest', 'bTestAll', 'campSel', 'bNewCopy', 'bNewBlank', 'bDel', 'bImport'].forEach(id => $(id).disabled = b);
+  $('bStop').disabled = !b; if (!b && EDITABLE(N)) renderWarn(); else if (!b) $('bTest').disabled = false;
+}
+
+// okno pytania w stronie (systemowe confirm/prompt są w podglądzie zablokowane)
+function ask(text, o = {}) {
+  return new Promise(res => {
+    const d = $('dlg'), inp = $('dlgIn'), hasIn = 'input' in o;
+    $('dlgTxt').textContent = text; inp.style.display = hasIn ? '' : 'none'; inp.value = hasIn ? o.input : '';
+    $('dlgOk').textContent = o.ok || 'OK'; d.style.display = 'flex'; (hasIn ? inp : $('dlgOk')).focus();
+    const done = v => { d.style.display = 'none'; inp.onkeydown = null; res(v); };
+    $('dlgOk').onclick = () => done(hasIn ? (inp.value.trim() || (o.allowEmpty ? '' : null)) : true);
+    $('dlgNo').onclick = () => done(hasIn ? (o.allowEmpty ? undefined : null) : false);
+    inp.onkeydown = e => { if (e.key === 'Enter') $('dlgOk').click(); if (e.key === 'Escape') $('dlgNo').click(); };
+  });
+}
+// ---------------- akcje ----------------
+$('campSel').onchange = e => { cur = camps.find(c => c.id === e.target.value); renderAll(); };
+$('lvSel').onchange = e => { N = +e.target.value; renderLevel(); renderMap(); };
+$('bPrev').onclick = () => { if (N > 1) { N--; renderLvSel(); renderLevel(); renderMap(); } };
+$('bNext').onclick = () => { if (N < LAST) { N++; renderLvSel(); renderLevel(); renderMap(); } };
+$('nCols').onchange = e => {
+  const L = cur.levels[N], C = Math.max(1, Math.min(15, Math.round(+e.target.value) || 1)); e.target.value = C; if (C === L.cols) return;
+  const d = C - L.cols; L.cols = C; L.rows = L.rows.map(r => resizeRow(r, d)); changed(); renderLevel();
+};
+$('nRows').onchange = e => {
+  const L = cur.levels[N], R = Math.max(1, Math.min(8, Math.round(+e.target.value) || 1)); e.target.value = R; if (R === L.rows.length) return;
+  while (L.rows.length < R) L.rows.unshift(Array(2 * L.cols - 1).fill('.'));   // nowy rząd z tyłu eskadry
+  while (L.rows.length > R) L.rows.shift();
+  changed(); renderLevel();
+};
+$('bReset').onclick = async () => { if (!await ask(`Przywrócić poziom ${N} z kampanii ${ORIG_NAME}?`)) return; cur.levels[N] = origLevel(N); changed(); renderLevel(); };
+$('bClear').onclick = () => { const L = cur.levels[N]; L.rows = L.rows.map(r => r.map(() => '.')); changed(); renderLevel(); };
+$('bTest').onclick = () => runTests([N]);
+$('bTestAll').onclick = async () => { if (await ask('Szybki lub dokładny test wszystkich 51 poziomów może potrwać kilkanaście minut. Zacząć?', { ok: 'Testuj wszystkie' })) runTests([...Array(LAST)].map((_, i) => i + 1).filter(n => !EDITABLE(n) || levelUnits(cur.levels[n]))); };
+$('bStop').onclick = () => { stopReq = true; };
+$('bNewCopy').onclick = async () => {
+  const name = await ask('Nazwa nowej kampanii (kopia „' + cur.name + '”):', { input: cur.name + ' – kopia' }); if (!name) return;
+  const c = JSON.parse(JSON.stringify(cur)); c.id = newCampaign('x', true).id; c.name = name.trim(); c.original = false; c.created = new Date().toISOString();
+  camps.push(c); cur = c; save(c); renderAll();
+};
+$('bNewBlank').onclick = async () => { const name = await ask('Nazwa nowej, czystej kampanii:', { input: '' }); if (!name) return; const c = newCampaign(name.trim(), true); camps.push(c); cur = c; save(c); renderAll(); };
+$('bRename').onclick = async () => { const name = await ask('Nowa nazwa kampanii:', { input: cur.name }); if (!name) return; cur.name = name.trim(); save(cur); renderCampSel(); };
+$('bDel').onclick = async () => {
+  if (camps.length < 2) { toast('Musi zostać co najmniej jedna kampania.'); return; }
+  if (!await ask(`Usunąć kampanię „${cur.name}”? Tego nie da się cofnąć.`)) return;
+  const c = cur; camps = camps.filter(x => x !== c); cur = camps[0]; await removeCamp(c); renderAll();
+};
+$('bExport').onclick = async () => {
+  const out = { ...cur, gameRows: Object.fromEntries(Object.entries(cur.levels).map(([n, L]) => [n, toGame(L)])) };
+  const data = JSON.stringify(out, null, 1), filename = 'kampania_' + cur.name.replace(/[^\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ-]+/g, '_') + '.json';
+  let dl = null; try { dl = window.claude && claude.use ? await claude.use('downloads') : null; } catch (e) { }
+  if (dl) { try { await dl.save({ filename, data }); } catch (e) { toast('Nie zapisano pliku.'); } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = filename; a.click();
+};
+$('bImport').onclick = () => $('fImport').click();
+$('fImport').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const c = JSON.parse(await f.text()); if (!c.levels) throw 0;
+    delete c.gameRows; normCamp(c); c.id = newCampaign('x', true).id; c.original = false; c.name = (c.name || 'Import') + ' (import)'; c.created = new Date().toISOString();
+    for (let n = 1; n <= LAST; n++) if (EDITABLE(n) && !c.levels[n]) c.levels[n] = emptyLevel(n);
+    camps.push(c); cur = c; save(c); renderAll(); toast('Wczytano kampanię.');
+  } catch (err) { toast('To nie jest plik kampanii.'); }
+  e.target.value = '';
+};
+
+// ---------------- wysyłka kampanii do arkusza autora (wersja na GitHubie) ----------------
+// zapis zwarty: rząd jako napis znaczników („.” puste, litera typu + cyfra pancerności, np. „.f0.g2.”)
+const sameLevel = (a, b) => JSON.stringify(a.rows) === JSON.stringify(b.rows) && a.avail.join('') === b.avail.join('');
+$('bSend').onclick = async () => {
+  let nick = ''; try { nick = localStorage.getItem('galaxy_editor_nick') || ''; } catch (e) { }
+  nick = await ask('Twój nick (tak autor rozpozna, od kogo jest kampania):', { input: nick, ok: 'Dalej' }); if (!nick) return;
+  try { localStorage.setItem('galaxy_editor_nick', nick); } catch (e) { }
+  const note = await ask(`Kampania „${cur.name}”. Krótki komentarz do autora (opcjonalnie):`, { input: '', ok: 'Wyślij', allowEmpty: true });
+  if (note === undefined) return;
+  const levels = {}, changed = [], scores = {};
+  for (let n = 1; n <= LAST; n++) {
+    const s = scoreOf(n); if (s && !s.stale) scores[n] = s.value;
+    if (!EDITABLE(n)) continue;
+    const L = cur.levels[n]; levels[n] = { c: L.cols, r: L.rows.map(r => r.join('')), a: L.avail.join('') };
+    if (!sameLevel(L, origLevel(n))) changed.push(n);
+  }
+  const G = GW.__galaxy, url = G.CFG.teleUrl;
+  const rec = { app: 'galaxy-editor', nick: nick.slice(0, 16), name: cur.name, note: note || '', v: G.CFG.version, changed, scores, levels, ts: Date.now() };
+  try { await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(rec) }); toast('Wysłano. Dziękujemy!'); }
+  catch (e) { toast('Nie udało się wysłać – sprawdź internet albo użyj „Eksport”.'); }
+};
+
+// ---------------- start ----------------
+(async () => {
+  $('grid').innerHTML = '<div class="muted">Wczytywanie gry i kampanii…</div>';
+  await initGame();
+  await loadCamps();
+  gameReady = true; $('testState').textContent = 'Gotowy do testu.';
+  if (!db) $('bSend').style.display = '';
+  renderAll();
+})();
+</script>
+</body>
+</html>
