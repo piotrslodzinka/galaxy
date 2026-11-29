@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.51.1
+//  GALAXY – prototyp v0.51.2
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.51.1',
+  version: 'v0.51.2',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -727,7 +727,7 @@ function newGame(startLevel = 1) {
     rapidGuard: Math.floor(Math.max(0, startLevel - 1) / CFG.bossEvery) * CFG.rapidGuardPerBoss,   // v0.48.0: start od L11/21/31/41 – gwarancja za minionych bossów
     player: { state: 'alive', dt: 0, invuln: 0, invulnT: 0 },
     reserve: CFG.startShips - 1, symbols: [],
-    nextExtra: CFG.extraShipFirst, extraGap: CFG.extraShipFirstGap,
+    extraLeft: CFG.extraShipFirst, extraNeed: CFG.extraShipFirst, extraGap: CFG.extraShipFirstGap,   // v0.51.2: punkty brakujące do nowego statku, długość odcinka, kolejny odcinek
     baseSpeed: (FW - formW1) / CFG.edgeToEdgeTime,
     initialDistance: (shipY - sh / 2) - FH * (1 - CFG.formationBottomFromBottom),
     playerFireT: CFG.playerFireInterval,
@@ -1261,7 +1261,8 @@ function startGame(level, resume = null) {
   if (START_LEVEL === 1 && level > 1 && (resume || level <= checkpoint)) {
     const sc = resume ? resume.score : cpScore(level);       // v0.46.0: wynik dla wybranego poziomu (albo z zapisu kontynuacji)
     g.score = sc; ST().startScore = sc; ST().startLevel = level;   // v0.39.2: statystyki – wynik, z którym zaczęto
-    while (g.score >= g.nextExtra) { g.prevExtra = g.nextExtra; g.nextExtra += g.extraGap; g.extraGap += CFG.extraShipGapGrowth; }
+    if (resume && resume.ex) [g.extraLeft, g.extraNeed, g.extraGap] = resume.ex;   // v0.51.2: licznik nowego statku z zapisu (mógł stać przy pełnym zapasie)
+    else { let nx = CFG.extraShipFirst, pv = 0, gap = CFG.extraShipFirstGap; while (g.score >= nx) { pv = nx; nx += gap; gap += CFG.extraShipGapGrowth; } g.extraLeft = nx - g.score; g.extraNeed = nx - pv; g.extraGap = gap; }
   }
   if (resume && START_LEVEL === 1) {                          // v0.46.0: kontynuacja – zapas i ulepszenia z początku przerwanego poziomu
     g.reserve = resume.reserve; g.pods = resume.pods ? { ...resume.pods } : g.pods; g.rapidSlots = resume.rapidSlots || g.rapidSlots;
@@ -1547,11 +1548,13 @@ const poolTotal = p => p.time + p.streak + p.dive + p.caps + p.boss;
 function flushPool() { const t = poolTotal(g.pool); if (t) addScore(t); if (!g.test) { const P = ST().pts; for (const k of ['streak', 'dive', 'time', 'caps', 'boss']) P[k] += g.pool[k] || 0; } g.pool = emptyPool(); }
 function addScore(pts) {
   g.score += pts;
-  while (g.score >= g.nextExtra) {
-    if (g.reserve < maxReserve()) { g.reserve += 1; SFX.play('life'); g.extraNow = true; if (!g.test) ST().extraShips = (ST().extraShips || 0) + 1; }
-    g.prevExtra = g.nextExtra;                              // początek odcinka dla paska „nowy statek”
-    g.nextExtra += g.extraGap;
-    g.extraGap += CFG.extraShipGapGrowth;
+  // v0.51.2: punkty liczą się do nowego statku tylko, gdy zapas nie jest pełny; przy pełnym licznik stoi i rusza od tego miejsca po utracie statku
+  if (g.reserve >= maxReserve()) return;
+  g.extraLeft -= pts;
+  while (g.extraLeft <= 0) {
+    g.reserve += 1; SFX.play('life'); g.extraNow = true; if (!g.test) ST().extraShips = (ST().extraShips || 0) + 1;
+    g.extraNeed = g.extraGap; g.extraGap += CFG.extraShipGapGrowth; g.extraLeft += g.extraNeed;   // nadwyżka punktów przechodzi na kolejny odcinek
+    if (g.reserve >= maxReserve()) break;
   }
 }
 const reinfDue = () => (!g.boss && g.P.reinfEvery) ? Math.floor(g.destroyed / g.P.reinfEvery) : 0;
@@ -1982,7 +1985,7 @@ function updateDive(f, dt) {
 
 function saveResume() {                                     // v0.46.0: zapis na starcie poziomu (do „Kontynuuj”)
   if (!g || g.test || START_LEVEL > 1) return;
-  resumeSave = { level: g.level, score: g.score, reserve: g.reserve, pods: g.pods ? { ...g.pods } : null, rapid: g.rapid || 0,
+  resumeSave = { level: g.level, score: g.score, reserve: g.reserve, ex: [g.extraLeft, g.extraNeed, g.extraGap], pods: g.pods ? { ...g.pods } : null, rapid: g.rapid || 0,
     rapidSlots: g.rapidSlots || CFG.rapidSlotsBase, shrunk: !!g.shrunk, full: !!g.fullArm, rapidGuard: g.rapidGuard || 0, rockets: !!g.rockets, bomb: g.bombCharge || 0, aura: g.pAuraCharge || 0, mode: DIFF_MODE, v: CFG.version };
   saveJSON('galaxy_resume', resumeSave);
 }
@@ -3352,9 +3355,9 @@ function drawBar() {
   // v0.20.1: procent i „max” wyrównane do dolnej krawędzi statku (linia bazowa napisu = spód statku)
   const lowText = (str, x) => { ctx.font = `600 ${sm}px ${FONT}`; ctx.fillStyle = c; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(str, x, cy + h / 2); };
   // v0.20.2: odstęp napisu od trójkąta o połowę mniejszy
-  if (g.reserve + 1 >= CFG.maxShips) lowText('max', nx - stepX + w / 2 + (stepX - w) / 2);
+  if (g.reserve >= maxReserve()) lowText('max', nx - stepX + w / 2 + (stepX - w) / 2);   // v0.51.2: „max” wg limitu zapasu (bez premium 2, z premium 4)
   else {
-    const prev = g.prevExtra || 0, pct = clamp(Math.floor(100 * (g.score - prev) / (g.nextExtra - prev)), 0, 99);
+    const pct = clamp(Math.floor(100 * (g.extraNeed - g.extraLeft) / g.extraNeed), 0, 99);
     ctx.lineWidth = CFG.barFont * 0.045; ctx.lineJoin = 'round'; ctx.strokeStyle = CFG.colors.ship;
     const t = triUp(nx, cy, w * 0.92, h * 0.92); ctx.beginPath(); t.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); ctx.stroke();
     lowText(`${pct}%`, nx + w * 0.46 + w * 0.145);
@@ -4082,7 +4085,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.51.1 · 2026-11-30", "items": ["Samouczek: wszystkie strony mają tę samą wysokość, więc strzałka „dalej” zostaje w tym samym miejscu – kolejne dotknięcie nie zamyka już samouczka, gdy następna strona jest krótsza.", "Premium: przewijanie listy do samego dołu (kółkiem i przeciąganiem) nie powoduje już przeskoku ekranu."]}, {"v": "v0.51.0 · 2026-11-30", "items": ["Nowa opcja premium: aura ochronna. Pierścień po prawej stronie paska (naprzeciw bomby) pokazuje jej naładowanie.", "Ładują ją kapsuły skrzydłowych, działek rakietowych i zmniejszenia – każda +10% (ich zwykły bonus zostaje). Kapsuła statku złapana przy pełnym zapasie ładuje do pełna i bombę, i aurę.", "Dotknięcie pełnego pierścienia (albo klawisz A) włącza fioletową aurę na 15 s: 15 odcinków gaśnie co sekundę od lewej, ostatni miga.", "Aura jest niezniszczalna: pociski wroga odbijają się od niej i lecą w górę jak Twoje strzały, a myśliwce, które w nią wlecą, giną.", "Samouczek aury (3 strony z symulacją) – przy pierwszym pełnym naładowaniu i pod „?” w menu Premium."]}, {"v": "v0.50.1 · 2026-11-29", "items": ["Bomba zagłady ładuje się tylko z kapsuł (przyspieszenia +5%, statku przy pełnym zapasie – do pełna) i +1% za każdą minutę gry bez aury; zestrzelenia i bossowie już jej nie ładują."]}, {"v": "v0.50.0 · 2026-11-29", "items": ["Nowa opcja premium: bomba zagłady. Pierścień przy pasku u dołu (z lewej) pokazuje naładowanie; pełna po ok. 2 poziomach (każde zestrzelenie i boss ładują), kapsuła przyspieszenia dodaje 5% (jej +50 pkt zostaje), kapsuła statku przy pełnym zapasie ładuje do pełna.", "Dotknięcie świecącego pierścienia (albo klawisz B) wyrzuca bombę z kadłuba na 80% wysokości ekranu: w promieniu 3 myśliwców zdejmuje 3 poziomy pancerza i niszczy pociski wroga.", "Samouczek bomby (3 strony z symulacjami) – przy pierwszym pełnym naładowaniu i pod „?” w Premium."]}, {"v": "v0.49.1 · 2026-11-29", "items": ["Krótsze ładowanie gry: 2 s zamiast 5 s."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.51.2 · 2026-11-30", "items": ["Bez opcji premium „+2 statki w zapasie” przy 2 statkach w zapasie w lewym górnym rogu widać „max” zamiast procentu.", "Gdy zapas statków jest pełny, punkty nie liczą się do kolejnego statku – licznik stoi. Po utracie statku rusza od miejsca, w którym stanął (np. brakowało 250 z 1000 pkt – po utracie statku znowu brakuje 250).", "Nowe teksty samouczka („Dodatkowy statek”, „+2 statki w zapasie”) i wiki o zdobywaniu statków."]}, {"v": "v0.51.1 · 2026-11-30", "items": ["Samouczek: wszystkie strony mają tę samą wysokość, więc strzałka „dalej” zostaje w tym samym miejscu – kolejne dotknięcie nie zamyka już samouczka, gdy następna strona jest krótsza.", "Premium: przewijanie listy do samego dołu (kółkiem i przeciąganiem) nie powoduje już przeskoku ekranu."]}, {"v": "v0.51.0 · 2026-11-30", "items": ["Nowa opcja premium: aura ochronna. Pierścień po prawej stronie paska (naprzeciw bomby) pokazuje jej naładowanie.", "Ładują ją kapsuły skrzydłowych, działek rakietowych i zmniejszenia – każda +10% (ich zwykły bonus zostaje). Kapsuła statku złapana przy pełnym zapasie ładuje do pełna i bombę, i aurę.", "Dotknięcie pełnego pierścienia (albo klawisz A) włącza fioletową aurę na 15 s: 15 odcinków gaśnie co sekundę od lewej, ostatni miga.", "Aura jest niezniszczalna: pociski wroga odbijają się od niej i lecą w górę jak Twoje strzały, a myśliwce, które w nią wlecą, giną.", "Samouczek aury (3 strony z symulacją) – przy pierwszym pełnym naładowaniu i pod „?” w menu Premium."]}, {"v": "v0.50.1 · 2026-11-29", "items": ["Bomba zagłady ładuje się tylko z kapsuł (przyspieszenia +5%, statku przy pełnym zapasie – do pełna) i +1% za każdą minutę gry bez aury; zestrzelenia i bossowie już jej nie ładują."]}, {"v": "v0.50.0 · 2026-11-29", "items": ["Nowa opcja premium: bomba zagłady. Pierścień przy pasku u dołu (z lewej) pokazuje naładowanie; pełna po ok. 2 poziomach (każde zestrzelenie i boss ładują), kapsuła przyspieszenia dodaje 5% (jej +50 pkt zostaje), kapsuła statku przy pełnym zapasie ładuje do pełna.", "Dotknięcie świecącego pierścienia (albo klawisz B) wyrzuca bombę z kadłuba na 80% wysokości ekranu: w promieniu 3 myśliwców zdejmuje 3 poziomy pancerza i niszczy pociski wroga.", "Samouczek bomby (3 strony z symulacjami) – przy pierwszym pełnym naładowaniu i pod „?” w Premium."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -4539,7 +4542,7 @@ const HINT_TEXT = {
   prPods4: ['Skrzydłowi po utracie statku', 'ship', 'Skrzydłowi z pancerzem wracają z nowym statkiem – z kropką mniej. Skrzydłowy bez kropek przepada, a z wraku wypada jego kapsuła. Bez opcji premium skrzydłowi nie mają pancerza ani mini aury.'],
   prGuard1: ['Gwarantowane przyspieszenie', 'boost', 'Każdy pokonany boss daje na stałe +20% szybszego strzelania. Gwarantowane odcinki paska przyspieszenia świecą. Kapsuły przyspieszenia dodają kolejne odcinki ponad gwarancję.'],
   prGuard2: ['Po utracie statku', 'boost', 'Zwykłe przyspieszenie przepada razem ze statkiem (z wraku wypadają jego kapsuły), ale gwarantowane odcinki wracają od razu z nowym statkiem. Start od poziomu 11, 21, 31 albo 41 daje gwarancję za minionych bossów.'],
-  prShips1: ['+2 statki w zapasie', 'ship', 'Statki w zapasie zdobywasz za punkty i z kapsuł statku. Bez opcji premium zapas rośnie najwyżej do 2 statków, z opcją – do 4. Gdy zapas jest pełny, kapsuła statku daje +50 pkt.'],
+  prShips1: ['+2 statki w zapasie', 'ship', 'Statki w zapasie zdobywasz za punkty i z kapsuł statku. Bez opcji premium zapas rośnie najwyżej do 2 statków, z opcją – do 4. Gdy zapas jest pełny, przy statkach widać „max”, punkty nie liczą się do kolejnego statku, a kapsuła statku daje +50 pkt.'],
   prShips2: ['Więcej szans', 'ship', 'Pełny zapas 4 statków to dwie dodatkowe próby przy trudnych poziomach i bossach – gra trwa dłużej, a punkty rosną.'],
   prBomb1: ['Bomba zagłady', 'kamikaze', 'Pierścień przy pasku pokazuje naładowanie bomby. Ładują ją kapsuły: każda kapsuła przyspieszenia dodaje 5% (jej +50 pkt zostaje), a do tego +1% za każdą minutę gry bez aury. Gdy pierścień świeci, dotknij go.'],
   prBomb2: ['Wybuch bomby', 'kamikaze', 'Bomba leci z kadłuba statku na 80% wysokości ekranu i wybucha. W promieniu 3 myśliwców zdejmuje 3 poziomy pancerza: zwykłe myśliwce giną, myśliwiec z 4 kropkami zostaje z jedną. Niszczy też pociski wroga.'],
@@ -4569,7 +4572,7 @@ const HINT_TEXT = {
   mute:    ['Dźwięk', 'ship', 'Tu jednym dotknięciem wyciszysz cały dźwięk. Muzykę i efekty ustawisz osobno w ustawieniach.'],
   dive:    ['Nurkowanie', 'diver', 'Od teraz myśliwce wroga mogą wykonać nurkowanie. Najpierw zmienią kolor na fioletowy, a następnie polecą w dół. Zejdź mu z drogi albo zestrzel go w locie za +5 pkt.'],
   kamikaze:['Kamikaze', 'kamikaze', 'Od teraz myśliwce wroga mogą zmienić się w kamikaze. Najpierw zmienią kolor na pomarańczowy, a następnie polecą prosto w kierunku Twojego statku. Zrób unik albo zestrzel go w locie za +5 pkt.'],
-  extra:   ['Dodatkowy statek', 'ship', 'Na starcie gry masz do dyspozycji 3 statki, ale możesz powiększyć ten zapas, pokonując progi punktowe: 1000, 3000, 6000, 10 000. Maksymalna liczba statków jest ograniczona do 5.'],
+  extra:   ['Dodatkowy statek', 'ship', 'Masz nowy statek w zapasie! Kolejne zdobywasz za punkty – pierwszy po 1000, potem po 2000, 3000, 4000 … pkt; procent obok statków pokazuje postęp. Zapas ma najwyżej 2 statki (z premium 4). Gdy jest pełny, widać „max” i licznik stoi – rusza od tego samego miejsca, gdy stracisz statek.'],
   boss:    ['Boss: Statek-matka', 'boss', 'Co 10 poziomów czeka na Ciebie boss. Posiada pancerną warstwę – strzelaj w to samo miejsce, aż zrobisz wyrwę, i wykończ go!'],
   bossEscort: ['Boss: eskorta', 'boss', 'Myśliwce mają za zadanie chronić Statek-matkę do upadłego. Będą zmieniać pozycje, aby odgrodzić go od strzałów. Jeśli ich zabraknie, zostaną wezwane posiłki, ale nie bez końca… Pod paskiem życia bossa widać fale: obecną eskortę i posiłki, które jeszcze zostały.'],
   reinfSquad: ['Posiłki', 'fighter', 'Gdy zestrzelisz połowę eskadry, może nadlecieć mała eskadra posiłków. Zapowiada ją świecąca kreska u góry i mrugające kontury w miejscach, które zajmie. Od poziomu 30 posiłki przylatują dwa razy na poziom.'],   // v0.41.0
