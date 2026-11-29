@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.47.5
+//  GALAXY – prototyp v0.48.3
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.47.5',
+  version: 'v0.48.3',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -252,6 +252,13 @@ const CFG = {
   capsuleRateByLevel: [[10, 0.5], [20, 0.75]],   // od v0.12.2: kapsuły (losowe i co 100/150) rzadziej – L1–10 o połowę, L11–20 o 25%, dalej normalnie (kapsuły z wraku bez zmian)
   rapidChance: 0.03,                // 3% szans na kapsułę przy każdym trafieniu myśliwca
   rapidStep: 0.20,                  // złapana kapsuła: strzelanie szybsze o 20%
+  rapidGuardPerBoss: 1,             // v0.48.0: każdy pokonany boss – +1 poziom (20%) gwarantowanego przyspieszenia (zostaje po utracie statku)
+  podArmorMax: 2,                   // v0.48.0: najwięcej kropek pancerza skrzydłowego (3 poziomy: 0, 1, 2 kropki)
+  podHitInvuln: 3.0,                // v0.48.0: [s] po utracie kropki pancerza skrzydłowy ma mini aurę: nie traci kolejnej kropki, strzela dalej w rytmie statku
+  rocketCapsuleAfter: 40,           // v0.48.0: kapsuła działek rakietowych z myśliwców dopiero po tym poziomie (od L41)
+  rocketCapsuleChance: 0.02,        // v0.48.0: szansa kapsuły działek przy zestrzeleniu myśliwca
+  rocketCapsuleEvery: 100,          // v0.48.0: … ale nie rzadziej niż raz na tyle zestrzeleń
+  rocketBossLevel: 40,              // v0.48.0: kapsuła działek rakietowych z bossa na tym poziomie
   // Zmniejszenie statku (od v0.16.0): zielona kapsuła; statek, elementy i pociski statku do wielkości myśliwców poziomu (aura bez zmian)
   shrinkChance: 0.01,               // 1% przy strąceniu myśliwca – tylko na poziomach, na których myśliwce są mniejsze od statku
   shrinkTime: 0.4,                  // [s] płynne zmniejszanie / powrót
@@ -444,6 +451,10 @@ const isCampaign = () => DIFF_MODE === 'campaign';
 const campLevel = N => N % CFG.bossEvery === 0 ? null : CAMPAIGN[N <= 49 ? N : 41 + (N - 1) % 10] || null;
 // v0.47.1: edytor poziomów – układ podstawiony z zewnątrz (pełne rzędy, bez lustra); v0.47.2: rzędy mogą być tablicami znaczników typ+pancerność
 const CAMP_OVERRIDE = {};
+// v0.48.3: edytor poziomów – włączanie/wyłączanie ulepszeń do testów bota (w grze zawsze wszystkie włączone)
+const UPG = { pods: true, podArmor: true, rapid: true, guard: true, shrink: true, rockets: true };
+const UPG_CAPS = { pods: 'pods', podL: 'pods', podR: 'pods', rapid: 'rapid', shrink: 'shrink', rockets: 'rockets' };
+const capAllowed = t => !UPG_CAPS[t] || UPG[UPG_CAPS[t]];
 let EXT = false;                                             // v0.47.1: sterowanie z zewnątrz (bot edytora) – pętla gry nie liczy ruchu, bez muzyki
 const campGrid = N => { if (CAMP_OVERRIDE[N]) return CAMP_OVERRIDE[N].slice(); const c = campLevel(N); return c ? c.rows.map(l => l + [...l.slice(0, -1)].reverse().join('')) : null; };
 const campCols = grid => Math.max(...grid.map(r => [...r].filter(ch => ch !== '.').length));
@@ -693,6 +704,7 @@ function newGame(startLevel = 1) {
     shotW: sw * CFG.shotWidthPct, shotH: sh * CFG.shotHeightPct,
     shipX: FW / 2, shipY, targetX: FW / 2, shipBottom: shipY + sh / 2, shipK: 1, shrunk: false,
     rapidSlots: CFG.rapidSlotsBase + Math.floor(Math.max(0, startLevel - 1) / (2 * CFG.bossEvery)),   // v0.18.0: start po L20 – 6, po L40 – 7 …
+    rapidGuard: Math.floor(Math.max(0, startLevel - 1) / CFG.bossEvery) * CFG.rapidGuardPerBoss,   // v0.48.0: start od L11/21/31/41 – gwarancja za minionych bossów
     player: { state: 'alive', dt: 0, invuln: 0, invulnT: 0 },
     reserve: CFG.startShips - 1, symbols: [],
     nextExtra: CFG.extraShipFirst, extraGap: CFG.extraShipFirstGap,
@@ -974,7 +986,7 @@ function breakPlate(q) {
 // ---------- boss ----------
 // Kadłub = duży odwrócony trójkąt; po 8 myśliwców wzdłuż każdego boku, żółty laser na czubku; szara bariera niżej.
 // Pozycje są liczone względem przesunięcia formX / formY (0, 0 = miejsce docelowe na środku).
-function setupBossLevel() {
+function setupBossLevel() {                                 // NIEUŻYWANY (stary boss z laserem, do v0.11.0) – CFG.bossGFromLevel/ToLevel: Boss 1 na wszystkich poziomach bossa
   const P = g.P, FW = g.FW, FH = g.FH;
   const fw = g.sw * CFG.bossFighterSize, fh = fw * Math.sqrt(3) / 2;
   g.fw = fw; g.fh = fh;
@@ -1040,10 +1052,16 @@ function bossDie(byAura) {
   if (B.model === 'G') explodeBossG(B);                    // od v0.14.4: rozpad na kawałki (bez białego błysku)
   { const list = bossRewards(); if (list.length) ejectCapsules(list, g.FW / 2, g.formY + (B.top || 0) + (B.H || 0) / 2, true);   // v0.35.2: kapsuły z bossa przyciągane do statku
     if (g.player.state === 'alive') { g.player.invuln = 1; g.player.invulnT = 0; g.player.levelAura = true; g.player.auraOnT = 0; } }   // zielona aura już przy śmierci bossa (zbieranie kapsuł bez ryzyka)   // od v0.16.0
+  { // v0.48.0: gwarantowane przyspieszenie +20% za bossa
+    g.rapidGuard = Math.min((g.rapidGuard || 0) + CFG.rapidGuardPerBoss, (g.rapidSlots || CFG.rapidSlotsBase) + 1);
+    g.guardNow = true;
+  }
   if (Math.floor(g.level / CFG.bossEvery) % 2 === 0) {      // v0.18.0: po parzystym bossie – nowy poziom przyspieszenia (+20% do maksimum)
     g.rapidSlots = (g.rapidSlots || CFG.rapidSlotsBase) + 1;
     g.floaters.push({ x: g.FW / 2, y: g.FH * 0.62, t: 0, life: 4, c: CFG.colors.boost, align: 'center', text: `Przyspieszenie: nowy poziom (maks. +${g.rapidSlots * 20}%)` });
   }
+  g.rapid = Math.max(g.rapid || 0, rapidGuardNow());        // v0.48.0
+  g.floaters.push({ x: g.FW / 2, y: g.FH * 0.68, t: 0, life: 4, c: CFG.colors.boost, align: 'center', text: `Gwarantowane przyspieszenie: +${Math.round(rapidGuardNow() * 100)}%` });
   const lvlBonus = CFG.bossKillBonus * Math.floor(g.level / CFG.bossEvery);
   addScore(1); if (!g.test) ST().pts.boss += 1; g.pool.boss += 8 + lvlBonus;                 // od v0.14.0: 1 pkt za strącenie od razu, reszta nagrody w puli
   if (!byAura) { g.streak += 1; g.pool.streak += (g.streak - 1) + (g.streak % 5 === 0 ? 10 : 0); }
@@ -1228,6 +1246,7 @@ function startGame(level, resume = null) {
   if (resume && START_LEVEL === 1) {                          // v0.46.0: kontynuacja – zapas i ulepszenia z początku przerwanego poziomu
     g.reserve = resume.reserve; g.pods = resume.pods ? { ...resume.pods } : g.pods; g.rapidSlots = resume.rapidSlots || g.rapidSlots;
     g.rapid = resume.rapid || 0; if (resume.shrunk) g.shrunk = true; if (resume.full) equipFull();
+    if (resume.rapidGuard != null) g.rapidGuard = resume.rapidGuard; if (resume.rockets) g.rockets = true;   // v0.48.0
     if (g.tl) { g.tl.equip = teleEquip(); g.tl.ship = { t0: 0, eq: g.tl.equip }; g.tl.ships0 = g.reserve + 1; }
   }
   g.resumeLv = 0;
@@ -1291,14 +1310,20 @@ function destroyFighter(f) {
   if (g.podProgress >= podEvery()) { g.podProgress = 0; (g.capsules ||= []).push({ x: f.x, y: f.y, type: 'pods' }); }
   else if (Math.random() < sidePodChanceNow() * capsuleRate() * podsFullRate()) {
     // v0.47.5: przy jednym skrzydłowym kapsuła zawsze na brakującą stronę; przy zero albo dwóch – losowo
-    const L = hasPod('left'), R = hasPod('right');
-    (g.capsules ||= []).push({ x: f.x, y: f.y, type: L && !R ? 'podR' : R && !L ? 'podL' : Math.random() < 0.5 ? 'podL' : 'podR' });
+    // v0.48.0: przy obu – strona bez pełnego pancerza (gdy tylko jedna taka), inaczej losowo
+    const L = hasPod('left'), R = hasPod('right'), mL = podLv('left') >= podMaxLv(), mR = podLv('right') >= podMaxLv();
+    (g.capsules ||= []).push({ x: f.x, y: f.y, type: L && !R ? 'podR' : R && !L ? 'podL' : L && R && mL !== mR ? (mL ? 'podR' : 'podL') : Math.random() < 0.5 ? 'podL' : 'podR' });
   }
   else if (shrinkAvailable() && f.type !== 'mini' && Math.random() < CFG.shrinkChance) (g.capsules ||= []).push({ x: f.x, y: f.y, type: 'shrink' });   // od v0.16.0
+  // v0.48.0: kapsuła działek rakietowych – od L41, 2% szans, nie rzadziej niż co 100 zestrzeleń (gdy działka już są – złapana daje +50 pkt)
+  if (g.level > CFG.rocketCapsuleAfter && !(g.capsules || []).some(c => c.type === 'rockets')) {
+    g.rocketProgress = (g.rocketProgress || 0) + 1;
+    if (g.rocketProgress >= CFG.rocketCapsuleEvery || Math.random() < CFG.rocketCapsuleChance) { g.rocketProgress = 0; (g.capsules ||= []).push({ x: f.x, y: f.y, type: 'rockets' }); }
+  }
 }
 const sidePodChanceNow = () => g.level >= CFG.sidePodNoPodsFrom && !hasPod('left') && !hasPod('right') ? CFG.sidePodNoPods : CFG.sidePodChance;   // v0.42.2
 const capsuleRate = () => { for (const [lv, m] of CFG.capsuleRateByLevel) if (g.level <= lv) return m; return 1; };
-const podsFullRate = () => hasPod('left') && hasPod('right') ? CFG.fullUpgradeRate : 1;    // v0.17.1
+const podsFullRate = () => podLv('left') >= podMaxLv() && podLv('right') >= podMaxLv() ? CFG.fullUpgradeRate : 1;    // v0.17.1; v0.48.0: rzadziej dopiero przy pełnym pancerzu obu
 const rapidMaxNow = () => CFG.rapidStep * (g.rapidSlots || CFG.rapidSlotsBase);   // v0.18.0: maksimum rośnie po parzystych bossach
 const rapidFullRate = () => (g.rapid || 0) >= rapidMaxNow() - 1e-6 ? CFG.fullUpgradeRate : 1;  // v0.17.1
 const podEvery = () => Math.round((g.N0 > CFG.podBigSquadron ? CFG.podCapsuleEveryBig : CFG.podCapsuleEvery) / capsuleRate() / podsFullRate());
@@ -1308,17 +1333,17 @@ function equipFull() {
   g.fullArm = true;
   g.rapidSlots = Math.max(g.rapidSlots || CFG.rapidSlotsBase, CFG.fullRapidSlots);
   g.rapid = rapidMaxNow();
-  g.pods = { left: true, right: true };
+  g.pods = { left: Math.max(1, podLv('left')), right: Math.max(1, podLv('right')) };
 }
 function wreckCapsules() {
   if (g.fullArm) { if (g.shrunk && shrinkAvailable()) ejectCapsules(['shrink'], g.shipX, g.shipY - g.sh / 2); return; }   // v0.44.0: po utracie statku i tak wraca pełne uzbrojenie
   const n = Math.round((g.rapid || 0) / CFG.rapidStep), k = n < CFG.deathRapidDrop.length ? CFG.deathRapidDrop[n] : Math.floor(n / 2);   // v0.18.0: powyżej 5 – połowa w dół
   const list = [];
   for (let i = 0; i < k; i++) list.push('rapid');
-  // skrzydło: ta strona, którą statek miał; przy obu – losowo jedna
-  if (hasPod('left') && hasPod('right')) list.push(Math.random() < 0.5 ? 'podL' : 'podR');
-  else if (hasPod('left')) list.push('podL');
-  else if (hasPod('right')) list.push('podR');
+  // skrzydło: jedna kapsuła – v0.48.0: strona skrzydłowego, który się nie odnowi (bez pancerza); gdy odnowią się wszyscy – jedna z posiadanych, losowo
+  { const lost = ['left', 'right'].filter(sd => podLv(sd) === 1), had = ['left', 'right'].filter(sd => hasPod(sd)), cand = lost.length ? lost : had;
+    if (cand.length) list.push(cand[Math.floor(Math.random() * cand.length)] === 'left' ? 'podL' : 'podR'); }
+  if (g.rockets) list.push('rockets');                         // v0.48.0: działka rakietowe przepadają – wypada ich kapsuła
   if (g.shrunk && shrinkAvailable()) list.push('shrink');    // v0.42.1: kapsuła zmniejszenia z wraku tylko wtedy, gdy statek był zmniejszony (wcześniej zawsze)
   // parabola: wystrzał w górę, zwolnienie na szczycie (70% wysokości ramki), zakręt w dół i spadanie ze zwykłą prędkością
   const h = g.sh * CFG.ejectApexShips, T = CFG.ejectRiseTime;
@@ -1358,6 +1383,7 @@ function bossRewards() {
   const oneSide = () => L && !Rr ? 'podR' : Rr && !L ? 'podL' : (Math.random() < 0.5 ? 'podL' : 'podR');
   if (n > 0 && n % CFG.lifeCapsuleBossEvery === 0) list.push('life');   // v0.35.0: co 5. boss – kapsuła statku
   if (!g.test && isFinal(g.level + 1)) { list.push('full', 'shrink'); return list; }   // v0.44.0: Boss 5 w kampanii – pełne uzbrojenie
+  if (g.level === CFG.rocketBossLevel && !g.rockets) list.push('rockets');   // v0.48.0: Boss 4 – kapsuła działek rakietowych
   if (n >= 5) list.push('pods', 'rapid', 'shrink');
   else if (n >= 2) { list.push(oneSide()); if (n >= 3) list.push('rapid'); if (n >= CFG.bossShrinkFrom) list.push('shrink'); }
   return list;
@@ -1367,7 +1393,20 @@ function moveShipToTarget(dt) {
   const tx = clamp(g.targetX, shipMinX(), shipMaxX()), max = CFG.shipMaxSpeed * g.FW * Math.max(dt, g.realDt || 0);
   g.shipX += clamp(tx - g.shipX, -max, max);
 }
-function destroyPlayer(cause) { teleDeath(cause); if (!g.test) ST().shipsLost += 1; SFX.play('lose'); wreckCapsules(); (g.podFx ||= []).push({ x: g.shipX, y: g.shipY, w: SW(), h: SH(), dt: 0 }); g.shrunk = false; g.shipK = 1; g.shipY = g.shipBottom - SH() / 2; g.player.state = 'dying'; g.player.dt = 0; losePod('left'); losePod('right'); g.rapid = 0; }
+function destroyPlayer(cause) { teleDeath(cause); if (!g.test) ST().shipsLost += 1; SFX.play('lose'); wreckCapsules(); (g.podFx ||= []).push({ x: g.shipX, y: g.shipY, w: SW(), h: SH(), dt: 0 }); g.shrunk = false; g.shipK = 1; g.shipY = g.shipBottom - SH() / 2; g.player.state = 'dying'; g.player.dt = 0; podsAfterLoss(); g.rapid = 0; g.rockets = false; }
+// v0.48.0: po utracie statku skrzydłowi odnowią się z nowym statkiem, z jednym poziomem pancerza mniej (bez pancerza – przepadają)
+function podsAfterLoss() {
+  const next = { left: 0, right: 0 };
+  for (const side of ['left', 'right']) {
+    const lv = podLv(side); if (!lv) continue;
+    next[side] = lv - 1;
+    if (lv === 1) losePod(side);
+    else { const p = podGeom(side); (g.podFx ||= []).push({ x: p.x, y: p.y, w: p.w, h: p.h, dt: 0 }); }
+  }
+  g.pods = { left: 0, right: 0 }; g.podsNext = next.left || next.right ? next : null;
+}
+// v0.48.0: gwarantowane przyspieszenie (poziomy po 20%) – nagroda za bossów, zostaje po utracie statku
+const rapidGuardNow = () => UPG.guard ? Math.min(rapidMaxNow(), (g.rapidGuard || 0) * CFG.rapidStep) : 0;
 // Od v0.14.0 główny licznik w czasie gry liczy tylko strącenia (1 pkt za myśliwiec + 1 za każdy poziom pancerności, w chwili strącenia);
 // pozostałe punkty trafiają do puli poziomu i są doliczane na ekranie przejścia
 function emptyPool() { return { time: 0, streak: 0, dive: 0, caps: 0, boss: 0 }; }
@@ -1810,7 +1849,7 @@ function updateDive(f, dt) {
 function saveResume() {                                     // v0.46.0: zapis na starcie poziomu (do „Kontynuuj”)
   if (!g || g.test || START_LEVEL > 1) return;
   resumeSave = { level: g.level, score: g.score, reserve: g.reserve, pods: g.pods ? { ...g.pods } : null, rapid: g.rapid || 0,
-    rapidSlots: g.rapidSlots || CFG.rapidSlotsBase, shrunk: !!g.shrunk, full: !!g.fullArm, mode: DIFF_MODE, v: CFG.version };
+    rapidSlots: g.rapidSlots || CFG.rapidSlotsBase, shrunk: !!g.shrunk, full: !!g.fullArm, rapidGuard: g.rapidGuard || 0, rockets: !!g.rockets, mode: DIFF_MODE, v: CFG.version };
   saveJSON('galaxy_resume', resumeSave);
 }
 function clearResume() { resumeSave = null; saveJSON('galaxy_resume', null); }
@@ -2131,11 +2170,13 @@ function update(dt) {
   for (const f of g.fighters) { if (f.heal) { f.heal.t += dt; if (f.heal.t >= NT.medicLine) f.heal = null; } if (f.shieldFlash > 0) f.shieldFlash -= dt; if (f.aim && f.state !== 'formation' && f.state !== 'entering') f.aim = null; }
 
   updateCapsules(dt);
+  if (g.podInv) for (const sd of ['left', 'right']) if (g.podInv[sd] > 0) g.podInv[sd] -= dt;   // v0.48.0
+  if (P.state === 'alive' && (g.rapid || 0) < rapidGuardNow() - 1e-9) g.rapid = rapidGuardNow();   // v0.48.0: gwarantowane przyspieszenie
 
   // Strzały gracza
   // Strzelanie tylko, gdy eskadra stoi na miejscach (nie w czasie wlotu ani aury końca poziomu)
   const canFire = !P.levelAura && !g.transition && (g.formationActive || g.regrouping);
-  if (g.fullArm && P.state === 'alive' && canFire) {       // v0.44.0: działka rakietowe – na zmianę lewe i prawe
+  if ((g.fullArm || g.rockets) && P.state === 'alive' && canFire) {       // v0.44.0: działka rakietowe – na zmianę lewe i prawe; v0.48.0: także z kapsuły
     g.rocketT = (g.rocketT ?? 0.5) - dt;
     if (g.rocketT <= 0) {
       g.rocketT += CFG.rocketEvery / 2; g.rocketSide = -(g.rocketSide || 1);
@@ -2143,7 +2184,7 @@ function update(dt) {
       g.shots.push({ owner: 'player', rocketP: true, x: cannonX(g.rocketSide), y: g.shipBottom - SH() * 0.6, vx: 0, vy: -sp, noPenalty: true, age: 0, tgt: null });
       SFX.play('shot');
     }
-  } else if (g.fullArm) g.rocketT = Math.min(g.rocketT ?? 0.5, 0.5);
+  } else if (g.fullArm || g.rockets) g.rocketT = Math.min(g.rocketT ?? 0.5, 0.5);
   if (P.state === 'alive' && !canFire) g.playerFireT = Math.min(g.playerFireT, 0.15);   // pierwszy strzał zaraz po ustawieniu się eskadry
   else if (P.state === 'alive') {
     g.playerFireT -= dt;
@@ -2259,7 +2300,7 @@ function update(dt) {
       if (P.state === 'alive' && !P.invuln && polysOverlap(r, shipHitPoly())) {
         destroyPlayer(shotCause(s)); s.dead = true;
       } else if (P.state === 'alive' && !P.invuln && ['left', 'right'].some(sd => hasPod(sd) && polysOverlap(r, podGeom(sd).poly))) {
-        losePod(['left', 'right'].find(sd => hasPod(sd) && polysOverlap(r, podGeom(sd).poly))); s.dead = true;   // trafiony element znika, statek żyje
+        hitPod(['left', 'right'].find(sd => hasPod(sd) && polysOverlap(r, podGeom(sd).poly))); s.dead = true;   // v0.48.0: trafiony skrzydłowy traci pancerz albo znika, statek żyje
       } else if (s.y > FH || s.x < -g.FW * 0.1 || s.x > g.FW * 1.1) {
         s.dead = true;
       }
@@ -2299,17 +2340,18 @@ function update(dt) {
           break;
         }
       }
-      // elementy na skrzydłach: zderzenie z myśliwcem niszczy oba; laser i kadłub bossa zabierają element
+      // elementy na skrzydłach: zderzenie z myśliwcem niszczy myśliwca i trafia skrzydłowego
+      // (laser i kadłub poniżej dotyczą tylko starego bossa z laserem – setupBossLevel – nieużywanego: na wszystkich poziomach bossa jest Boss 1 bez lasera, który nie schodzi do statku)
       for (const side of ['left', 'right']) {
         if (!hasPod(side) || P.state !== 'alive') continue;
         const pp = podGeom(side).poly;
         const f = g.fighters.find(f => isAliveFighter(f) && polysOverlap(pp, fighterPoly(f)));
-        if (f) { destroyFighter(f); losePod(side); continue; }
+        if (f) { destroyFighter(f); hitPod(side); continue; }
         if (B) {
           const lz = laserFighter();
           if ((B.laser.phase === 'fire' && lz && isAliveFighter(lz) &&
                polysOverlap(pp, rectPoly(lz.x - g.shotW / 2, lz.y + fh / 2, lz.x + g.shotW / 2, beamEnd(lz)))) ||
-              (B.state === 'alive' && bossTris().some(t => polysOverlap(pp, t)))) losePod(side);
+              (B.state === 'alive' && bossTris().some(t => polysOverlap(pp, t)))) hitPod(side);
         }
       }
       if (B && P.state === 'alive') {
@@ -2346,6 +2388,8 @@ function update(dt) {
         P.state = 'arriving'; P.dt = 0; P.invuln = 0; P.invulnT = 0;   // wlot z dołu ramki (od v0.10.6)
         g.shipX = FW / 2; g.targetX = FW / 2; g.prevShipX = FW / 2; g.shipTilt = 0;
         g.playerFireT = 0;
+        if (g.podsNext) { g.pods = { ...g.podsNext }; g.podsNext = null; }   // v0.48.0: skrzydłowi wracają z poziomem pancerza mniej
+        g.rapid = Math.max(g.rapid || 0, rapidGuardNow());     // v0.48.0: gwarantowane przyspieszenie wraca ze statkiem
         if (g.fullArm) equipFull();                           // v0.44.0: kolejny statek znowu w pełnym uzbrojeniu
         if (g.tl) g.tl.ship = { t0: g.tl.t, eq: teleEquip() };   // v0.45.3: dane testowe – nowy statek
       } else {
@@ -2446,11 +2490,23 @@ function podGeom(side) {
   const x = g.shipX + (side === 'left' ? -off : off), y = g.shipBottom - ph / 2;
   return { x, y, w: pw, h: ph, poly: triUp(x, y, pw * k, ph) };
 }
-const hasPod = side => !!(g.pods && g.pods[side]);
+// v0.48.0: skrzydłowy ma poziom 0 (brak), 1 (bez pancerza), 2–3 (1–2 kropki pancerza); true ze starszych zapisów = 1
+const podLv = side => { const v = g.pods && g.pods[side]; return v === true ? 1 : (+v || 0); };
+const hasPod = side => podLv(side) > 0;
+const podMaxLv = () => 1 + (UPG.podArmor ? CFG.podArmorMax : 0);
+// v0.48.0: trafienie skrzydłowego – zdejmuje poziom pancerza; bez pancerza skrzydłowy ginie
+function hitPod(side) {
+  if (!hasPod(side)) return;
+  g.podInv ||= { left: 0, right: 0 };
+  if (g.podInv[side] > 0) return;
+  const lv = podLv(side);
+  if (lv > 1) { g.pods[side] = lv - 1; g.podInv[side] = CFG.podHitInvuln; SFX.play('hit'); if (g.player.state === 'alive') g.podHitNow = side; return; }
+  losePod(side);
+}
 function losePod(side) {
   if (!hasPod(side)) return;
   const p = podGeom(side);
-  g.pods[side] = false; if (!g.test) ST().podsLost += 1;   // v0.39.0
+  g.pods[side] = 0; if (!g.test) ST().podsLost += 1;   // v0.39.0
   if (g.player.state === 'alive') { SFX.play('pod'); g.podLostNow = side; }   // v0.32.0: podpowiedź „utrata skrzydła”
   (g.podFx ||= []).push({ x: p.x, y: p.y, w: p.w, h: p.h, dt: 0 });   // animacja zniszczenia jak przy statku
 }
@@ -2460,6 +2516,7 @@ const shipMinX = () => SW() / 2;
 const shipMaxX = () => g.FW - SW() / 2;
 function updateCapsules(dt) {
   if (!g.capsules) return;
+  if (g.capsules.some(c => !capAllowed(c.type))) g.capsules = g.capsules.filter(c => capAllowed(c.type));   // v0.48.3: ulepszenia wyłączone w edytorze
   const P = g.player, r = g.sw * CFG.capsuleRadiusPct, vy = g.FH / CFG.capsuleFallTime;
   for (const c of g.capsules) {
     c.rot = (c.rot || 0) + dt;                                 // v0.35.0: obrót złotej kapsuły
@@ -2503,16 +2560,20 @@ function updateCapsules(dt) {
         continue;
       }
       if (c.type === 'full') { equipFull(); g.floaters.push({ x: g.FW / 2, y: g.FH * 0.62, t: 0, life: 3, c: CFG.colors.ship, align: 'center', text: 'Pełne uzbrojenie!' }); continue; }   // v0.44.0
-      g.pods ||= { left: false, right: false };
-      if (c.type === 'podL' || c.type === 'podR') {          // jedno skrzydło; gdy już jest – +50 pkt
-        const side = c.type === 'podL' ? 'left' : 'right';
-        if (!g.pods[side]) g.pods[side] = true;
-        else { g.pool.caps += CFG.capsuleFullBonus; g.floaters.push({ x: g.shipX + g.sw / 2 + 6, y: g.shipY - g.sh / 2 - 4, t: 0, text: `+${CFG.capsuleFullBonus}` }); }   // to skrzydło już jest: +50
+      if (c.type === 'rockets') {                            // v0.48.0: działka rakietowe; gdy już są – +50 pkt
+        if (g.rockets || g.fullArm) { g.pool.caps += CFG.capsuleFullBonus; g.floaters.push({ x: g.shipX + g.sw / 2 + 6, y: g.shipY - g.sh / 2 - 4, t: 0, text: `+${CFG.capsuleFullBonus}` }); }
+        else { g.rockets = true; g.rocketT = 0.5; g.floaters.push({ x: g.FW / 2, y: g.FH * 0.62, t: 0, life: 3, c: CFG.colors.ship, align: 'center', text: 'Działka rakietowe!' }); }
         continue;
       }
-      const have = (g.pods.left ? 1 : 0) + (g.pods.right ? 1 : 0);
-      const pts = have === 2 ? CFG.capsuleFullBonus : have === 1 ? CFG.capsuleHalfBonus : 0;   // 0 → oba; 1 → brakujący +25; 2 → +50
-      g.pods.left = true; g.pods.right = true;
+      g.pods ||= { left: 0, right: 0 };
+      // v0.48.0: kapsuła skrzydłowego – brak skrzydłowego: nowy; jest: +1 poziom pancerza (najwyżej 2 kropki); przy pełnym pancerzu +50 pkt
+      const upPod = side => { const lv = podLv(side); if (lv >= podMaxLv()) return false; g.pods[side] = lv + 1; return true; };
+      if (c.type === 'podL' || c.type === 'podR') {
+        if (!upPod(c.type === 'podL' ? 'left' : 'right')) { g.pool.caps += CFG.capsuleFullBonus; g.floaters.push({ x: g.shipX + g.sw / 2 + 6, y: g.shipY - g.sh / 2 - 4, t: 0, text: `+${CFG.capsuleFullBonus}` }); }
+        continue;
+      }
+      const full = (upPod('left') ? 0 : 1) + (upPod('right') ? 0 : 1);
+      const pts = full === 2 ? CFG.capsuleFullBonus : full === 1 ? CFG.capsuleHalfBonus : 0;   // v0.48.0: obaj z pełnym pancerzem +50; jeden +25
       if (pts) { g.pool.caps += pts; g.floaters.push({ x: g.shipX + g.sw / 2 + 6, y: g.shipY - g.sh / 2 - 4, t: 0, text: `+${pts}` }); }
     }
   }
@@ -2547,6 +2608,34 @@ function drawLifeCapsule(x, y, r, t) {
   ctx.restore();
 }
 // v0.44.0: kapsuła „Pełne uzbrojenie” (wariant A) – pierścień z 3 łuków (skrzydłowi, przyspieszenie, działka), w środku statek ze skrzydłowymi
+// v0.48.0: kapsuła jak dotąd (ciemne koło, okrąg, symbol), okrąg z poświatą
+function glowRing(x, y, r, ring, glow) {                    // v0.48.2: poświata pod kapsułą (na zewnątrz okręgu), potem ciemne koło i ostry okrąg
+  ctx.save(); ctx.shadowColor = glow; ctx.shadowBlur = r * 0.34; ctx.lineWidth = r * 0.16; ctx.strokeStyle = glow;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); ctx.stroke(); ctx.restore();
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = CFG.colors.bg; ctx.fill();
+  ctx.lineWidth = r * 0.16; ctx.strokeStyle = ring; ctx.stroke();
+}
+function drawPodCapsule(c, r) {                              // v0.48.0: niebieski okrąg z białą poświatą, symbol bez poświaty
+  glowRing(c.x, c.y, r, CFG.colors.ship, '#ffffff');
+  if (c.type === 'podL' || c.type === 'podR') {
+    const tw = r * 0.62, th = tw * 0.87, pw = tw * 0.5, ph = th * 0.5, sgn = c.type === 'podL' ? -1 : 1, base = c.y + th * 0.55;
+    const cx = c.x - sgn * pw * 0.45;
+    drawShip(cx, c.y + th * 0.05, tw, th);
+    drawShip(cx + sgn * (tw / 2 + pw * 0.2 + pw / 2), base - ph / 2, pw, ph);
+    return;
+  }
+  const tw = r * 0.62, th = tw * 0.87, dx = r * 0.36;
+  drawShip(c.x - dx, c.y + th * 0.1, tw, th); drawShip(c.x + dx, c.y + th * 0.1, tw, th);
+}
+function drawRocketCapsule(x, y, r) {                        // v0.48.0: biały okrąg z niebieską poświatą; symbol – dwa proste białe pociski z trójkątem u góry
+  glowRing(x, y, r, '#ffffff', '#1a8cff');   // v0.48.2: intensywniejszy niebieski
+  const w = r * 0.2, h = r * 0.52, top = y - r * 0.2, col = '#ffffff';
+  for (const sg of [-1, 1]) {
+    const cx = x + sg * r * 0.24;
+    ctx.fillStyle = col; ctx.fillRect(cx - w / 2, top, w, h);
+    drawPoly([[cx - w / 2, top], [cx + w / 2, top], [cx, top - w * 1.4]], col);
+  }
+}
 function drawFullCapsule(x, y, r) {
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = CFG.colors.bg; ctx.fill();
   [CFG.colors.ship, CFG.colors.boost, CFG.colors.text].forEach((col, i) => {
@@ -2558,15 +2647,30 @@ function drawFullCapsule(x, y, r) {
   drawShip(x, base - th / 2, tw, th);
   for (const sg of [-1, 1]) drawShip(x + sg * (tw / 2 + pw * 0.15 + pw / 2), base - ph / 2, pw, ph);
 }
+// v0.48.0: skrzydłowy z kropkami pancerza pod spodem; po trafieniu chwilę miga
+function drawPod(side, tilt) {
+  const p = podGeom(side), inv = g.podInv && g.podInv[side] > 0 ? g.podInv[side] : 0;
+  drawShip(p.x, p.y, p.w, p.h, tilt);
+  if (inv) {                                                 // v0.48.0: mini aura nad skrzydłowym (3 s, gaśnie w ostatnich 0,5 s)
+    const R = p.w * 1.05, cy = p.y + p.h / 2, a = Math.min(1, inv / 0.5), k = ctx.getTransform().a;
+    ctx.save(); ctx.globalAlpha = 0.55 * a; ctx.shadowColor = CFG.colors.ship; ctx.shadowBlur = p.w * 0.5 * k;
+    ctx.strokeStyle = CFG.colors.ship; ctx.lineWidth = p.w * 0.16; ctx.beginPath(); ctx.arc(p.x, cy, R, Math.PI, 0); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = CFG.colors.auraCore; ctx.lineWidth = p.w * 0.06; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(p.x, cy, R, Math.PI, 0); ctx.stroke(); ctx.restore();
+  }
+  const n = podLv(side) - 1; if (n <= 0) return;
+  const r = Math.max(1.6, p.w * 0.075), dx = r * 3, y = p.y + p.h / 2 + r * 2.4;
+  ctx.fillStyle = CFG.colors.ship;
+  for (let k = 0; k < n; k++) { ctx.beginPath(); ctx.arc(p.x + (k - (n - 1) / 2) * dx, y, r, 0, Math.PI * 2); ctx.fill(); }
+}
 // v0.44.0: działka rakietowe na skrzydłach statku
 const cannonX = side => g.shipX + side * SW() * 0.3;
 function drawCannons(y0 = g.shipY) {
-  const w = SW() * 0.16, h = SH() * 0.58, base = y0 + SH() / 2;
+  const w = SW() * 0.12, h = SH() * 0.8, base = y0 + SH() / 2;
+  const left = hexRgb(CFG.colors.ship), right = mixRgb(left, [255, 255, 255], CFG.shipRightLighter);
   for (const side of [-1, 1]) {
     const x = cannonX(side);
-    ctx.fillStyle = '#1b5f78'; ctx.fillRect(x - w / 2, base - h, w, h);
-    ctx.lineWidth = w * 0.2; ctx.strokeStyle = CFG.colors.ship; ctx.strokeRect(x - w / 2, base - h, w, h);
-    drawPoly([[x - w * 0.3, base - h + w * 0.2], [x + w * 0.3, base - h + w * 0.2], [x, base - h - w * 0.8]], CFG.colors.text);
+    ctx.fillStyle = rgbStr(side < 0 ? left : right); ctx.fillRect(x - w / 2, base - h, w, h);   // v0.48.0: prostokąt wysunięty ze skrzydła, w kolorze skrzydła
   }
 }
 function drawRocket(s) {
@@ -2585,6 +2689,8 @@ function drawCapsule(c, r) {                                  // v0.46.0: także
   {
     if (c.type === 'life') { drawLifeCapsule(c.x, c.y, r, c.rot || 0); return; }   // v0.35.0
     if (c.type === 'full') { drawFullCapsule(c.x, c.y, r); return; }   // v0.44.0
+    if (c.type === 'rockets') { drawRocketCapsule(c.x, c.y, r); return; }   // v0.48.0
+    if (c.type === 'pods' || c.type === 'podL' || c.type === 'podR') { drawPodCapsule(c, r); return; }   // v0.48.0: niebieska z białą poświatą
     ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
     ctx.fillStyle = CFG.colors.bg; ctx.fill();
     ctx.lineWidth = r * 0.16; ctx.strokeStyle = c.type === 'rapid' ? CFG.colors.boost : c.type === 'shrink' ? CFG.colors.bonus : CFG.colors.ship; ctx.stroke();
@@ -2632,6 +2738,14 @@ function drawCapsuleProgress() {
     drawBolt(bx, yb, tht * 1.35, CFG.colors.boost);
     const n = g.rapidSlots || CFG.rapidSlotsBase, on = Math.round((g.rapid || 0) / CFG.rapidStep);   // v0.18.0: tyle odcinków, ile poziomów
     const gap = tw * 0.9, segW = (Lp.w - gap * (n - 1)) / n;   // wyraźne przerwy między odcinkami
+    ctx.lineCap = 'butt'; ctx.lineWidth = CFG.progressThickDp / scale;
+    const gN = Math.round(rapidGuardNow() / CFG.rapidStep);     // v0.48.0: gwarantowane – poblask pod kreską
+    for (let i = 0; i < Math.min(n, gN); i++) {
+      const a = Lp.x0 + i * (segW + gap);
+      ctx.save(); ctx.globalAlpha = 0.45; ctx.shadowColor = CFG.colors.boost; ctx.shadowBlur = 10 / scale;
+      ctx.lineWidth = CFG.progressThickDp / scale * 3.2; ctx.strokeStyle = CFG.colors.boost;
+      ctx.beginPath(); ctx.moveTo(a, yb); ctx.lineTo(a + segW, yb); ctx.stroke(); ctx.restore();
+    }
     ctx.lineCap = 'butt'; ctx.lineWidth = CFG.progressThickDp / scale;
     for (let i = 0; i < n; i++) {
       const a = Lp.x0 + i * (segW + gap);
@@ -3257,16 +3371,16 @@ function drawGame() {
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, g.FW, g.FH); ctx.clip();
     g.shipY = y0 + off;
     drawShip(g.shipX, g.shipY, SW(), SH(), 0);
-    if (g.fullArm) drawCannons();
-    for (const side of ['left', 'right']) if (hasPod(side)) { const p = podGeom(side); drawShip(p.x, p.y, p.w, p.h, 0); }
+    if (g.fullArm || g.rockets) drawCannons();
+    for (const side of ['left', 'right']) if (hasPod(side)) drawPod(side, 0);
     g.shipY = y0; ctx.restore();
   }
   if (P.state === 'alive') {                                // wrak statku dogasa jako osobny efekt (g.podFx)
     const t = P.invulnT;
     if (!P.invuln || P.levelAura || blinkOn(t, CFG.invulnTime, CFG.shipBlinkHzStart, CFG.shipBlinkHzEnd)) {
       drawShip(g.shipX, g.shipY, SW(), SH(), g.shipTilt || 0);
-      if (g.fullArm) drawCannons();
-      for (const side of ['left', 'right']) if (hasPod(side)) { const p = podGeom(side); drawShip(p.x, p.y, p.w, p.h, g.shipTilt || 0); }
+      if (g.fullArm || g.rockets) drawCannons();
+      for (const side of ['left', 'right']) if (hasPod(side)) drawPod(side, g.shipTilt || 0);
     }
     if (P.invuln) {
       // aura (od v0.11.0): łuk 180° z 5 świecących segmentów; po odrodzeniu co 1 s gaśnie jeden od lewej, ostatni miga w ostatniej sekundzie
@@ -3807,7 +3921,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.47.5 · 2026-11-29", "items": ["Kapsuła jednego skrzydłowego z zestrzelonego myśliwca: gdy masz jednego skrzydłowego, zawsze daje tego brakującego (wcześniej losowo lewa albo prawa)."]}, {"v": "v0.47.4 · 2026-11-29", "items": ["Poziom 39 (Wyzwanie · Kasetowi na skrzydłach) – nowy układ zaprojektowany w edytorze poziomów: bez Kasetowych w narożnikach tylnego rzędu i bez skrajnych Rozdzielaczy w trzecim rzędzie, za to dwóch Kasetowych na skrajach frontu. Eskadra mniejsza: 34 myśliwce zamiast 40."]}, {"v": "v0.47.3 · 2026-11-29", "items": ["Edytor poziomów dostępny dla testerów (strona obok gry); gotową kampanię wysyłają przyciskiem „Wyślij”. Sama rozgrywka bez zmian."]}, {"v": "v0.47.2 · 2026-11-29", "items": ["Edytor poziomów: każdy myśliwiec może mieć pancerność 0–5 (kropki). Sama rozgrywka bez zmian."]}, {"v": "v0.47.1 · 2026-11-29", "items": ["Nowe narzędzie obok gry: edytor poziomów kampanii z testem trudności (bot, wynik 1–100). Sama rozgrywka bez zmian."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.48.3 · 2026-11-29", "items": ["Edytor poziomów: test bota z wyborem ulepszeń (włącz/wyłącz każde osobno). Sama rozgrywka bez zmian."]}, {"v": "v0.48.2 · 2026-11-29", "items": ["Skrzydłowy z mini aurą strzela w rytmie statku (bez dodatkowego ognia).", "Poświata kapsuł tylko pod kapsułą (na zewnątrz okręgu), mniejsza; kapsuła działek – intensywniej niebieska poświata."]}, {"v": "v0.48.1 · 2026-11-29", "items": ["Skrzydłowy po utracie kropki pancerza: zamiast migania – mini aura na 3 s; w tym czasie nic go nie rani, a on strzela nieprzerwanym ogniem.", "Kapsuła działek rakietowych wypada także wtedy, gdy działka już są – złapana daje +50 pkt.", "Mniejsza poświata kapsuł skrzydłowych i działek.", "Samouczek skrzydłowych: jedna podpowiedź w 3 stronach z symulacjami (zbieranie, pancerz, trafienie)."]}, {"v": "v0.48.0 · 2026-11-29", "items": ["Skrzydłowi mają pancerz: kolejna kapsuła skrzydłowego daje kropkę pancerza (najwyżej 2, pod skrzydłowym). Trafienie zdejmuje kropkę; bez kropek skrzydłowy ginie. +50 pkt z kapsuły tylko przy pełnym pancerzu.", "Po utracie statku skrzydłowi wracają z nowym statkiem z kropką mniej (ci bez kropek przepadają); z wraku wypada jedna kapsuła skrzydłowego.", "Gwarantowane przyspieszenie: każdy pokonany boss daje +20% na stałe – także po utracie statku. Gwarantowane odcinki świecą na pasku przyspieszenia.", "Nowa kapsuła: działka rakietowe – z Bossa 4 (L40), a od L41 czasem z zestrzelonego myśliwca. Działka przepadają razem ze statkiem (z wraku wypada ich kapsuła).", "Kapsuły skrzydłowych: okrąg z białą poświatą; kapsuła działek – biały okrąg z niebieską poświatą i dwoma pociskami. Działka na statku – prostokąty wysunięte ze skrzydeł."]}, {"v": "v0.47.5 · 2026-11-29", "items": ["Kapsuła jednego skrzydłowego z zestrzelonego myśliwca: gdy masz jednego skrzydłowego, zawsze daje tego brakującego (wcześniej losowo lewa albo prawa)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -3817,13 +3931,15 @@ const ABOUT = {
     { t: 'Podpowiedzi', d: 'Przy pierwszym spotkaniu czegoś nowego gra zatrzymuje się i wyjaśnia. Wyłączysz je w Ustawieniach.' }],
   ship: [
     { ic: 'ship', t: 'Zapas statków', d: 'Zaczynasz z 3 statkami, najwyżej 5. Dodatkowe dostajesz za progi punktów: 1000, 3000, 6000, 10 000…' },
-    { ic: 'pods', t: 'Skrzydłowi', d: 'Dwa małe statki obok skrzydeł strzelają razem z Tobą. Trafiony skrzydłowy znika, statek żyje dalej.' },
-    { ic: 'rapid', t: 'Przyspieszenie', d: 'Każda kapsuła: strzelanie szybsze o 20%. Maksimum rośnie po każdym parzystym bossie.' },
+    { ic: 'pods', t: 'Skrzydłowi', d: 'Dwa małe statki obok skrzydeł strzelają razem z Tobą. Kolejne kapsuły dają im pancerz – do 2 kropek pod skrzydłowym. Trafienie zdejmuje kropkę; bez kropek skrzydłowy znika, statek żyje dalej.' },
+    { ic: 'rapid', t: 'Przyspieszenie', d: 'Każda kapsuła: strzelanie szybsze o 20%. Maksimum rośnie po każdym parzystym bossie. Każdy pokonany boss daje 20% gwarantowane – świeci na pasku i zostaje po utracie statku.' },
+    { ic: 'rockets', t: 'Działka rakietowe', d: 'Dwa działka na skrzydłach statku same strzelają rakietami do najbliższego wroga. Przepadają razem ze statkiem.' },
     { ic: 'shrink', t: 'Zmniejszenie', d: 'Statek maleje do wielkości myśliwców – łatwiej przemknąć między pociskami. Tylko na poziomach z mniejszymi myśliwcami.' },
-    { t: 'Po utracie statku', d: 'Ulepszenia przepadają, ale z wraku wyskakują kapsuły – nowy statek może je zebrać.' }],
+    { t: 'Po utracie statku', d: 'Ulepszenia przepadają, ale z wraku wyskakują kapsuły – nowy statek może je zebrać. Skrzydłowi z pancerzem wracają z nowym statkiem (z kropką mniej), wraca też gwarantowane przyspieszenie.' }],
   caps: [
-    { ic: 'pods', t: 'Skrzydłowi – oba', d: 'Co 100 zniszczonych wrogów (co 150 przy dużej eskadrze). Gdy masz obu: +50 pkt.' },
-    { ic: 'podL', t: 'Skrzydłowy – jeden', d: 'Lewy albo prawy, wg symbolu. Czasem przy zestrzeleniu myśliwca (gdy masz jednego – zawsze ten brakujący) i z wraku statku.' },
+    { ic: 'pods', t: 'Skrzydłowi – oba', d: 'Co 100 zniszczonych wrogów (co 150 przy dużej eskadrze). Gdy masz obu – kropka pancerza każdemu; obaj z pełnym pancerzem: +50 pkt.' },
+    { ic: 'podL', t: 'Skrzydłowy – jeden', d: 'Lewy albo prawy, wg symbolu; gdy ten już jest – kropka pancerza. Czasem przy zestrzeleniu myśliwca (gdy masz jednego – zawsze ten brakujący) i z wraku statku.' },
+    { ic: 'rockets', t: 'Działka rakietowe', d: 'Od Bossa 4 (L40); potem przy zestrzeleniu myśliwca (2%, najrzadziej co 100 zestrzeleń) i z wraku statku, który je miał.' },
     { ic: 'rapid', t: 'Przyspieszenie', d: 'Czasem przy trafieniu myśliwca. Przy maksimum: +50 pkt.' },
     { ic: 'shrink', t: 'Zmniejszenie', d: 'Rzadko przy zestrzeleniu, z wraku zmniejszonego statku i od Bossa 4.' },
     { ic: 'life', t: 'Statek', d: 'Bardzo rzadko przy zestrzeleniu i z co piątego bossa: dodatkowy statek w zapasie.' },
@@ -3944,7 +4060,7 @@ const TELE = (() => {
 })();
 // przebieg poziomu – zbierany zawsze (lekki), wysyłany tylko za zgodą
 // v0.45.3: stan uzbrojenia statku (dane testowe) – na starcie poziomu, przy wlocie każdego statku, przy utracie i na końcu poziomu
-const teleEquip = () => ({ pods: (hasPod('left') ? 1 : 0) + (hasPod('right') ? 1 : 0), rapid: Math.round((g.rapid || 0) * 100), shrunk: !!g.shrunk, full: !!g.fullArm });
+const teleEquip = () => ({ pods: (hasPod('left') ? 1 : 0) + (hasPod('right') ? 1 : 0), podArmor: Math.max(0, podLv('left') - 1) + Math.max(0, podLv('right') - 1), rapid: Math.round((g.rapid || 0) * 100), guard: Math.round(rapidGuardNow() * 100), rockets: !!g.rockets, shrunk: !!g.shrunk, full: !!g.fullArm });
 function teleLevelStart() {
   if (!g || g.test) return;
   g.tl = { level: g.level, t: 0, deaths: [], score0: g.score, sent: false, ships0: g.reserve + 1, shots: 0, hits: 0, frames: 0, rt: 0, hints: [], away: false,
@@ -4185,9 +4301,13 @@ function quitToMenu() {
 const HINTS_KEY = 'galaxy_hints_seen';
 const HINT_TEXT = {
   rapid:   ['Kapsuła – przyspieszenie', 'boost', 'Złap kapsułę statkiem, aby strzelać o 20% szybciej. Maksymalne przyspieszenie możesz monitorować na pasku pod statkiem. Po każdym 20. poziomie przyspieszenie maksymalne wzrasta o kolejne 20%.'],
-  pods:    ['Kapsuła skrzydłowych', 'ship', 'Złap kapsułę, aby zyskać działa skrzydłowe. Kapsuła wypada co 100–200 zestrzelonych wrogów, zależnie od poziomu gry.'],
+  pods:    ['Skrzydłowi', 'ship', 'Złap kapsułę skrzydłowych, aby zyskać małe statki obok skrzydeł – strzelają razem z Tobą. Kapsuła obu wypada co 100–200 zestrzelonych wrogów, kapsuła jednego (lewego albo prawego, wg symbolu) – czasem przy zestrzeleniu myśliwca.'],
+  podArmor:['Pancerz skrzydłowych', 'ship', 'Gdy skrzydłowy już jest, kolejna kapsuła daje mu kropkę pancerza – najwyżej 2 kropki pod skrzydłowym. Przy pełnym pancerzu kapsuła daje punkty: +50 (kapsuła obu – +25 za każdego z pełnym pancerzem).'],
+  rockets: ['Kapsuła działek rakietowych', 'ship', 'Złap kapsułę, aby zyskać dwa działka rakietowe – same strzelają rakietami do najbliższego wroga. Działka przepadają razem ze statkiem; z wraku wypada ich kapsuła.'],
+  podHit:  ['Trafienie skrzydłowego', 'ship', 'Trafienie zdejmuje kropkę pancerza. Skrzydłowy dostaje wtedy na 3 s mini aurę – nic go nie rani, a on strzela dalej razem ze statkiem. Bez kropek trafienie go niszczy. Po utracie statku skrzydłowi wracają z kropką mniej.'],
+  guard:   ['Gwarantowane przyspieszenie', 'boost', 'Za każdego pokonanego bossa strzelanie jest na stałe szybsze o 20%. Gwarantowany poziom świeci na pasku przyspieszenia i wraca także po utracie statku.'],
   life:    ['Kapsuła statku', 'gold', 'Złap złotą kapsułę, aby zyskać dodatkowy statek w zapasie. Wypada bardzo rzadko z zestrzelonych myśliwców i z co 5. pokonanego bossa.'],
-  pod1:    ['Kapsuła pojedynczego skrzydłowego', 'ship', 'Złap kapsułę, aby zyskać jedno działo skrzydłowe. Kapsuła wypada z szansą 1–2% po zestrzeleniu wroga, zależnie od poziomu.'],
+  pod1:    ['Kapsuła pojedynczego skrzydłowego', 'ship', 'Złap kapsułę, aby zyskać jedno działo skrzydłowe – albo kropkę pancerza dla skrzydłowego po tej stronie. Kapsuła wypada z szansą 1–2% po zestrzeleniu wroga, zależnie od poziomu.'],
   shrink:  ['Kapsuła zmniejszenia', 'bonus', 'Złap kapsułę, aby zmniejszyć swój statek do wielkości myśliwców i łatwiej unikać pocisków.'],
   respawn: ['Niebieska aura', 'ship', 'Niebieska aura pojawia się w czasie odnawiania się Twojego statku po zestrzeleniu. Otrzymasz 5 s nieśmiertelności – pociski i jednostki wroga będą odbijać się od aury.'],
   levelEnd:['Poziom zaliczony!', 'bonus', 'Zielona aura pojawia się po zestrzeleniu ostatniej jednostki wroga. Aura blokuje możliwość strzelania aż do uformowania się wrogiej eskadry na następnym poziomie. Zielona aura, podobnie do niebieskiej, chroni Twój statek przed atakami, a więc nie musisz się bać zbłąkanego pocisku.'],
@@ -4254,11 +4374,12 @@ const HINTS = (() => {
     }
     if (!g.boss && !isFinal(g.level) && g.level >= 2 && !g.transition && g.levelTimerOn && g.levelTime >= 4 && !g.bonusShip) add('bonus', () => { const [x, y] = bonusTextPos(); return [F(x, y, 110, 40)]; }, () => !g.bonusShip && !g.boss);
     for (const c of g.capsules || []) {
-      const id = c.type === 'podL' || c.type === 'podR' ? 'pod1' : c.type;
+      const id = c.type === 'podL' || c.type === 'podR' ? 'pods' : c.type;   // v0.48.0: jeden samouczek skrzydłowych (3 strony) dla obu rodzajów kapsuł
       if (HINT_TEXT[id] && c.y > g.FH * 0.08) add(id, () => {
         const r = g.sw * CFG.capsuleRadiusPct, out = [F(c.x, c.y, r * 2)], Lp = progressLayout();
         if (id === 'rapid') out.push(F(g.FW / 2, Lp.y3, g.FW * 0.44, r * 1.1)); else if (id === 'pods') out.push(F(g.FW / 2, Lp.y1, g.FW * 0.44, r * 1.1)); else if (id === 'life') out.push(reserveT());
         return out; }, () => (g.capsules || []).includes(c) && c.y < g.shipY - SH());   // kapsuła złapana albo tuż przy statku – podpowiedź czeka na następną
+      if (id === 'pods' && HINT_TEXT[id] && c.y > g.FH * 0.08) { add('podArmor', shipT, () => (g.capsules || []).includes(c) && c.y < g.shipY - SH()); add('podHit', shipT, () => (g.capsules || []).includes(c) && c.y < g.shipY - SH()); }   // v0.48.0: strony 2 i 3
     }
     if (g.respawnNow) { g.respawnNow = false; if (!P.levelAura) add('respawn', shipT); }   // v0.34.0: tekst nie mówi już o zapasie – kółko tylko na statku
     if (g.levelEndNow) { g.levelEndNow = false; add('levelEnd', shipT); }
@@ -4266,6 +4387,8 @@ const HINTS = (() => {
     if (g.bonusShip && g.bonusShip.f && g.bonusShip.f.state === 'formation') add('green', fT(g.bonusShip.f), alive(g.bonusShip.f));
     if (g.diveNow) { const f = g.diveNow, v = f.dive && f.dive.variant; g.diveNow = null; add(v === 'C' ? 'kamikaze' : v === 'B' ? 'diveB' : 'dive', fT(f), () => f.state === 'diving'); }
     if (g.podLostNow) { g.podLostNow = null; add('podLost', shipT); }
+    g.podHitNow = null;
+    if (g.guardNow) { g.guardNow = false; add('guard', () => { const Lp = progressLayout(), r = g.sw * CFG.capsuleRadiusPct; return [F(g.FW / 2, Lp.y3, g.FW * 0.44, r * 1.1)]; }); }   // v0.48.0
     if (g.squad) { const S = g.squad; add('reinfSquad', () => S.list.map(f => { const [x, y] = slotPos(f); return F(x, y, g.fw * 1.1); }), () => g.squad === S); }   // v0.41.0
     if (g.controlsDone) {                                       // v0.32.0: zaraz po nauce sterowania – pauza i dźwięk (jedna podpowiedź „1/2”)
       g.controlsDone = false;
@@ -4320,6 +4443,19 @@ function simTris(tris, color) {                               // trójkąty siat
   for (const t of tris) { ctx.moveTo(t[0][0], t[0][1]); ctx.lineTo(t[1][0], t[1][1]); ctx.lineTo(t[2][0], t[2][1]); ctx.closePath(); }
   ctx.fill(); ctx.stroke();
 }
+// v0.48.0: skrzydłowi w symulacji – lv: [lewy, prawy] (0 brak, 1 bez kropek, 2–3 kropki), aura nad lewym (0–1)
+function simPods(S, u, lv, alpha = 1, auraL = 0) {
+  const pw = S.uw * 0.5, ph = S.uh * 0.5, y = S.Y(0.86) + S.uh / 2 - ph / 2;
+  [-1, 1].forEach((sg, i) => {
+    if (!lv[i]) return; const x = S.X(u) + sg * S.uw * 0.72;
+    drawShip(x, y, pw, ph, 0, alpha);
+    const n = lv[i] - 1, r = pw * 0.09; ctx.fillStyle = CFG.colors.ship;
+    for (let k = 0; k < n; k++) { ctx.beginPath(); ctx.arc(x + (k - (n - 1) / 2) * r * 3, y + ph / 2 + r * 2.6, r, 0, Math.PI * 2); ctx.fill(); }
+    if (sg < 0 && auraL > 0) { ctx.save(); ctx.globalAlpha = auraL; ctx.strokeStyle = CFG.colors.ship; ctx.lineWidth = pw * 0.12; ctx.shadowColor = CFG.colors.ship; ctx.shadowBlur = pw * 0.5;
+      ctx.beginPath(); ctx.arc(x, y + ph / 2, pw * 1.05, Math.PI, 0); ctx.stroke(); ctx.restore(); }
+  });
+}
+function simPodShot(S, t, t0, u, sg) { const du = sg * S.uw * 0.72 / S.A.w; S.shotAt(t, t0, 0.35, u + du, 0.82, 0.24); }
 const SIMS = (() => {
   const C = CFG.colors;
   function mk(A) {                                            // A: okienko { x, y, w, h }
@@ -4466,6 +4602,34 @@ const SIMS = (() => {
       const col = C.kamikaze, d = clamp((t - 0.5) / 1.6, 0, 1), dd = d * d;
       if (t < 2.6) S.unit('normal', 0.5 + (0.55 - 0.5) * dd, 0.15 + dd * 0.85, t > 0.5 ? col : C.fighter); else S.unit('normal', 0.5, 0.15, C.fighter, S.blinkIn(t, 4.4));
       S.ship(kf(t, [[1.45, 0.55], [1.85, 0.2], [3.6, 0.2], [4.3, 0.55]]));
+    }],
+    // v0.48.0: skrzydłowi – 3 strony samouczka
+    pods: [6, (t, S) => {                                      // kapsuła spada, statek ją łapie, pojawiają się skrzydłowi i strzelają razem ze statkiem
+      const got = t >= 2.0, fDead = t >= 3.35;
+      if (!got) drawCapsule({ type: 'pods', x: S.X(0.5), y: S.Y(kf(t, [[0.2, 0.12], [2.0, 0.84]])) }, S.uw * 0.42);
+      if (!fDead) S.unit('normal', 0.39, 0.16, C.fighter); else S.unit('normal', 0.39, 0.16, C.fighter, S.blinkIn(t, 5.4));
+      S.boom(t, 3.35, 0.39, 0.16, C.fighter); S.pts(t, 3.4, 0.39, 0.13, '+1');
+      if (got) { [2.6, 3.0].forEach(t0 => { S.shotAt(t, t0, 0.35, 0.5, 0.78, 0.2); simPodShot(S, t, t0, 0.5, -1); simPodShot(S, t, t0, 0.5, 1); }); }
+      S.ship(0.5); if (got) { const a = clamp((t - 2.0) / 0.3, 0, 1); simPods(S, 0.5, [1, 1], a); }
+    }],
+    podArmor: [7, (t, S) => {                                  // kolejne kapsuły: kropki pancerza, przy pełnym – punkty
+      const c1 = t >= 1.6, c2 = t >= 3.6, c3 = t >= 5.6;
+      const L = c3 ? 3 : c2 ? 3 : c1 ? 2 : 1, R = c3 ? 3 : c2 ? 2 : 1;
+      if (!c1) drawCapsule({ type: 'podL', x: S.X(0.5), y: S.Y(kf(t, [[0.2, 0.12], [1.6, 0.84]])) }, S.uw * 0.42);
+      else if (!c2 && t > 2.2) drawCapsule({ type: 'pods', x: S.X(0.5), y: S.Y(kf(t, [[2.2, 0.12], [3.6, 0.84]])) }, S.uw * 0.42);
+      else if (c2 && !c3 && t > 4.2) drawCapsule({ type: 'pods', x: S.X(0.5), y: S.Y(kf(t, [[4.2, 0.12], [5.6, 0.84]])) }, S.uw * 0.42);
+      S.pts(t, 5.6, 0.5, 0.7, '+25');
+      S.ship(0.5); simPods(S, 0.5, [L, R], 1);
+    }],
+    podHit: [7.5, (t, S) => {                                  // trafienie zdejmuje kropkę → mini aura i nieprzerwany ogień; bez kropek – skrzydłowy ginie
+      const hitL = t >= 1.5, auraL = t >= 1.5 && t < 4.5, hitR = t >= 5.4;
+      const lu = 0.5 - S.uw * 0.72 / S.A.w, ru = 0.5 + S.uw * 0.72 / S.A.w;
+      S.unit('normal', lu, 0.16, C.fighter); S.unit('normal', ru, 0.16, C.fighter);
+      if (t > 0.4 && t < 1.5) S.ball(lu, kf(t, [[0.4, 0.24], [1.5, 0.86]]), C.fighter);
+      if (t > 4.3 && t < 5.4) S.ball(ru, kf(t, [[4.3, 0.24], [5.4, 0.86]]), C.fighter);
+      [0.4, 1.2, 2.0, 2.8, 3.6, 4.4, 5.2, 6.0].forEach(t0 => { S.shotAt(t, t0, 0.4, 0.5, 0.78, 0.22); if (t0 > 1.5 || true) simPodShot(S, t, t0, 0.5, -1); if (t0 < 5.4) simPodShot(S, t, t0, 0.5, 1); });   // v0.48.2: skrzydłowi strzelają w rytmie statku
+      S.ship(0.5); simPods(S, 0.5, [hitL ? 2 : 3, hitR ? 0 : 1], 1, auraL ? Math.min(1, (4.5 - t) / 0.5) : 0);
+      if (hitR) S.boom(t, 5.4, ru, 0.88, C.ship);
     }],
     boss: [() => BOSS_SIM.seq().loop, (t, S) => {              // v0.33.1: dokładny kształt bossa z L10; płyty pękają, aż strzał przejdzie do kadłuba
       const Q = BOSS_SIM.seq(), sc = S.A.w * 0.3 / 14 / BOSS_SIM.unit, ox = S.A.x + S.A.w / 2, oy = S.A.y + S.A.h * 0.1;
@@ -4661,7 +4825,7 @@ function statsRows() {                                          // wiersze listy
     const mv = [['A', 'Nurkujące'], ['B', 'Z pętlą'], ['C', 'Kamikaze'], ['S', 'Ukośniki'], ['mini', 'Małe rozdzielacze'], ['mine', 'Miny'], ['rocket', 'Rakiety'], ['bomb', 'Bomby']]
       .filter(([k]) => s.moving[k]).map(([k, n]) => row(n, String(s.moving[k]), { moving: k }));
     sec('RUCHOME CELE – TRAFIENIA'); if (mv.length) grid(mv); else rows.push(row('—', ''));
-    const cp = [['rapid', 'Przyspieszenie'], ['pods', 'Skrzydłowi'], ['pod1', 'Pojedynczy'], ['shrink', 'Zmniejszenie'], ['life', 'Statek']]
+    const cp = [['rapid', 'Przyspieszenie'], ['pods', 'Skrzydłowi'], ['pod1', 'Pojedynczy'], ['rockets', 'Działka rakietowe'], ['shrink', 'Zmniejszenie'], ['life', 'Statek']]
       .filter(([k]) => s.caps[k]).map(([k, n]) => row(n, String(s.caps[k]), { cap: k }));
     sec('KAPSUŁY'); if (cp.length) grid(cp); else rows.push(row('—', ''));
     sec('STRATY'); rows.push(row('Stracone statki', String(s.shipsLost)), row('Stracone działa skrzydłowe', String(s.podsLost)));
@@ -5117,7 +5281,7 @@ buildDevPanel();
 
 // Hak testowy
 window.__galaxy = { CFG, DIFF, STAGES, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
-  setDiffMode(m) { DIFF_MODE = m; }, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
+  setDiffMode(m) { DIFF_MODE = m; }, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
   startGame, newGame, update, render, addScore, destroyPlayer, destroyFighter, setupLevel, bossDie, openStats, statsRows, get statsOpen() { return statsOpen; }, set statsScroll(v) { statsScroll = v; }, get lastStats() { return lastStats; },
   allocation, drawDifficulty, emptyDiff, diffParams, startDive, BG, HINTS, get hint() { return hint; }, set hint(v) { hint = v; }, drawShip, shipHitPoly, podGeom, losePod, SFX, relaunch: (l, m) => launchFighters(l, true, m), get killsTotal() { return g.killsTotal || 0; } };
 
