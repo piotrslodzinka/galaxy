@@ -43,8 +43,8 @@ main { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:14px; paddin
 .chip { display:flex; align-items:center; gap:6px; padding:4px 8px; border:1px solid var(--line); border-radius:14px; cursor:pointer; user-select:none; font-size:12px; }
 .chip.off { opacity:.4; }
 #score { font-size:44px; font-weight:700; line-height:1; }
-.bar { height:8px; border-radius:4px; background:linear-gradient(90deg,#4cd97b,#ffc61a 50%,#ff3b47); position:relative; margin:8px 0 4px; }
-.bar b { position:absolute; top:-4px; width:3px; height:16px; background:#fff; border-radius:2px; transform:translateX(-50%); }
+.bar { height:6px; border-radius:3px; background:linear-gradient(90deg,#4cd97b,#ffc61a 50%,#ff3b47); position:relative; margin:14px 0 4px; pointer-events:none; }
+.bar b { position:absolute; top:-10px; width:0; height:0; border-left:6px solid transparent; border-right:6px solid transparent; border-top:8px solid #fff; transform:translateX(-50%); }
 table { border-collapse:collapse; width:100%; font-size:12px; }
 td, th { padding:3px 4px; text-align:left; border-bottom:1px solid #1f2843; }
 th { color:var(--muted); font-weight:500; }
@@ -123,7 +123,7 @@ th { color:var(--muted); font-weight:500; }
       <div id="prog"><b></b></div>
       <div id="testState" class="muted small" style="margin-top:6px">Gra się ładuje…</div>
       <div style="margin-top:10px" class="row"><span id="score">–</span><span class="muted" style="margin-left:6px">/ 100</span><span class="sp"></span><span id="scoreLbl" class="muted"></span></div>
-      <div class="bar"><b id="scoreMark" style="left:0;display:none"></b></div>
+      <div class="bar" title="Wskaźnik wyniku trudności (tylko podgląd)"><b id="scoreMark" style="left:0;display:none"></b></div>
       <div class="row small muted"><span>1 bardzo łatwy</span><span class="sp"></span><span>100 ultra trudny</span></div>
       <div id="details" style="margin-top:10px"></div>
     </div>
