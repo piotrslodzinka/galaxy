@@ -2602,32 +2602,31 @@ function drawLifeCapsule(x, y, r, t) {
   ctx.restore();
 }
 // v0.44.0: kapsuła „Pełne uzbrojenie” (wariant A) – pierścień z 3 łuków (skrzydłowi, przyspieszenie, działka), w środku statek ze skrzydłowymi
-// v0.48.0: kapsuła z poświatą – pełne koło w kolorze `fill`, poświata w kolorze `glow`
-function glowDisc(x, y, r, fill, glow) {
-  ctx.save(); ctx.shadowColor = glow; ctx.shadowBlur = r * 0.9;
-  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); ctx.fill();
-  ctx.restore();
+// v0.48.0: kapsuła jak dotąd (ciemne koło, okrąg, symbol), okrąg z poświatą
+function glowRing(x, y, r, ring, glow) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = CFG.colors.bg; ctx.fill();
+  ctx.save(); ctx.shadowColor = glow; ctx.shadowBlur = r * 0.9; ctx.lineWidth = r * 0.16; ctx.strokeStyle = ring;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); ctx.stroke(); ctx.restore();
 }
-const triShip = (x, y, w, h, col) => drawPoly([[x, y - h / 2], [x - w / 2, y + h / 2], [x + w / 2, y + h / 2]], col);   // trójkąt grotem w górę (statek)
-function drawPodCapsule(c, r) {                              // v0.48.0: niebieska kapsuła z białą poświatą, symbol ciemny bez poświaty
-  glowDisc(c.x, c.y, r, CFG.colors.ship, '#ffffff');
-  const col = CFG.colors.bg, tw = r * 0.62, th = tw * 0.87, pw = tw * 0.5, ph = th * 0.5;
+function drawPodCapsule(c, r) {                              // v0.48.0: niebieski okrąg z białą poświatą, symbol bez poświaty
+  glowRing(c.x, c.y, r, CFG.colors.ship, '#ffffff');
   if (c.type === 'podL' || c.type === 'podR') {
-    const sgn = c.type === 'podL' ? -1 : 1, base = c.y + th * 0.55, cx = c.x - sgn * pw * 0.45;
-    triShip(cx, c.y + th * 0.05, tw, th, col);
-    triShip(cx + sgn * (tw / 2 + pw * 0.2 + pw / 2), base - ph / 2, pw, ph, col);
+    const tw = r * 0.62, th = tw * 0.87, pw = tw * 0.5, ph = th * 0.5, sgn = c.type === 'podL' ? -1 : 1, base = c.y + th * 0.55;
+    const cx = c.x - sgn * pw * 0.45;
+    drawShip(cx, c.y + th * 0.05, tw, th);
+    drawShip(cx + sgn * (tw / 2 + pw * 0.2 + pw / 2), base - ph / 2, pw, ph);
     return;
   }
-  const dx = r * 0.36;
-  triShip(c.x - dx, c.y + th * 0.1, tw, th, col); triShip(c.x + dx, c.y + th * 0.1, tw, th, col);
+  const tw = r * 0.62, th = tw * 0.87, dx = r * 0.36;
+  drawShip(c.x - dx, c.y + th * 0.1, tw, th); drawShip(c.x + dx, c.y + th * 0.1, tw, th);
 }
-function drawRocketCapsule(x, y, r) {                        // v0.48.0: biała kapsuła z niebieską poświatą, symbol – dwa działka rakietowe bez poświaty
-  glowDisc(x, y, r, '#ffffff', CFG.colors.ship);
-  const w = r * 0.26, h = r * 0.62, base = y + r * 0.42;
+function drawRocketCapsule(x, y, r) {                        // v0.48.0: biały okrąg z niebieską poświatą; symbol – dwa proste białe pociski z trójkątem u góry
+  glowRing(x, y, r, '#ffffff', CFG.colors.ship);
+  const w = r * 0.2, h = r * 0.52, top = y - r * 0.2, col = '#ffffff';
   for (const sg of [-1, 1]) {
-    const cx = x + sg * r * 0.3;
-    ctx.fillStyle = CFG.colors.ship; ctx.fillRect(cx - w / 2, base - h, w, h);
-    drawPoly([[cx - w / 2, base - h], [cx + w / 2, base - h], [cx, base - h - w * 1.3]], '#1b5f78');
+    const cx = x + sg * r * 0.24;
+    ctx.fillStyle = col; ctx.fillRect(cx - w / 2, top, w, h);
+    drawPoly([[cx - w / 2, top], [cx + w / 2, top], [cx, top - w * 1.4]], col);
   }
 }
 function drawFullCapsule(x, y, r) {
@@ -2653,12 +2652,11 @@ function drawPod(side, tilt) {
 // v0.44.0: działka rakietowe na skrzydłach statku
 const cannonX = side => g.shipX + side * SW() * 0.3;
 function drawCannons(y0 = g.shipY) {
-  const w = SW() * 0.16, h = SH() * 0.58, base = y0 + SH() / 2;
+  const w = SW() * 0.12, h = SH() * 0.8, base = y0 + SH() / 2;
+  const left = hexRgb(CFG.colors.ship), right = mixRgb(left, [255, 255, 255], CFG.shipRightLighter);
   for (const side of [-1, 1]) {
     const x = cannonX(side);
-    ctx.fillStyle = '#1b5f78'; ctx.fillRect(x - w / 2, base - h, w, h);
-    ctx.lineWidth = w * 0.2; ctx.strokeStyle = CFG.colors.ship; ctx.strokeRect(x - w / 2, base - h, w, h);
-    drawPoly([[x - w * 0.3, base - h + w * 0.2], [x + w * 0.3, base - h + w * 0.2], [x, base - h - w * 0.8]], CFG.colors.text);
+    ctx.fillStyle = rgbStr(side < 0 ? left : right); ctx.fillRect(x - w / 2, base - h, w, h);   // v0.48.0: prostokąt wysunięty ze skrzydła, w kolorze skrzydła
   }
 }
 function drawRocket(s) {
@@ -3909,7 +3907,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.48.0 · 2026-11-29", "items": ["Skrzydłowi mają pancerz: kolejna kapsuła skrzydłowego daje kropkę pancerza (najwyżej 2, pod skrzydłowym). Trafienie zdejmuje kropkę; bez kropek skrzydłowy ginie. +50 pkt z kapsuły tylko przy pełnym pancerzu.", "Po utracie statku skrzydłowi wracają z nowym statkiem z kropką mniej (ci bez kropek przepadają); z wraku wypada jedna kapsuła skrzydłowego.", "Gwarantowane przyspieszenie: każdy pokonany boss daje +20% na stałe – także po utracie statku. Gwarantowane odcinki świecą na pasku przyspieszenia.", "Nowa kapsuła: działka rakietowe – z Bossa 4 (L40), a od L41 czasem z zestrzelonego myśliwca. Działka przepadają razem ze statkiem (z wraku wypada ich kapsuła).", "Nowy wygląd kapsuł skrzydłowych: niebieskie z białą poświatą; kapsuła działek – biała z niebieską poświatą."]}, {"v": "v0.47.5 · 2026-11-29", "items": ["Kapsuła jednego skrzydłowego z zestrzelonego myśliwca: gdy masz jednego skrzydłowego, zawsze daje tego brakującego (wcześniej losowo lewa albo prawa)."]}, {"v": "v0.47.4 · 2026-11-29", "items": ["Poziom 39 (Wyzwanie · Kasetowi na skrzydłach) – nowy układ zaprojektowany w edytorze poziomów: bez Kasetowych w narożnikach tylnego rzędu i bez skrajnych Rozdzielaczy w trzecim rzędzie, za to dwóch Kasetowych na skrajach frontu. Eskadra mniejsza: 34 myśliwce zamiast 40."]}, {"v": "v0.47.3 · 2026-11-29", "items": ["Edytor poziomów dostępny dla testerów (strona obok gry); gotową kampanię wysyłają przyciskiem „Wyślij”. Sama rozgrywka bez zmian."]}, {"v": "v0.47.2 · 2026-11-29", "items": ["Edytor poziomów: każdy myśliwiec może mieć pancerność 0–5 (kropki). Sama rozgrywka bez zmian."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.48.0 · 2026-11-29", "items": ["Skrzydłowi mają pancerz: kolejna kapsuła skrzydłowego daje kropkę pancerza (najwyżej 2, pod skrzydłowym). Trafienie zdejmuje kropkę; bez kropek skrzydłowy ginie. +50 pkt z kapsuły tylko przy pełnym pancerzu.", "Po utracie statku skrzydłowi wracają z nowym statkiem z kropką mniej (ci bez kropek przepadają); z wraku wypada jedna kapsuła skrzydłowego.", "Gwarantowane przyspieszenie: każdy pokonany boss daje +20% na stałe – także po utracie statku. Gwarantowane odcinki świecą na pasku przyspieszenia.", "Nowa kapsuła: działka rakietowe – z Bossa 4 (L40), a od L41 czasem z zestrzelonego myśliwca. Działka przepadają razem ze statkiem (z wraku wypada ich kapsuła).", "Kapsuły skrzydłowych: okrąg z białą poświatą; kapsuła działek – biały okrąg z niebieską poświatą i dwoma pociskami. Działka na statku – prostokąty wysunięte ze skrzydeł."]}, {"v": "v0.47.5 · 2026-11-29", "items": ["Kapsuła jednego skrzydłowego z zestrzelonego myśliwca: gdy masz jednego skrzydłowego, zawsze daje tego brakującego (wcześniej losowo lewa albo prawa)."]}, {"v": "v0.47.4 · 2026-11-29", "items": ["Poziom 39 (Wyzwanie · Kasetowi na skrzydłach) – nowy układ zaprojektowany w edytorze poziomów: bez Kasetowych w narożnikach tylnego rzędu i bez skrajnych Rozdzielaczy w trzecim rzędzie, za to dwóch Kasetowych na skrajach frontu. Eskadra mniejsza: 34 myśliwce zamiast 40."]}, {"v": "v0.47.3 · 2026-11-29", "items": ["Edytor poziomów dostępny dla testerów (strona obok gry); gotową kampanię wysyłają przyciskiem „Wyślij”. Sama rozgrywka bez zmian."]}, {"v": "v0.47.2 · 2026-11-29", "items": ["Edytor poziomów: każdy myśliwiec może mieć pancerność 0–5 (kropki). Sama rozgrywka bez zmian."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
