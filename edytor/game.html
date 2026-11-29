@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.47.3
+//  GALAXY – prototyp v0.47.4
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.47.3',
+  version: 'v0.47.4',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -425,7 +425,7 @@ const CAMPAIGN = {
   36: {"role": "mix", "shape": "Klin V", "rows": ["r.k.t.g.t.m.u", "..u.2.2.g....", "....s.2.2....", "......o.s...."]},
   37: {"role": "nov", "shape": "Szachownica", "rows": ["r.t.2.t.g.t.m", ".2.u.2.2.2.2.", "s.f.s.f.g.f.s", ".o.f.f.f.f.f."], "news": ["kamikaze"]},
   38: {"role": "nov", "shape": "Ramka", "rows": ["k.u.t.r.g.t.m", "2.k.........m", "2.s..........", "o.s.f.f.s.f.o"], "news": ["breakShot"]},
-  39: {"role": "chal", "shape": "Romb", "rows": ["k.k...r.k.2.f", "....t.r.t.k.m", "s.s.t...s.r.s", "....s.o.s.s.s"], "label": "Wyzwanie · Kasetowi na skrzydłach"},
+  39: {"role": "chal", "shape": "Romb", "rows": ["......r.k.2.f", "....t.r.t.k.m", "....t...s.r.s", ".k..s.o.s.s.s"], "label": "Wyzwanie · Kasetowi na skrzydłach"},   // v0.47.4: układ z edytora poziomów
   41: {"role": "start", "shape": "Piramida", "rows": ["........g.t.m", "......u.1.k.1", "....1.s.1.1.1", "..f.o.f.f.s.f"]},
   42: {"role": "nov", "shape": "Prostokąt", "rows": ["1.2.1.k.1.t.m.g", "f.1.u.1.f.f.1.g", "f.f.f.s.f.f.f.f", "f.f.o.f.f.f.f.o"], "news": ["size"]},
   43: {"role": "chal", "shape": "Lejek", "rows": ["g.g.m.g.g", "..m.2.3.2", "o.3.3.3.o"], "label": "Twierdza · 3 typy"},
@@ -3803,7 +3803,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.47.3 · 2026-11-29", "items": ["Edytor poziomów dostępny dla testerów (strona obok gry); gotową kampanię wysyłają przyciskiem „Wyślij”. Sama rozgrywka bez zmian."]}, {"v": "v0.47.2 · 2026-11-29", "items": ["Edytor poziomów: każdy myśliwiec może mieć pancerność 0–5 (kropki). Sama rozgrywka bez zmian."]}, {"v": "v0.47.1 · 2026-11-29", "items": ["Nowe narzędzie obok gry: edytor poziomów kampanii z testem trudności (bot, wynik 1–100). Sama rozgrywka bez zmian."]}, {"v": "v0.47.0 · 2026-11-29", "items": ["Pauza, Ustawienia, Wyniki, Statystyki, ekran końca gry i ekran zgody na dane testowe w stylu nowego menu: tło jak w grze, tytuł w lewym górnym rogu, strzałka wstecz zamiast przycisku „Wróć”, akcje jako ikonka + napis zamiast dużych przycisków.", "Pauza: menu Wznów, Ustawienia, Wyniki, Statystyki i (na czerwono) Wyjdź do menu – dwa dotknięcia; dotknięcie poza menu wznawia grę. Ikonki z rogów pauzy zniknęły.", "Wyniki i Statystyki: zakładki jako napisy z podkreśleniem.", "Ustawienia: małe przełączniki i cienkie suwaki.", "Koniec gry: podsumowanie do lewej (poziom, wynik, najlepszy, miejsca w rankingu) i akcje: Zagraj od nowa, Od poziomu N, Wyniki, Statystyki, Menu (nowe – powrót do menu startowego).", "Na niskich ekranach Ustawienia i ekran końca gry są ciaśniejsze, żeby wszystko się mieściło."]}, {"v": "v0.46.1 · 2026-11-29", "items": ["Menu startowe przewija się palcem (i kółkiem myszy), gdy nie mieści się nad logo; rozwinięta grupa (np. O grze) sama przesuwa się do góry.", "Z ekranu startowego zniknął najlepszy wynik (jest w Wynikach i Statystykach)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.47.4 · 2026-11-29", "items": ["Poziom 39 (Wyzwanie · Kasetowi na skrzydłach) – nowy układ zaprojektowany w edytorze poziomów: bez Kasetowych w narożnikach tylnego rzędu i bez skrajnych Rozdzielaczy w trzecim rzędzie, za to dwóch Kasetowych na skrajach frontu. Eskadra mniejsza: 34 myśliwce zamiast 40."]}, {"v": "v0.47.3 · 2026-11-29", "items": ["Edytor poziomów dostępny dla testerów (strona obok gry); gotową kampanię wysyłają przyciskiem „Wyślij”. Sama rozgrywka bez zmian."]}, {"v": "v0.47.2 · 2026-11-29", "items": ["Edytor poziomów: każdy myśliwiec może mieć pancerność 0–5 (kropki). Sama rozgrywka bez zmian."]}, {"v": "v0.47.1 · 2026-11-29", "items": ["Nowe narzędzie obok gry: edytor poziomów kampanii z testem trudności (bot, wynik 1–100). Sama rozgrywka bez zmian."]}, {"v": "v0.47.0 · 2026-11-29", "items": ["Pauza, Ustawienia, Wyniki, Statystyki, ekran końca gry i ekran zgody na dane testowe w stylu nowego menu: tło jak w grze, tytuł w lewym górnym rogu, strzałka wstecz zamiast przycisku „Wróć”, akcje jako ikonka + napis zamiast dużych przycisków.", "Pauza: menu Wznów, Ustawienia, Wyniki, Statystyki i (na czerwono) Wyjdź do menu – dwa dotknięcia; dotknięcie poza menu wznawia grę. Ikonki z rogów pauzy zniknęły.", "Wyniki i Statystyki: zakładki jako napisy z podkreśleniem.", "Ustawienia: małe przełączniki i cienkie suwaki.", "Koniec gry: podsumowanie do lewej (poziom, wynik, najlepszy, miejsca w rankingu) i akcje: Zagraj od nowa, Od poziomu N, Wyniki, Statystyki, Menu (nowe – powrót do menu startowego).", "Na niskich ekranach Ustawienia i ekran końca gry są ciaśniejsze, żeby wszystko się mieściło."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
