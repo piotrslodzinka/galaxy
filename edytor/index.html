@@ -121,6 +121,8 @@ th { color:var(--muted); font-weight:500; }
         <button id="bTest" class="pri">Testuj poziom</button>
         <button id="bStop" disabled>Stop</button>
       </div>
+      <div class="muted small" style="margin:10px 0 6px">Ulepszenia w grze bota (zgodnie z zasadami gry; wyłączone – kapsuły i efekt nie występują):</div>
+      <div class="chips" id="upg"></div>
       <div id="prog"><b></b></div>
       <div id="testState" class="muted small" style="margin-top:6px">Gra się ładuje…</div>
       <div style="margin-top:10px" class="row"><span id="score">–</span><span class="muted" style="margin-left:6px">/ 100</span><span class="sp"></span><span id="scoreLbl" class="muted"></span></div>
@@ -131,7 +133,7 @@ th { color:var(--muted); font-weight:500; }
     <div class="card">
       <div class="row" style="margin-bottom:8px"><h2 style="margin:0">Mapa trudności kampanii</h2><span class="sp"></span><button id="bTestAll" title="Szybki test wszystkich poziomów po kolei">Testuj wszystkie</button></div>
       <div id="map"></div>
-      <div class="muted small" style="margin-top:6px">Szare – bez wyniku (zmiana układu kasuje wynik). „Testuj wszystkie” sprawdza tylko poziomy bez wyniku.</div>
+      <div class="muted small" style="margin-top:6px">Szare – bez wyniku albo wynik przy innych ulepszeniach (zmiana układu kasuje wynik). „Testuj wszystkie” sprawdza tylko poziomy bez wyniku.</div>
     </div>
     <div class="card">
       <h2>Podgląd testu</h2>
@@ -351,7 +353,7 @@ function scoreOf(n) { return EDITABLE(n) ? cur.levels[n].score : (cur.bossScores
 function renderMap() {
   let h = '';
   for (let n = 1; n <= LAST; n++) {
-    const s = scoreOf(n), ok = s && !s.stale;
+    const s = scoreOf(n), ok = s && !s.stale && (s.upg || '') === upgSig(UPGSEL);
     h += `<div data-n="${n}" class="${n === N ? 'cur' : ''}" style="${ok ? `background:${heat(s.value)};color:#111` : ''}" title="Poziom ${n}">${BOSS(n) ? 'B' + n / 10 : FINAL(n) ? 'F' : n}<small>${s ? s.value : '·'}</small></div>`;
   }
   $('map').innerHTML = h;
@@ -361,7 +363,8 @@ function showScore(s) {
   $('score').textContent = s ? s.value : '–'; $('score').style.color = s ? heat(s.value) : '';
   $('scoreMark').style.display = s ? '' : 'none'; if (s) $('scoreMark').style.left = ((s.value - 1) / 99 * 100) + '%';
   const oldV = s && s.v && GW && s.v !== GW.__galaxy.CFG.version;
-  $('scoreLbl').textContent = s ? (s.stale ? 'nieaktualny – zmieniono poziom' : label(s.value) + (oldV ? ' · starsza wersja gry' : '')) : '';
+  const otherUpg = s && (s.upg || '') !== upgSig(UPGSEL);
+  $('scoreLbl').textContent = s ? (s.stale ? 'nieaktualny – zmieniono poziom' : label(s.value) + (oldV ? ' · starsza wersja gry' : '') + (otherUpg ? ' · inne ulepszenia' : '')) : '';
   if (!s) { $('details').innerHTML = '<div class="muted small">Brak testu dla tego poziomu.</div>'; return; }
   const P = { slaby: 'Słaby', sredni: 'Średni', dobry: 'Dobry' };
   let h = '<table><tr><th>Gracz</th><th>Utracone statki</th><th>Zalicza</th><th>Czas</th></tr>';
@@ -369,11 +372,28 @@ function showScore(s) {
   h += '</table>';
   const top = Object.entries(s.causes || {}).sort((a, b) => b[1] - a[1]).slice(0, 4);
   if (top.length) h += `<div class="muted small" style="margin-top:6px">Najczęstsze przyczyny utraty: ${top.map(([c, v]) => esc(c.replace('pocisk:', 'pocisk ')) + ' ' + v).join(', ')}</div>`;
-  h += `<div class="muted small" style="margin-top:4px">${s.runs} podejść · ${new Date(s.at).toLocaleString('pl-PL')}${s.v ? ' · gra ' + esc(s.v) : ''}</div>`;
+  h += `<div class="muted small" style="margin-top:4px">${s.runs} podejść · ${new Date(s.at).toLocaleString('pl-PL')}${s.v ? ' · gra ' + esc(s.v) : ''} · ${esc(upgLabel(s.upg || ''))}</div>`;
   $('details').innerHTML = h;
 }
 const label = v => v <= 10 ? 'bardzo łatwy' : v <= 25 ? 'łatwy' : v <= 45 ? 'średni' : v <= 65 ? 'trudny' : v <= 85 ? 'bardzo trudny' : 'ultra trudny';
 
+// ---------------- ulepszenia do testu bota ----------------
+const UPG_LIST = [
+  ['pods', 'Skrzydłowi'], ['podArmor', 'Pancerz skrzydłowych'], ['rapid', 'Przyspieszenie'],
+  ['guard', 'Gwarantowane przyspieszenie'], ['shrink', 'Zmniejszenie'], ['rockets', 'Działka rakietowe'],
+];
+let UPGSEL = Object.fromEntries(UPG_LIST.map(([k]) => [k, true]));
+try { Object.assign(UPGSEL, JSON.parse(localStorage.getItem('galaxy_editor_upg') || '{}')); } catch (e) { }
+const upgSig = u => UPG_LIST.filter(([k]) => u && u[k] === false).map(([k]) => k).join(',');   // '' = wszystkie włączone
+const upgLabel = sig => !sig ? 'wszystkie ulepszenia' : 'bez: ' + sig.split(',').map(k => (UPG_LIST.find(x => x[0] === k) || [k, k])[1].toLowerCase()).join(', ');
+function renderUpg() {
+  $('upg').innerHTML = UPG_LIST.map(([k, n]) => `<span class="chip${UPGSEL[k] ? '' : ' off'}" data-k="${k}">${UPGSEL[k] ? 'ON' : 'OFF'} · ${esc(n)}</span>`).join('');
+  $('upg').querySelectorAll('.chip').forEach(el => el.onclick = () => {
+    if (testing) return; const k = el.dataset.k; UPGSEL[k] = !UPGSEL[k];
+    try { localStorage.setItem('galaxy_editor_upg', JSON.stringify(UPGSEL)); } catch (e) { }
+    renderUpg(); renderLevel(); renderMap();
+  });
+}
 // ---------------- gra w ramce + bot ----------------
 let GW = null, gameReady = false, testing = false, stopReq = false, avgRun = 0, runsLeft = 0;
 async function initGame() {
@@ -389,7 +409,7 @@ async function initGame() {
 }
 // podstaw całą kampanię do gry (puste poziomy – oryginał)
 function pushCampaign() {
-  const G = GW.__galaxy; G.clearLevelGrids();
+  const G = GW.__galaxy; G.clearLevelGrids(); G.setUpgrades(UPGSEL);
   for (let n = 1; n <= LAST; n++) if (EDITABLE(n) && levelUnits(cur.levels[n])) G.setLevelGrid(n, toGame(cur.levels[n]));
 }
 const fmtTime = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : `${Math.max(1, Math.round(s / 60))} min`;
@@ -402,7 +422,7 @@ function scoreFrom(res) {
   }
   res.forEach(r => { for (const c in r.causes) causes[c] = (causes[c] || 0) + r.causes[c]; });
   const D = 0.25 * prof.slaby.deaths + 0.5 * prof.sredni.deaths + 0.25 * prof.dobry.deaths + 3 * (1 - prof.sredni.pass);
-  return { value: Math.round(1 + 99 * (1 - Math.exp(-D / 7))), D: +D.toFixed(2), prof, causes, runs: res.length, at: new Date().toISOString(), v: GW.__galaxy.CFG.version };
+  return { value: Math.round(1 + 99 * (1 - Math.exp(-D / 7))), D: +D.toFixed(2), prof, causes, runs: res.length, at: new Date().toISOString(), v: GW.__galaxy.CFG.version, upg: upgSig(UPGSEL) };
 }
 async function testLevel(n, per, pr) {
   const res = [], profs = ['slaby', 'sredni', 'dobry'], total = profs.length * per; let k = 0;
@@ -430,6 +450,7 @@ async function runTests(levels) {
   testing = false; setBusy(false);
 }
 function setBusy(b) {
+  $('upg').style.opacity = b ? 0.5 : '';
   ['bTest', 'bTestAll', 'campSel', 'bNewCopy', 'bNewBlank', 'bDel', 'bImport'].forEach(id => $(id).disabled = b);
   $('bStop').disabled = !b; if (!b && EDITABLE(N)) renderWarn(); else if (!b) $('bTest').disabled = false;
 }
@@ -467,10 +488,10 @@ $('bTest').onclick = () => runTests([N]);
 $('bTestAll').onclick = async () => {
   const per = +$('mode').value, need = per * 3;
   // pomijam poziomy z wynikiem z co najmniej tylu podejść, ile daje wybrany tryb
-  const todo = [...Array(LAST)].map((_, i) => i + 1).filter(n => (!EDITABLE(n) || levelUnits(cur.levels[n])) && !(scoreOf(n) && !scoreOf(n).stale && scoreOf(n).runs >= need));
-  if (!todo.length) { toast(`Wszystkie poziomy mają już wynik z co najmniej ${need} podejść.`); return; }
+  const todo = [...Array(LAST)].map((_, i) => i + 1).filter(n => (!EDITABLE(n) || levelUnits(cur.levels[n])) && !(scoreOf(n) && !scoreOf(n).stale && scoreOf(n).runs >= need && (scoreOf(n).upg || '') === upgSig(UPGSEL)));
+  if (!todo.length) { toast(`Wszystkie poziomy mają już wynik z co najmniej ${need} podejść przy tych ulepszeniach.`); return; }
   const est = Math.round(todo.length * need * Math.max(avgRun, 0.75) / 60), estTxt = est >= 90 ? `ok. ${(est / 60).toFixed(1).replace('.', ',')} h` : `ok. ${Math.max(1, est)} min`;
-  if (await ask(`Do przetestowania: ${todo.length} poziomów (pomijam te, które mają już wynik z co najmniej ${need} podejść). ${need} podejść na poziom – szacunkowo ${estTxt}. Wyniki zapisują się po każdym poziomie: można przerwać przyciskiem „Stop” i później dokończyć. Karta z edytorem musi zostać otwarta, a komputer nie może zasnąć. Zacząć?`, { ok: 'Testuj' })) runTests(todo);
+  if (await ask(`Do przetestowania: ${todo.length} poziomów (pomijam te, które mają już wynik z co najmniej ${need} podejść przy tych samych ulepszeniach: ${upgLabel(upgSig(UPGSEL))}). ${need} podejść na poziom – szacunkowo ${estTxt}. Wyniki zapisują się po każdym poziomie: można przerwać przyciskiem „Stop” i później dokończyć. Karta z edytorem musi zostać otwarta, a komputer nie może zasnąć. Zacząć?`, { ok: 'Testuj' })) runTests(todo);
 };
 $('bStop').onclick = () => { stopReq = true; };
 $('bNewCopy').onclick = async () => {
@@ -515,7 +536,7 @@ $('bSend').onclick = async () => {
   if (note === undefined) return;
   const levels = {}, changed = [], scores = {}, tests = {};   // tests: podejścia, wersja gry, utraty/zaliczenia (słaby, średni, dobry)
   for (let n = 1; n <= LAST; n++) {
-    const s = scoreOf(n); if (s && !s.stale) { scores[n] = s.value; tests[n] = { n: s.runs, v: s.v || '', d: ['slaby', 'sredni', 'dobry'].map(k => +s.prof[k].deaths.toFixed(2) + '/' + Math.round(s.prof[k].pass * 100)).join(' ') }; }
+    const s = scoreOf(n); if (s && !s.stale) { scores[n] = s.value; tests[n] = { n: s.runs, v: s.v || '', u: s.upg || '', d: ['slaby', 'sredni', 'dobry'].map(k => +s.prof[k].deaths.toFixed(2) + '/' + Math.round(s.prof[k].pass * 100)).join(' ') }; }
     if (!EDITABLE(n)) continue;
     const L = cur.levels[n]; levels[n] = { c: L.cols, r: L.rows.map(r => r.join('')), a: L.avail.join('') };
     if (!sameLevel(L, origLevel(n))) changed.push(n);
@@ -529,6 +550,7 @@ $('bSend').onclick = async () => {
 // ---------------- start ----------------
 (async () => {
   $('grid').innerHTML = '<div class="muted">Wczytywanie gry i kampanii…</div>';
+  renderUpg();
   await initGame();
   await loadCamps();
   gameReady = true; $('testState').textContent = 'Gotowy do testu.';
