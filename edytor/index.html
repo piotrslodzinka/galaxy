@@ -116,7 +116,7 @@ th { color:var(--muted); font-weight:500; }
         <select id="mode">
           <option value="2">Szybki (3 profile × 2)</option>
           <option value="6">Dokładny (3 profile × 6)</option>
-          <option value="34">Pewny (3 profile × 34 ≈ 100)</option>
+          <option value="100">Pewny (3 profile × 100)</option>
         </select>
         <button id="bTest" class="pri">Testuj poziom</button>
         <button id="bStop" disabled>Stop</button>
@@ -375,7 +375,7 @@ function showScore(s) {
 const label = v => v <= 10 ? 'bardzo łatwy' : v <= 25 ? 'łatwy' : v <= 45 ? 'średni' : v <= 65 ? 'trudny' : v <= 85 ? 'bardzo trudny' : 'ultra trudny';
 
 // ---------------- gra w ramce + bot ----------------
-let GW = null, gameReady = false, testing = false, stopReq = false;
+let GW = null, gameReady = false, testing = false, stopReq = false, avgRun = 0, runsLeft = 0;
 async function initGame() {
   const fr = $('game');
   await new Promise(r => { if (fr.contentWindow && fr.contentWindow.__galaxy) r(); else fr.addEventListener('load', r, { once: true }); });
@@ -392,6 +392,7 @@ function pushCampaign() {
   const G = GW.__galaxy; G.clearLevelGrids();
   for (let n = 1; n <= LAST; n++) if (EDITABLE(n) && levelUnits(cur.levels[n])) G.setLevelGrid(n, toGame(cur.levels[n]));
 }
+const fmtTime = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : `${Math.max(1, Math.round(s / 60))} min`;
 // Wynik 1–100: ważona liczba utraconych statków (słaby 25%, średni 50%, dobry 25%) + kara, gdy średni gracz nie kończy poziomu w 4 min
 function scoreFrom(res) {
   const prof = {}, causes = {};
@@ -407,8 +408,10 @@ async function testLevel(n, per, pr) {
   const res = [], profs = ['slaby', 'sredni', 'dobry'], total = profs.length * per; let k = 0;
   for (const p of profs) for (let i = 0; i < per; i++) {
     if (stopReq) return null;
-    $('testState').textContent = `Poziom ${n} · gracz ${p === 'slaby' ? 'słaby' : p === 'sredni' ? 'średni' : 'dobry'} · podejście ${i + 1}/${per}`;
-    res.push(await GW.BOT.run(n, p, 240));
+    const eta = avgRun && runsLeft > per ? ` · zostało ok. ${fmtTime(runsLeft * Math.max(avgRun, 0.75))}` : '';
+    $('testState').textContent = `Poziom ${n} · gracz ${p === 'slaby' ? 'słaby' : p === 'sredni' ? 'średni' : 'dobry'} · podejście ${i + 1}/${per}${eta}`;
+    const t0 = performance.now(); res.push(await GW.BOT.run(n, p, 240));
+    const dt = (performance.now() - t0) / 1000; avgRun = avgRun ? avgRun * 0.95 + dt * 0.05 : dt; runsLeft = Math.max(0, runsLeft - 1);
     k++; pr(k / total);
   }
   return scoreFrom(res);
@@ -416,7 +419,7 @@ async function testLevel(n, per, pr) {
 function setScore(n, s) { if (EDITABLE(n)) cur.levels[n].score = s; else (cur.bossScores ||= {})[n] = s; save(cur); }
 async function runTests(levels) {
   testing = true; stopReq = false; setBusy(true); pushCampaign();
-  const per = +$('mode').value; let i = 0;
+  const per = +$('mode').value; let i = 0; runsLeft = levels.length * per * 3;
   for (const n of levels) {
     const s = await testLevel(n, per, f => $('prog').firstChild.style.width = ((i + f) / levels.length * 100) + '%');
     if (!s) break;
@@ -462,10 +465,12 @@ $('bReset').onclick = async () => { if (!await ask(`Przywrócić poziom ${N} z k
 $('bClear').onclick = () => { const L = cur.levels[N]; L.rows = L.rows.map(r => r.map(() => '.')); changed(); renderLevel(); };
 $('bTest').onclick = () => runTests([N]);
 $('bTestAll').onclick = async () => {
-  const todo = [...Array(LAST)].map((_, i) => i + 1).filter(n => (!EDITABLE(n) || levelUnits(cur.levels[n])) && !(scoreOf(n) && !scoreOf(n).stale));
-  if (!todo.length) { toast('Wszystkie poziomy mają już wynik. Pojedynczy poziom powtórzysz przyciskiem „Testuj poziom”.'); return; }
-  const per = +$('mode').value;
-  if (await ask(`Do przetestowania: ${todo.length} poziomów bez wyniku (poziomy z wynikiem pomijam). Tryb: ${per * 3} podejść na poziom – przy trybie „Pewny” to może potrwać kilkadziesiąt minut. Zacząć?`, { ok: 'Testuj' })) runTests(todo);
+  const per = +$('mode').value, need = per * 3;
+  // pomijam poziomy z wynikiem z co najmniej tylu podejść, ile daje wybrany tryb
+  const todo = [...Array(LAST)].map((_, i) => i + 1).filter(n => (!EDITABLE(n) || levelUnits(cur.levels[n])) && !(scoreOf(n) && !scoreOf(n).stale && scoreOf(n).runs >= need));
+  if (!todo.length) { toast(`Wszystkie poziomy mają już wynik z co najmniej ${need} podejść.`); return; }
+  const est = Math.round(todo.length * need * Math.max(avgRun, 0.75) / 60), estTxt = est >= 90 ? `ok. ${(est / 60).toFixed(1).replace('.', ',')} h` : `ok. ${Math.max(1, est)} min`;
+  if (await ask(`Do przetestowania: ${todo.length} poziomów (pomijam te, które mają już wynik z co najmniej ${need} podejść). ${need} podejść na poziom – szacunkowo ${estTxt}. Wyniki zapisują się po każdym poziomie: można przerwać przyciskiem „Stop” i później dokończyć. Karta z edytorem musi zostać otwarta, a komputer nie może zasnąć. Zacząć?`, { ok: 'Testuj' })) runTests(todo);
 };
 $('bStop').onclick = () => { stopReq = true; };
 $('bNewCopy').onclick = async () => {

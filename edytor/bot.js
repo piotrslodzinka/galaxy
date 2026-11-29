@@ -62,6 +62,10 @@ window.BOT = (() => {
     }
     g.targetX = bx;
   }
+  // oddanie sterowania przez MessageChannel – działa także w karcie w tle (setTimeout jest tam mocno spowalniany)
+  const mc = new MessageChannel(), waiting = [];
+  mc.port1.onmessage = () => { const r = waiting.shift(); if (r) r(); };
+  const yieldNow = () => new Promise(r => { waiting.push(r); mc.port2.postMessage(0); });
   // jedno podejście do poziomu N (nieograniczone statki, koniec po zaliczeniu albo po limicie czasu gry);
   // co `chunk` klatek oddaje sterowanie stronie
   async function run(N, profName, limit = 240, chunk = 240) {
@@ -78,7 +82,7 @@ window.BOT = (() => {
       GG.update(1 / 60); t += 1 / 60;
       if (before === 'alive' && g.player.state === 'dying') { deaths++; near.sort((a, b) => a[0] - b[0]); const c = near.length ? near[0][1] : 'inne'; causes[c] = (causes[c] || 0) + 1; }
       if (g.transition || g.complete || GG.state !== 'playing') break;
-      if (++k % chunk === 0) await new Promise(r => setTimeout(r, 0));
+      if (++k % chunk === 0) await yieldNow();
     }
     return { N, prof: profName, done: !!(g.transition || g.complete), deaths, time: Math.round(t), causes };
   }
