@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.49.1
+//  GALAXY – prototyp v0.50.0
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.49.1',
+  version: 'v0.50.0',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -260,6 +260,13 @@ const CFG = {
   rocketCapsuleChance: 0.02,        // v0.48.0: szansa kapsuły działek przy zestrzeleniu myśliwca
   rocketCapsuleEvery: 100,          // v0.48.0: … ale nie rzadziej niż raz na tyle zestrzeleń
   rocketBossLevel: 40,              // v0.48.0: kapsuła działek rakietowych z bossa na tym poziomie
+  bombPerLevel: 0.5,                // v0.50.0: bomba zagłady (premium) – naładowanie za ukończony poziom (pełna po 2 poziomach); rośnie z każdym zestrzeleniem
+  bombRapidCharge: 0.05,            // v0.50.0: kapsuła przyspieszenia doładowuje bombę o 5% (jej +50 pkt zostaje)
+  bombHeightPct: 0.80,              // v0.50.0: bomba wybucha na 80% wysokości ramki (licząc od dołu)
+  bombFlight: 0.55,                 // [s] v0.50.0: lot bomby z kadłuba statku
+  bombRadiusFighters: 3,            // v0.50.0: promień wybuchu – 3 szerokości myśliwca
+  bombDamage: 3,                    // v0.50.0: wybuch zdejmuje 3 poziomy pancerza (myśliwiec z 4 kropkami zostaje z 1)
+  bombBlast: 0.6,                   // [s] v0.50.0: czas efektu wybuchu
   // Zmniejszenie statku (od v0.16.0): zielona kapsuła; statek, elementy i pociski statku do wielkości myśliwców poziomu (aura bez zmian)
   shrinkChance: 0.01,               // 1% przy strąceniu myśliwca – tylko na poziomach, na których myśliwce są mniejsze od statku
   shrinkTime: 0.4,                  // [s] płynne zmniejszanie / powrót
@@ -453,10 +460,10 @@ const campLevel = N => N % CFG.bossEvery === 0 ? null : CAMPAIGN[N <= 49 ? N : 4
 // v0.47.1: edytor poziomów – układ podstawiony z zewnątrz (pełne rzędy, bez lustra); v0.47.2: rzędy mogą być tablicami znaczników typ+pancerność
 const CAMP_OVERRIDE = {};
 // v0.48.3: edytor poziomów – włączanie/wyłączanie ulepszeń do testów bota (w grze zawsze wszystkie włączone)
-const UPG = { pods: true, podArmor: true, rapid: true, guard: true, shrink: true, rockets: true };
+const UPG = { pods: true, podArmor: true, rapid: true, guard: true, shrink: true, rockets: true, bomb: true };
 const UPG_CAPS = { pods: 'pods', podL: 'pods', podR: 'pods', rapid: 'rapid', shrink: 'shrink', rockets: 'rockets' };
 // v0.49.0: opcje premium (decyzje 198–199) – zapamiętane w urządzeniu; w wersji testowej domyślnie wyłączone, w ramce edytora wszystkie włączone
-const PREMIUM_KEY = 'galaxy_premium', PREM_KEYS = ['rockets', 'podArmor', 'guard', 'ships'];
+const PREMIUM_KEY = 'galaxy_premium', PREM_KEYS = ['rockets', 'podArmor', 'guard', 'ships', 'bomb'];
 const premium = Object.fromEntries(PREM_KEYS.map(k => [k, EDITOR_FRAME]));
 try { const sv = JSON.parse(localStorage.getItem(PREMIUM_KEY) || 'null'); if (sv && !EDITOR_FRAME) for (const k of PREM_KEYS) premium[k] = !!sv[k]; } catch (e) { }
 const savePremium = () => { try { localStorage.setItem(PREMIUM_KEY, JSON.stringify(premium)); } catch (e) { } };
@@ -1055,6 +1062,7 @@ function beamEnd(lz) {
 function bossDie(byAura) {
   const B = g.boss;
   if (!g.test) ST().bosses += 1;   // v0.39.0
+  bombAdd(CFG.bombPerLevel);                                // v0.50.0: boss – połowa bomby
   SFX.play('bossDie');
   B.hp = 0; B.state = 'dying'; B.dt = 0;
   if (B.model === 'G') explodeBossG(B);                    // od v0.14.4: rozpad na kawałki (bez białego błysku)
@@ -1254,7 +1262,7 @@ function startGame(level, resume = null) {
   if (resume && START_LEVEL === 1) {                          // v0.46.0: kontynuacja – zapas i ulepszenia z początku przerwanego poziomu
     g.reserve = resume.reserve; g.pods = resume.pods ? { ...resume.pods } : g.pods; g.rapidSlots = resume.rapidSlots || g.rapidSlots;
     g.rapid = resume.rapid || 0; if (resume.shrunk) g.shrunk = true; if (resume.full) equipFull();
-    if (resume.rapidGuard != null) g.rapidGuard = resume.rapidGuard; if (resume.rockets) g.rockets = true;   // v0.48.0
+    if (resume.rapidGuard != null) g.rapidGuard = resume.rapidGuard; if (resume.rockets) g.rockets = true; g.bombCharge = resume.bomb || 0;   // v0.48.0; v0.50.0 bomba
     if (g.tl) { g.tl.equip = teleEquip(); g.tl.ship = { t0: 0, eq: g.tl.equip }; g.tl.ships0 = g.reserve + 1; }
   }
   g.resumeLv = 0;
@@ -1302,7 +1310,73 @@ function stKill(f) {                                         // v0.39.0: zestrze
   if (f.type === 'mini') { stInc(st.moving, 'mini'); return; }
   stInc(st.kills, f.type || 'normal');
 }
+// v0.50.0: bomba zagłady (premium) – ładowanie, wyrzut, wybuch
+function bombAdd(x) {
+  if (!upgOn('bomb') || x <= 0) return;
+  const was = g.bombCharge || 0; g.bombCharge = Math.min(1, was + x);
+  if (was < 1 && g.bombCharge >= 1) { g.bombReadyNow = true; SFX.play('capsule'); }
+}
+function bombLevelCharge() {                                    // zestrzelenie myśliwca: część połowy bomby wg liczby myśliwców poziomu
+  if (g.bombCountFor !== g.level) { g.bombCountFor = g.level; g.bombCount = Math.max(10, g.fighters.length); }
+  bombAdd(CFG.bombPerLevel / g.bombCount);
+}
+function bombBtn() {                                            // przycisk przy pasku (lewy margines pod statkiem), współrzędne pola gry
+  const Lp = progressLayout(), free = g.FH - g.shipBottom;
+  return { x: Lp.sx / 2, y: (Lp.y1 + Lp.y3) / 2, r: Math.max(18, Math.min(Lp.sx * 0.42, free * 0.3)) };
+}
+function bombLaunch() {
+  const P = g.player;
+  if (!upgOn('bomb') || (g.bombCharge || 0) < 1 || P.state !== 'alive' || g.bombFx) return false;
+  g.bombCharge = 0; g.bombFx = { x: g.shipX, y0: g.shipY - SH() / 2, y1: g.FH * (1 - CFG.bombHeightPct), t: 0, phase: 'fly' };
+  SFX.play('bombGo'); if (!g.test) ST().bombs = (ST().bombs || 0) + 1; return true;
+}
+function bombExplode(x, y) {
+  const R = CFG.bombRadiusFighters * g.fw, dmg = CFG.bombDamage;
+  for (const f of g.fighters) {
+    if (!isAliveFighter(f) || Math.hypot(f.x - x, f.y - y) > R + g.fw * 0.3) continue;
+    if (f.type === 'shield') shatterShield(f);
+    f.hp -= dmg;
+    if (f.hp <= 0) { f.hp = 1; destroyFighter(f); if (f.type === 'split') spawnMinis(f); killScore(f); }
+  }
+  for (const o of g.shots) if (o.owner === 'enemy' && !o.dead && Math.hypot(o.x - x, o.y - y) <= R) { o.dead = true; if (o.shootable) shotDownFx(o); }
+  const B = g.boss;
+  if (B && B.state === 'alive') {
+    const bx = g.formX + B.cx, by = g.formY + g.waveY + B.top + B.H * 0.45;
+    if (Math.abs(bx - x) < R + B.W / 2 && Math.abs(by - y) < R + B.H / 2) { B.hp -= dmg * (B.vulnerable ? CFG.bossExposedDamage : CFG.bossShieldedDamage); if (B.hp <= 0) bossDie(false); }
+  }
+  SFX.play('bombBoom');
+}
+function updateBomb(dt) {
+  const F = g.bombFx; if (!F) return;
+  F.t += dt;
+  if (F.phase === 'fly') { if (F.t >= CFG.bombFlight) { F.phase = 'blast'; F.t = 0; bombExplode(F.x, F.y1); } }
+  else if (F.t >= CFG.bombBlast) g.bombFx = null;
+}
+function drawBomb() {
+  const F = g.bombFx, col = CFG.colors.kamikaze;
+  if (F) {
+    if (F.phase === 'fly') {
+      const u = clamp(F.t / CFG.bombFlight, 0, 1), e = 1 - (1 - u) * (1 - u), y = F.y0 + (F.y1 - F.y0) * e, r = g.fw * 0.32;
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(F.x, y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffe0b0'; ctx.beginPath(); ctx.arc(F.x, y + r * 1.4 + Math.random() * r * 0.4, r * 0.35, 0, Math.PI * 2); ctx.fill();
+    } else {
+      const u = clamp(F.t / CFG.bombBlast, 0, 1), R = CFG.bombRadiusFighters * g.fw * (0.35 + 0.65 * Math.sqrt(u));
+      ctx.save(); ctx.globalAlpha = 0.35 * (1 - u); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(F.x, F.y1, R, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1 - u; ctx.lineWidth = g.fw * 0.12; ctx.strokeStyle = '#ffd08a'; ctx.beginPath(); ctx.arc(F.x, F.y1, R, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+  }
+  if (!upgOn('bomb') || g.test) return;
+  const b = bombBtn(), fr = g.bombCharge || 0, full = fr >= 1;
+  ctx.save();
+  ctx.lineWidth = b.r * 0.18; ctx.strokeStyle = '#2a3352'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke();
+  if (fr > 0) { if (full) { ctx.shadowColor = col; ctx.shadowBlur = b.r * 0.6 * (0.7 + 0.3 * Math.sin(performance.now() / 180)); }
+    ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fr); ctx.stroke(); }
+  ctx.restore();
+  ctx.fillStyle = full ? col : '#5d6a86'; ctx.beginPath(); ctx.arc(b.x, b.y + b.r * 0.08, b.r * 0.36, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = full ? col : '#5d6a86'; ctx.lineWidth = b.r * 0.1; ctx.beginPath(); ctx.moveTo(b.x + b.r * 0.2, b.y - b.r * 0.2); ctx.lineTo(b.x + b.r * 0.42, b.y - b.r * 0.5); ctx.stroke();
+}
 function destroyFighter(f) {
+  if (f.type !== 'mini') bombLevelCharge();                   // v0.50.0
   stKill(f);
   if (f.type === 'shield') shatterShield(f);                  // v0.42.0: łuk z płyt rozpada się razem z Tarczownikiem
   const moving = !!f.move;
@@ -1862,7 +1936,7 @@ function updateDive(f, dt) {
 function saveResume() {                                     // v0.46.0: zapis na starcie poziomu (do „Kontynuuj”)
   if (!g || g.test || START_LEVEL > 1) return;
   resumeSave = { level: g.level, score: g.score, reserve: g.reserve, pods: g.pods ? { ...g.pods } : null, rapid: g.rapid || 0,
-    rapidSlots: g.rapidSlots || CFG.rapidSlotsBase, shrunk: !!g.shrunk, full: !!g.fullArm, rapidGuard: g.rapidGuard || 0, rockets: !!g.rockets, mode: DIFF_MODE, v: CFG.version };
+    rapidSlots: g.rapidSlots || CFG.rapidSlotsBase, shrunk: !!g.shrunk, full: !!g.fullArm, rapidGuard: g.rapidGuard || 0, rockets: !!g.rockets, bomb: g.bombCharge || 0, mode: DIFF_MODE, v: CFG.version };
   saveJSON('galaxy_resume', resumeSave);
 }
 function clearResume() { resumeSave = null; saveJSON('galaxy_resume', null); }
@@ -2183,6 +2257,7 @@ function update(dt) {
   for (const f of g.fighters) { if (f.heal) { f.heal.t += dt; if (f.heal.t >= NT.medicLine) f.heal = null; } if (f.shieldFlash > 0) f.shieldFlash -= dt; if (f.aim && f.state !== 'formation' && f.state !== 'entering') f.aim = null; }
 
   updateCapsules(dt);
+  updateBomb(dt);                                            // v0.50.0
   if (g.podInv) for (const sd of ['left', 'right']) if (g.podInv[sd] > 0) g.podInv[sd] -= dt;   // v0.48.0
   if (g.slashCool) for (const sd of ['L', 'R']) if (g.slashCool[sd] > 0) g.slashCool[sd] -= dt;   // v0.48.4
   if (P.state === 'alive' && (g.rapid || 0) < rapidGuardNow() - 1e-9) g.rapid = rapidGuardNow();   // v0.48.0: gwarantowane przyspieszenie
@@ -2570,7 +2645,7 @@ function updateCapsules(dt) {
       c.caught = true; SFX.play('capsule'); if (!g.test) stInc(ST().caps, c.type === 'podL' || c.type === 'podR' ? 'pod1' : c.type);   // v0.39.0
       if (c.type === 'life') {                               // v0.35.0: kapsuła statku – statek w zapasie; przy maksimum +50 pkt
         if (g.reserve < maxReserve()) { g.reserve += 1; SFX.play('life'); if (!g.test) ST().extraShips = (ST().extraShips || 0) + 1; g.floaters.push({ x: g.shipX + SW() / 2 + 6, y: g.shipY - SH() / 2 - 4, t: 0, text: '+1 statek' }); }
-        else { g.pool.caps += CFG.lifeCapsuleFullBonus; g.floaters.push({ x: g.shipX + SW() / 2 + 6, y: g.shipY - SH() / 2 - 4, t: 0, text: `+${CFG.lifeCapsuleFullBonus}` }); }
+        else { g.pool.caps += CFG.lifeCapsuleFullBonus; g.floaters.push({ x: g.shipX + SW() / 2 + 6, y: g.shipY - SH() / 2 - 4, t: 0, text: `+${CFG.lifeCapsuleFullBonus}` }); bombAdd(1); }   // v0.50.0: pełny zapas – bomba do pełna
         continue;
       }
       if (c.type === 'shrink') {                             // od v0.16.0: zmniejszenie; gdy już zmniejszony – +50 pkt
@@ -2579,6 +2654,7 @@ function updateCapsules(dt) {
         continue;
       }
       if (c.type === 'rapid') {                              // szybsze strzelanie; przy maksimum +50 pkt
+        bombAdd(CFG.bombRapidCharge);                        // v0.50.0: +5% bomby
         if ((g.rapid || 0) >= rapidMaxNow() - 1e-9) { g.pool.caps += CFG.capsuleFullBonus; g.floaters.push({ x: g.shipX + g.sw / 2 + 6, y: g.shipY - g.sh / 2 - 4, t: 0, text: `+${CFG.capsuleFullBonus}` }); }
         else g.rapid = Math.min(rapidMaxNow(), (g.rapid || 0) + CFG.rapidStep);
         continue;
@@ -2748,6 +2824,7 @@ function progressLine(x0, w, y, frac, color) {
   ctx.lineCap = 'butt';
 }
 function drawCapsuleProgress() {
+  drawBomb();                                                // v0.50.0: bomba zagłady – lot, wybuch, przycisk
   const Lp = progressLayout(), { tw, tht, pw, ph, pg } = Lp;
   // 1) kapsuła: symbol – mały statek z elementami na skrzydłach
   const y = Lp.y1;
@@ -2813,6 +2890,8 @@ const SFX = (() => {
     enemyShot: { gap: 0.06, layers: [Ly('sawtooth', 520, 260, 0.10, 0.06)] },
     defuse:    { gap: 0.08, layers: [Ly('triangle', 1200, 300, 0.18, 0.16), Ly('noise', 5000, 1500, 0.12, 0.10, 0.02)] },          // v0.22.0: bomba rozsypana
     mineBoom:  { gap: 0.08, layers: [Ly('noise', 4000, 200, 0.35, 0.30), Ly('square', 160, 50, 0.25, 0.12), Ly('triangle', 900, 1400, 0.08, 0.10)] },   // v0.22.0: mina wysadzona
+    bombGo:    { gap: 0.3,  layers: [Ly('sine', 300, 1400, 0.5, 0.14), Ly('noise', 2000, 4000, 0.4, 0.05)] },   // v0.50.0: bomba zagłady – lot
+    bombBoom:  { gap: 0.3,  layers: [Ly('noise', 3500, 90, 1.0, 0.50), Ly('square', 140, 35, 0.8, 0.18), Ly('triangle', 70, 40, 0.9, 0.20)] },   // v0.50.0: wybuch
     lose:      { gap: 0.5,  layers: [Ly('noise', 1800, 120, 0.9, 0.40), Ly('square', 420, 50, 0.7, 0.14), Ly('triangle', 220, 40, 0.9, 0.18, 0.05)] },
     pod:       { gap: 0.1,  layers: [Ly('noise', 3000, 600, 0.18, 0.22), Ly('square', 700, 250, 0.10, 0.08)] },
     capsule:   { gap: 0.1,  layers: [Ly('square', 660, 660, 0.06, 0.12), Ly('square', 880, 880, 0.06, 0.12, 0.06), Ly('square', 1320, 1320, 0.10, 0.12, 0.12)] },
@@ -3948,7 +4027,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.49.1 · 2026-11-29", "items": ["Krótsze ładowanie gry: 2 s zamiast 5 s."]}, {"v": "v0.49.0 · 2026-11-29", "items": ["Nowa pozycja menu „Premium” (pod „Graj”): opcje płatne z przełącznikami – w wersji testowej włączanie bez płatności, domyślnie wyłączone.", "Opcje premium: działka rakietowe, ochrona skrzydłowych (pancerz i mini aura), gwarantowane przyspieszenie, +2 statki w zapasie. Bez nich: nie ma kapsuł działek, skrzydłowi nie mają pancerza, nie ma gwarancji przyspieszenia, a zapas statków rośnie najwyżej do 2 (z opcją – do 4).", "Przy każdej opcji „?” – samouczek na kilku stronach z symulacjami.", "W przygotowaniu (widoczne, bez włączania): bomba zagłady, aura ochronna, kolejne kampanie, tryb Infinity."]}, {"v": "v0.48.6 · 2026-11-29", "items": ["Refleks („o mały włos”, „było tuż tuż”) liczony od skrajnego skrzydłowego, gdy jest – wcześniej skrzydłowi zasłaniali cały pas pomiaru tuż obok statku, więc ze skrzydłowymi licznik nie mógł rosnąć.", "Nowa statystyka w stratach: trafienia w skrzydłowych (każde trafienie, także te, które zdjęły tylko kropkę pancerza).", "Nowa statystyka: zdobyte statki dodatkowe (za punkty i z kapsuł)."]}, {"v": "v0.48.5 · 2026-11-29", "items": ["Kapsuła, która pojawi się poza ramką, płynnie wsuwa się do środka (zamiast przeskoku)."]}, {"v": "v0.48.4 · 2026-11-29", "items": ["Dwa ukośniki z tej samej strony nie startują już razem (wcześniej mogły lecieć równolegle, jeden nad drugim) – kolejny startuje co najmniej 2,2 s po poprzednim.", "Kapsuła jest zawsze cała w ramce – także gdy wypadnie z myśliwca przy krawędzi albo poza nią."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.50.0 · 2026-11-29", "items": ["Nowa opcja premium: bomba zagłady. Pierścień przy pasku u dołu (z lewej) pokazuje naładowanie; pełna po ok. 2 poziomach (każde zestrzelenie i boss ładują), kapsuła przyspieszenia dodaje 5% (jej +50 pkt zostaje), kapsuła statku przy pełnym zapasie ładuje do pełna.", "Dotknięcie świecącego pierścienia (albo klawisz B) wyrzuca bombę z kadłuba na 80% wysokości ekranu: w promieniu 3 myśliwców zdejmuje 3 poziomy pancerza i niszczy pociski wroga.", "Samouczek bomby (3 strony z symulacjami) – przy pierwszym pełnym naładowaniu i pod „?” w Premium."]}, {"v": "v0.49.1 · 2026-11-29", "items": ["Krótsze ładowanie gry: 2 s zamiast 5 s."]}, {"v": "v0.49.0 · 2026-11-29", "items": ["Nowa pozycja menu „Premium” (pod „Graj”): opcje płatne z przełącznikami – w wersji testowej włączanie bez płatności, domyślnie wyłączone.", "Opcje premium: działka rakietowe, ochrona skrzydłowych (pancerz i mini aura), gwarantowane przyspieszenie, +2 statki w zapasie. Bez nich: nie ma kapsuł działek, skrzydłowi nie mają pancerza, nie ma gwarancji przyspieszenia, a zapas statków rośnie najwyżej do 2 (z opcją – do 4).", "Przy każdej opcji „?” – samouczek na kilku stronach z symulacjami.", "W przygotowaniu (widoczne, bez włączania): bomba zagłady, aura ochronna, kolejne kampanie, tryb Infinity."]}, {"v": "v0.48.6 · 2026-11-29", "items": ["Refleks („o mały włos”, „było tuż tuż”) liczony od skrajnego skrzydłowego, gdy jest – wcześniej skrzydłowi zasłaniali cały pas pomiaru tuż obok statku, więc ze skrzydłowymi licznik nie mógł rosnąć.", "Nowa statystyka w stratach: trafienia w skrzydłowych (każde trafienie, także te, które zdjęły tylko kropkę pancerza).", "Nowa statystyka: zdobyte statki dodatkowe (za punkty i z kapsuł)."]}, {"v": "v0.48.5 · 2026-11-29", "items": ["Kapsuła, która pojawi się poza ramką, płynnie wsuwa się do środka (zamiast przeskoku)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -4087,7 +4166,7 @@ const TELE = (() => {
 })();
 // przebieg poziomu – zbierany zawsze (lekki), wysyłany tylko za zgodą
 // v0.45.3: stan uzbrojenia statku (dane testowe) – na starcie poziomu, przy wlocie każdego statku, przy utracie i na końcu poziomu
-const teleEquip = () => ({ pods: (hasPod('left') ? 1 : 0) + (hasPod('right') ? 1 : 0), podArmor: Math.max(0, podLv('left') - 1) + Math.max(0, podLv('right') - 1), rapid: Math.round((g.rapid || 0) * 100), guard: Math.round(rapidGuardNow() * 100), rockets: !!g.rockets, shrunk: !!g.shrunk, full: !!g.fullArm });
+const teleEquip = () => ({ pods: (hasPod('left') ? 1 : 0) + (hasPod('right') ? 1 : 0), podArmor: Math.max(0, podLv('left') - 1) + Math.max(0, podLv('right') - 1), rapid: Math.round((g.rapid || 0) * 100), guard: Math.round(rapidGuardNow() * 100), rockets: !!g.rockets, bomb: Math.round((g.bombCharge || 0) * 100), shrunk: !!g.shrunk, full: !!g.fullArm });
 function teleLevelStart() {
   if (!g || g.test) return;
   g.tl = { level: g.level, t: 0, deaths: [], score0: g.score, sent: false, ships0: g.reserve + 1, shots: 0, hits: 0, frames: 0, rt: 0, hints: [], away: false,
@@ -4137,7 +4216,7 @@ const PREM_ROWS = [
   { k: 'podArmor', ic: 'pods', t: 'Ochrona skrzydłowych', d: 'pancerz i mini aura', help: ['pods', 'podArmor', 'podHit', 'prPods4'] },
   { k: 'guard', ic: 'guard', t: 'Gwarantowane przyspieszenie', d: '+20% za każdego bossa', help: ['prGuard1', 'prGuard2'] },
   { k: 'ships', ic: 'ships', t: '+2 statki w zapasie', d: 'zapas do 4 zamiast 2', help: ['prShips1', 'prShips2'] },
-  { soon: true, ic: 'bomb', t: 'Bomba zagłady', help: ['prBomb'] },
+  { k: 'bomb', ic: 'bomb', t: 'Bomba zagłady', d: 'ładuje się w grze · przycisk przy pasku', help: ['prBomb1', 'prBomb2', 'prBomb3'] },
   { soon: true, ic: 'auraP', t: 'Aura ochronna', help: ['prAura'] },
   { sec: 'KAMPANIE' },
   { owned: true, ic: 'camp', t: 'Pierwsza inwazja', d: 'w cenie gry · 51 poziomów' },
@@ -4407,6 +4486,9 @@ const HINT_TEXT = {
   prGuard2: ['Po utracie statku', 'boost', 'Zwykłe przyspieszenie przepada razem ze statkiem (z wraku wypadają jego kapsuły), ale gwarantowane odcinki wracają od razu z nowym statkiem. Start od poziomu 11, 21, 31 albo 41 daje gwarancję za minionych bossów.'],
   prShips1: ['+2 statki w zapasie', 'ship', 'Statki w zapasie zdobywasz za punkty i z kapsuł statku. Bez opcji premium zapas rośnie najwyżej do 2 statków, z opcją – do 4. Gdy zapas jest pełny, kapsuła statku daje +50 pkt.'],
   prShips2: ['Więcej szans', 'ship', 'Pełny zapas 4 statków to dwie dodatkowe próby przy trudnych poziomach i bossach – gra trwa dłużej, a punkty rosną.'],
+  prBomb1: ['Bomba zagłady', 'kamikaze', 'Pierścień przy pasku pokazuje naładowanie bomby. Ładuje się w miarę gry – pełna po ok. 2 poziomach – a każda kapsuła przyspieszenia dodaje 5% (jej +50 pkt zostaje). Gdy pierścień świeci, dotknij go.'],
+  prBomb2: ['Wybuch bomby', 'kamikaze', 'Bomba leci z kadłuba statku na 80% wysokości ekranu i wybucha. W promieniu 3 myśliwców zdejmuje 3 poziomy pancerza: zwykłe myśliwce giną, myśliwiec z 4 kropkami zostaje z jedną. Niszczy też pociski wroga.'],
+  prBomb3: ['Bomba od razu pełna', 'kamikaze', 'Kapsuła statku złapana przy pełnym zapasie statków od razu ładuje bombę do pełna (i daje +50 pkt). Naładowanie bomby nie przepada po utracie statku.'],
   prBomb: ['Bomba zagłady', 'kamikaze', 'W przygotowaniu. Ładuje się w miarę gry (pełna po ok. 2 poziomach), a każda kapsuła przyspieszenia doładowuje ją o 5%. Dotknięcie przycisku przy pasku wyrzuca bombę z kadłuba na 80% wysokości ekranu: w promieniu 3 myśliwców zdejmuje 3 poziomy pancerza.'],
   prAura: ['Aura ochronna', 'ship', 'W przygotowaniu. Fioletowa aura na 15 s (15 gasnących odcinków) odbija wszystko, co na nią wpadnie, i nie da się jej zniszczyć. Ładują ją kapsuły skrzydłowych, działek i zmniejszenia; uruchamia przycisk przy pasku.'],
   prCamps: ['Kolejne kampanie', 'ship', 'W przygotowaniu. Nowe kampanie z własnymi układami eskadr, bossami i finałem. Pierwsza inwazja jest w cenie gry.'],
@@ -4497,6 +4579,7 @@ const HINTS = (() => {
     if (g.diveNow) { const f = g.diveNow, v = f.dive && f.dive.variant; g.diveNow = null; add(v === 'C' ? 'kamikaze' : v === 'B' ? 'diveB' : 'dive', fT(f), () => f.state === 'diving'); }
     if (g.podLostNow) { g.podLostNow = null; add('podLost', shipT); }
     g.podHitNow = null;
+    if (g.bombReadyNow) { g.bombReadyNow = false; const bt = () => { const b = bombBtn(); return [F(b.x, b.y, b.r * 2.4)]; }; add('prBomb1', bt); add('prBomb2', bt); add('prBomb3', bt); }   // v0.50.0
     if (g.guardNow && !upgOn('guard')) g.guardNow = false;
     if (g.guardNow) { g.guardNow = false; add('guard', () => { const Lp = progressLayout(), r = g.sw * CFG.capsuleRadiusPct; return [F(g.FW / 2, Lp.y3, g.FW * 0.44, r * 1.1)]; }); }   // v0.48.0
     if (g.squad) { const S = g.squad; add('reinfSquad', () => S.list.map(f => { const [x, y] = slotPos(f); return F(x, y, g.fw * 1.1); }), () => g.squad === S); }   // v0.41.0
@@ -4570,6 +4653,12 @@ function simCannons(S, u, k) {
   if (k <= 0) return; const w = S.uw * 0.12, h = S.uh * 0.8 * k, base = S.Y(0.86) + S.uh / 2;
   const left = hexRgb(CFG.colors.ship), right = mixRgb(left, [255, 255, 255], CFG.shipRightLighter);
   [-1, 1].forEach(sd => { ctx.fillStyle = rgbStr(sd < 0 ? left : right); ctx.fillRect(S.X(u) + sd * S.uw * 0.3 - w / 2, base - h, w, h); });
+}
+function simRing(S, u, v, fr) {                                // v0.50.0: przycisk bomby w symulacji
+  const x = S.X(u), y = S.Y(v), r = S.uw * 0.42, col = CFG.colors.kamikaze, full = fr >= 1;
+  ctx.save(); ctx.lineWidth = r * 0.18; ctx.strokeStyle = '#2a3352'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+  if (fr > 0) { if (full) { ctx.shadowColor = col; ctx.shadowBlur = r * 0.6; } ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, fr)); ctx.stroke(); }
+  ctx.restore(); ctx.fillStyle = full ? col : '#5d6a86'; ctx.beginPath(); ctx.arc(x, y + r * 0.08, r * 0.36, 0, Math.PI * 2); ctx.fill();
 }
 function simBar(S, on, guard) {
   const n = 8, x0 = S.X(0.22), x1 = S.X(0.78), gap = S.uw * 0.08, sw = (x1 - x0 - gap * (n - 1)) / n, y = S.Y(0.985);
@@ -4784,6 +4873,27 @@ const SIMS = (() => {
       if (!dead) S.ship(0.5); S.boom(t, 1.4, 0.5, 0.86, C.ship);
       if (back) drawShip(S.X(0.5), S.Y(0.86), S.uw, S.uh, 0, S.blinkIn(t, 3.0));
       simBar(S, dead && !back ? 0 : dead ? 2 : 4, 2);
+    }],
+    prBomb1: [6, (t, S) => {                                   // pierścień ładuje się; kapsuła przyspieszenia +5%; pełny świeci
+      const fr = t < 2.0 ? 0.55 + t * 0.15 : t < 2.6 ? 0.85 + (t >= 2.4 ? 0.05 : 0) : Math.min(1, 0.9 + (t - 2.6) * 0.1);
+      if (t > 0.6 && t < 2.4) drawCapsule({ type: 'rapid', x: S.X(0.5), y: S.Y(kf(t, [[0.6, 0.2], [2.4, 0.84]])) }, S.uw * 0.42);
+      S.pts(t, 2.4, 0.5, 0.7, '+5% bomby');
+      S.ship(0.5); simRing(S, 0.12, 0.9, fr);
+    }],
+    prBomb2: [6.5, (t, S) => {                                 // bomba leci i wybucha: zwykłe giną, pancerny z 4 kropkami zostaje z 1
+      const boom = t >= 1.6, R = 0.27;
+      const units = [[0.3, 0.2], [0.42, 0.2], [0.58, 0.2], [0.7, 0.2], [0.36, 0.3], [0.5, 0.3], [0.64, 0.3]];
+      units.forEach(([u, v]) => { if (!boom) S.unit('normal', u, v, C.fighter); else if (Math.hypot((u - 0.5) * S.A.w, (v - 0.22) * S.A.h) > R * S.A.w) S.unit('normal', u, v, C.fighter); else S.boom(t, 1.6, u, v, C.fighter); });
+      S.unit('normal', 0.5, 0.12, boom ? C.armored || '#6e0c16' : C.armored || '#6e0c16'); S.dots(0.5, 0.12, boom ? 1 : 4, C.fighter);
+      if (t > 1.0 && t < 1.6) S.ball(0.5, kf(t, [[1.0, 0.8], [1.6, 0.22]]), C.kamikaze, 0.16);
+      if (t >= 1.6 && t < 2.3) { const u = (t - 1.6) / 0.7; ctx.save(); ctx.globalAlpha = 0.35 * (1 - u); ctx.fillStyle = C.kamikaze; ctx.beginPath(); ctx.arc(S.X(0.5), S.Y(0.22), R * S.A.w * (0.35 + 0.65 * Math.sqrt(u)), 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+      S.ship(0.5); simRing(S, 0.12, 0.9, t < 1.0 ? 1 : 0);
+    }],
+    prBomb3: [5, (t, S) => {                                   // kapsuła statku przy pełnym zapasie – bomba pełna
+      if (t > 0.3 && t < 2.0) drawCapsule({ type: 'life', x: S.X(0.5), y: S.Y(kf(t, [[0.3, 0.2], [2.0, 0.84]])) }, S.uw * 0.42);
+      S.pts(t, 2.0, 0.5, 0.7, '+50');
+      for (let i = 0; i < 4; i++) drawShip(S.X(0.06 + i * 0.07), S.Y(0.12), S.uw * 0.5, S.uh * 0.5);
+      S.ship(0.5); simRing(S, 0.12, 0.9, t < 2.0 ? 0.3 : 1);
     }],
     prShips1: [6, (t, S) => {                                  // kapsuły statku: zapas 2 → 4
       const n = t < 1.6 ? 2 : t < 3.4 ? 3 : 4;
@@ -5312,6 +5422,8 @@ canvas.addEventListener('pointerdown', e => {
       pauseTap(p); return;                                     // v0.47.0: menu pauzy; dotknięcie poza menu wznawia
     }
     if (hint) { hintTap(p); pointerDown = false; return; }   // v0.31.0: podpowiedź – strzałki albo wznowienie (bez ruchu statku)
+    if (upgOn('bomb') && !g.test) { const b = bombBtn(), fx = p.x - L.fx, fy = p.y - L.fy;   // v0.50.0: przycisk bomby
+      if (Math.hypot(fx - b.x, fy - b.y) < b.r * 1.9) { bombLaunch(); pointerDown = false; return; } }
     if (inRect(p, hitRect(pauseRect()))) { paused = true; pointerDown = false; return; }
     if (inRect(p, hitRect(muteRect()))) { SFX.toggleMute(); pointerDown = false; return; }
     g.targetX = toField(p);
@@ -5347,6 +5459,7 @@ window.addEventListener('keydown', e => {
   if (boardOpen) { if (e.code === 'Escape') boardOpen = false; return; }
   if (state === 'start' && menu.page) { if (e.code === 'Escape') menu.page = null; else if (e.code === 'ArrowDown') menu.scroll += 120; else if (e.code === 'ArrowUp') menu.scroll -= 120; return; }   // v0.46.0
   if (state === 'start' && (e.code === 'Space' || e.code === 'Enter')) { if (resumeSave && START_LEVEL === 1) startGame(resumeSave.level, resumeSave); else startGame(1); return; }
+  if (e.code === 'KeyB' && state === 'playing' && !paused && !hint) { bombLaunch(); return; }   // v0.50.0: bomba z klawiatury
   if ((e.code === 'KeyP' || e.code === 'Escape') && state === 'playing') { if (settingsOpen) return; paused = !paused; return; }
   if (e.code === 'Space' || e.code === 'Enter') { if (state !== 'playing' && performance.now() - endShownAt > 400) startGame(1); }
   // Skróty wersji roboczej (zawsze w wersji roboczej; w wersji dla testerów DEV_BUILD = false)
