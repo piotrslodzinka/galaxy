@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.49.0
+//  GALAXY – prototyp v0.49.1
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.49.0',
+  version: 'v0.49.1',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -145,7 +145,7 @@ const CFG = {
   lostShipBlink: 1.0,               // [s] v0.40.1: zużywany statek w pasku u góry miga (4 mignięcia)…
   lostShipFade: 0.6,                // [s] …potem gaśnie
   lostShipSlide: 0.5,               // [s] …a potem ikonka postępu (kontur + %) płynnie przesuwa się w lewo na jego miejsce
-  loadingTime: 5.0,                 // [s] v0.40.0: ekran ładowania – postęp pokazywany zawsze przez tyle sekund (sztucznie, nawet gdy gra jest gotowa)
+  loadingTime: 2.0,                 // [s] v0.40.0 (v0.49.1: 2 s zamiast 5 s): ekran ładowania – postęp pokazywany zawsze przez tyle sekund (sztucznie, nawet gdy gra jest gotowa)
   loadingFade: 0.5,                 // [s] v0.40.0: płynne rozjaśnienie ekranu startowego po ładowaniu
   startRampGame: 5.0,               // [s] v0.32.0: po starcie gry czas gry przyspiesza od zera do pełnej prędkości (łagodnie)
   bonusMorphTime: 0.6,              // [s] napis „BONUS 0” zamienia się w statek
@@ -3948,7 +3948,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.49.0 · 2026-11-29", "items": ["Nowa pozycja menu „Premium” (pod „Graj”): opcje płatne z przełącznikami – w wersji testowej włączanie bez płatności, domyślnie wyłączone.", "Opcje premium: działka rakietowe, ochrona skrzydłowych (pancerz i mini aura), gwarantowane przyspieszenie, +2 statki w zapasie. Bez nich: nie ma kapsuł działek, skrzydłowi nie mają pancerza, nie ma gwarancji przyspieszenia, a zapas statków rośnie najwyżej do 2 (z opcją – do 4).", "Przy każdej opcji „?” – samouczek na kilku stronach z symulacjami.", "W przygotowaniu (widoczne, bez włączania): bomba zagłady, aura ochronna, kolejne kampanie, tryb Infinity."]}, {"v": "v0.48.6 · 2026-11-29", "items": ["Refleks („o mały włos”, „było tuż tuż”) liczony od skrajnego skrzydłowego, gdy jest – wcześniej skrzydłowi zasłaniali cały pas pomiaru tuż obok statku, więc ze skrzydłowymi licznik nie mógł rosnąć.", "Nowa statystyka w stratach: trafienia w skrzydłowych (każde trafienie, także te, które zdjęły tylko kropkę pancerza).", "Nowa statystyka: zdobyte statki dodatkowe (za punkty i z kapsuł)."]}, {"v": "v0.48.5 · 2026-11-29", "items": ["Kapsuła, która pojawi się poza ramką, płynnie wsuwa się do środka (zamiast przeskoku)."]}, {"v": "v0.48.4 · 2026-11-29", "items": ["Dwa ukośniki z tej samej strony nie startują już razem (wcześniej mogły lecieć równolegle, jeden nad drugim) – kolejny startuje co najmniej 2,2 s po poprzednim.", "Kapsuła jest zawsze cała w ramce – także gdy wypadnie z myśliwca przy krawędzi albo poza nią."]}, {"v": "v0.48.3 · 2026-11-29", "items": ["Edytor poziomów: test bota z wyborem ulepszeń (włącz/wyłącz każde osobno). Sama rozgrywka bez zmian."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.49.1 · 2026-11-29", "items": ["Krótsze ładowanie gry: 2 s zamiast 5 s."]}, {"v": "v0.49.0 · 2026-11-29", "items": ["Nowa pozycja menu „Premium” (pod „Graj”): opcje płatne z przełącznikami – w wersji testowej włączanie bez płatności, domyślnie wyłączone.", "Opcje premium: działka rakietowe, ochrona skrzydłowych (pancerz i mini aura), gwarantowane przyspieszenie, +2 statki w zapasie. Bez nich: nie ma kapsuł działek, skrzydłowi nie mają pancerza, nie ma gwarancji przyspieszenia, a zapas statków rośnie najwyżej do 2 (z opcją – do 4).", "Przy każdej opcji „?” – samouczek na kilku stronach z symulacjami.", "W przygotowaniu (widoczne, bez włączania): bomba zagłady, aura ochronna, kolejne kampanie, tryb Infinity."]}, {"v": "v0.48.6 · 2026-11-29", "items": ["Refleks („o mały włos”, „było tuż tuż”) liczony od skrajnego skrzydłowego, gdy jest – wcześniej skrzydłowi zasłaniali cały pas pomiaru tuż obok statku, więc ze skrzydłowymi licznik nie mógł rosnąć.", "Nowa statystyka w stratach: trafienia w skrzydłowych (każde trafienie, także te, które zdjęły tylko kropkę pancerza).", "Nowa statystyka: zdobyte statki dodatkowe (za punkty i z kapsuł)."]}, {"v": "v0.48.5 · 2026-11-29", "items": ["Kapsuła, która pojawi się poza ramką, płynnie wsuwa się do środka (zamiast przeskoku)."]}, {"v": "v0.48.4 · 2026-11-29", "items": ["Dwa ukośniki z tej samej strony nie startują już razem (wcześniej mogły lecieć równolegle, jeden nad drugim) – kolejny startuje co najmniej 2,2 s po poprzednim.", "Kapsuła jest zawsze cała w ramce – także gdy wypadnie z myśliwca przy krawędzi albo poza nią."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
