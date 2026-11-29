@@ -40,11 +40,21 @@
 <body>
 <canvas id="c"></canvas>
 <script>
+// v0.47.3: gra w ramce edytora poziomów (adres z „?editor”) – osobna, chwilowa pamięć zamiast pamięci przeglądarki gracza
+// (bot nie nadpisuje ustawień, wyników, kontynuacji ani zgody na dane testowe); bez dźwięku i podpowiedzi
+const EDITOR_FRAME = /[?&]editor\b/.test(location.search);
+if (EDITOR_FRAME) {
+  const mem = { galaxy_muted: '1', galaxy_settings: '{"hints":false}' };
+  const st = { getItem: k => Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; },
+    clear: () => { for (const k in mem) delete mem[k]; }, key: i => Object.keys(mem)[i] ?? null, get length() { return Object.keys(mem).length; } };
+  try { Object.defineProperty(window, 'localStorage', { value: st, configurable: true }); } catch (e) { }
+}
+
 (() => {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.47.0
+//  GALAXY – prototyp v0.47.5
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -59,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.47.0',
+  version: 'v0.47.5',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -415,7 +425,7 @@ const CAMPAIGN = {
   36: {"role": "mix", "shape": "Klin V", "rows": ["r.k.t.g.t.m.u", "..u.2.2.g....", "....s.2.2....", "......o.s...."]},
   37: {"role": "nov", "shape": "Szachownica", "rows": ["r.t.2.t.g.t.m", ".2.u.2.2.2.2.", "s.f.s.f.g.f.s", ".o.f.f.f.f.f."], "news": ["kamikaze"]},
   38: {"role": "nov", "shape": "Ramka", "rows": ["k.u.t.r.g.t.m", "2.k.........m", "2.s..........", "o.s.f.f.s.f.o"], "news": ["breakShot"]},
-  39: {"role": "chal", "shape": "Romb", "rows": ["k.k...r.k.2.f", "....t.r.t.k.m", "s.s.t...s.r.s", "....s.o.s.s.s"], "label": "Wyzwanie · Kasetowi na skrzydłach"},
+  39: {"role": "chal", "shape": "Romb", "rows": ["......r.k.2.f", "....t.r.t.k.m", "....t...s.r.s", ".k..s.o.s.s.s"], "label": "Wyzwanie · Kasetowi na skrzydłach"},   // v0.47.4: układ z edytora poziomów
   41: {"role": "start", "shape": "Piramida", "rows": ["........g.t.m", "......u.1.k.1", "....1.s.1.1.1", "..f.o.f.f.s.f"]},
   42: {"role": "nov", "shape": "Prostokąt", "rows": ["1.2.1.k.1.t.m.g", "f.1.u.1.f.f.1.g", "f.f.f.s.f.f.f.f", "f.f.o.f.f.f.f.o"], "news": ["size"]},
   43: {"role": "chal", "shape": "Lejek", "rows": ["g.g.m.g.g", "..m.2.3.2", "o.3.3.3.o"], "label": "Twierdza · 3 typy"},
@@ -432,7 +442,10 @@ let DIFF_MODE = 'campaign';                                  // wersja robocza: 
 const isCampaign = () => DIFF_MODE === 'campaign';
 // po L50 (do czasu trybu Infinity, v0.42) – powtarzane układy L41–49 przy trudności z L49
 const campLevel = N => N % CFG.bossEvery === 0 ? null : CAMPAIGN[N <= 49 ? N : 41 + (N - 1) % 10] || null;
-const campGrid = N => { const c = campLevel(N); return c ? c.rows.map(l => l + [...l.slice(0, -1)].reverse().join('')) : null; };
+// v0.47.1: edytor poziomów – układ podstawiony z zewnątrz (pełne rzędy, bez lustra); v0.47.2: rzędy mogą być tablicami znaczników typ+pancerność
+const CAMP_OVERRIDE = {};
+let EXT = false;                                             // v0.47.1: sterowanie z zewnątrz (bot edytora) – pętla gry nie liczy ruchu, bez muzyki
+const campGrid = N => { if (CAMP_OVERRIDE[N]) return CAMP_OVERRIDE[N].slice(); const c = campLevel(N); return c ? c.rows.map(l => l + [...l.slice(0, -1)].reverse().join('')) : null; };
 const campCols = grid => Math.max(...grid.map(r => [...r].filter(ch => ch !== '.').length));
 const campSize = grid => CAMP_SIZES.find(s => campCols(grid) <= s[0]) || CAMP_SIZES[CAMP_SIZES.length - 1];
 // v0.44.0: ostatnia fala – pełny prostokąt 15 × 5, typy losowe; Tarczownicy tylko w pierwszym rzędzie (CFG.finalShieldCols)
@@ -731,8 +744,10 @@ function setupLevel() {
     const f = { sx: fw / 2 + i * (fw + gap) / 2, sy: -r * (fh + gap), x: 0, y: -fh * 2,
       state: 'dead', hidden: true, et: 0, delay: 0, path: null, dt: 0, anchor: 'formation',
       reinf: false, type: 'normal', hp: 1, maxHp: 1, gunT: 0, dive: null };
-    if (CAMP_CH[ch]) initType(f, CAMP_CH[ch]);
-    else if (ch >= '1' && ch <= '5') f.hp = f.maxHp = Number(ch) + 1;   // pancerność z tabeli (kropki)
+    const t = ch[0], arm = ch.length > 1 ? Number(ch.slice(1)) : -1;   // v0.47.2: edytor – znak typu + pancerność (np. „g3”)
+    if (CAMP_CH[t]) initType(f, CAMP_CH[t]);
+    else if (t >= '1' && t <= '5') f.hp = f.maxHp = Number(t) + 1;   // pancerność z tabeli (kropki)
+    if (arm >= 0) f.hp = f.maxHp = clamp(arm, 0, CFG.armorMax) + 1;
     fighters.push(f);
   }));
   else st.rows.forEach((n, r) => {
@@ -1274,7 +1289,11 @@ function destroyFighter(f) {
   g.podProgress = (g.podProgress || 0) + 1;                 // postęp do kapsuły obu skrzydeł (100 albo 150 przy dużej eskadrze)
   if (!g.test && Math.random() < CFG.lifeCapsuleChance) (g.capsules ||= []).push({ x: f.x, y: f.y, type: 'life' });   // v0.35.0: kapsuła statku (bardzo rzadko)
   if (g.podProgress >= podEvery()) { g.podProgress = 0; (g.capsules ||= []).push({ x: f.x, y: f.y, type: 'pods' }); }
-  else if (Math.random() < sidePodChanceNow() * capsuleRate() * podsFullRate()) (g.capsules ||= []).push({ x: f.x, y: f.y, type: Math.random() < 0.5 ? 'podL' : 'podR' });
+  else if (Math.random() < sidePodChanceNow() * capsuleRate() * podsFullRate()) {
+    // v0.47.5: przy jednym skrzydłowym kapsuła zawsze na brakującą stronę; przy zero albo dwóch – losowo
+    const L = hasPod('left'), R = hasPod('right');
+    (g.capsules ||= []).push({ x: f.x, y: f.y, type: L && !R ? 'podR' : R && !L ? 'podL' : Math.random() < 0.5 ? 'podL' : 'podR' });
+  }
   else if (shrinkAvailable() && f.type !== 'mini' && Math.random() < CFG.shrinkChance) (g.capsules ||= []).push({ x: f.x, y: f.y, type: 'shrink' });   // od v0.16.0
 }
 const sidePodChanceNow = () => g.level >= CFG.sidePodNoPodsFrom && !hasPod('left') && !hasPod('right') ? CFG.sidePodNoPods : CFG.sidePodChance;   // v0.42.2
@@ -3788,7 +3807,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.47.0 · 2026-11-29", "items": ["Pauza, Ustawienia, Wyniki, Statystyki, ekran końca gry i ekran zgody na dane testowe w stylu nowego menu: tło jak w grze, tytuł w lewym górnym rogu, strzałka wstecz zamiast przycisku „Wróć”, akcje jako ikonka + napis zamiast dużych przycisków.", "Pauza: menu Wznów, Ustawienia, Wyniki, Statystyki i (na czerwono) Wyjdź do menu – dwa dotknięcia; dotknięcie poza menu wznawia grę. Ikonki z rogów pauzy zniknęły.", "Wyniki i Statystyki: zakładki jako napisy z podkreśleniem.", "Ustawienia: małe przełączniki i cienkie suwaki.", "Koniec gry: podsumowanie do lewej (poziom, wynik, najlepszy, miejsca w rankingu) i akcje: Zagraj od nowa, Od poziomu N, Wyniki, Statystyki, Menu (nowe – powrót do menu startowego).", "Na niskich ekranach Ustawienia i ekran końca gry są ciaśniejsze, żeby wszystko się mieściło."]}, {"v": "v0.46.1 · 2026-11-29", "items": ["Menu startowe przewija się palcem (i kółkiem myszy), gdy nie mieści się nad logo; rozwinięta grupa (np. O grze) sama przesuwa się do góry.", "Z ekranu startowego zniknął najlepszy wynik (jest w Wynikach i Statystykach)."]}, {"v": "v0.46.0 · 2026-11-29", "items": ["Nowy ekran startowy: tło jak w grze, menu u góry do lewej (ikonka + napis), na dole najlepszy wynik i logo. Zamiast „Dotknij, aby zacząć”: Graj, Wyniki, Statystyki, Ustawienia, O grze.", "Graj rozwija się w miejscu: Kontynuuj (wraca na początek przerwanego poziomu – z wynikiem, statkami i ulepszeniami z tamtej chwili), Nowa gra, Start od poziomu (L11, L21, L31, L41 – po pokonanych bossach, z wynikiem z ostatniego razu).", "O grze: kompendium w grze – Jak grać, Statek i ulepszenia, Kapsuły, Wrogowie, Bossowie, Kampania, Punktacja, Co nowego.", "Cichy klik przy każdym dotknięciu pozycji menu."]}, {"v": "v0.45.4 · 2026-11-28", "items": ["Gra ma własną ikonę na karcie przeglądarki: niebieski statek na ciemnym tle (jak „A” w logo). Ta sama ikona przy „Dodaj do ekranu głównego” na telefonie."]}, {"v": "v0.45.3 · 2026-11-28", "items": ["Dane testowe: każdy utracony statek to osobny wiersz w zakładce „utraty” arkusza – uzbrojenie statku przy wlocie i w chwili utraty (skrzydłowi, przyspieszenie, zmniejszenie, pełne uzbrojenie), jak długo żył, co go zniszczyło i kto strzelał, ilu wrogów było na planszy, gdzie stał statek, ile statków zostało w zapasie.", "W wierszu poziomu dochodzi uzbrojenie na końcu poziomu (obok uzbrojenia na starcie)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.47.5 · 2026-11-29", "items": ["Kapsuła jednego skrzydłowego z zestrzelonego myśliwca: gdy masz jednego skrzydłowego, zawsze daje tego brakującego (wcześniej losowo lewa albo prawa)."]}, {"v": "v0.47.4 · 2026-11-29", "items": ["Poziom 39 (Wyzwanie · Kasetowi na skrzydłach) – nowy układ zaprojektowany w edytorze poziomów: bez Kasetowych w narożnikach tylnego rzędu i bez skrajnych Rozdzielaczy w trzecim rzędzie, za to dwóch Kasetowych na skrajach frontu. Eskadra mniejsza: 34 myśliwce zamiast 40."]}, {"v": "v0.47.3 · 2026-11-29", "items": ["Edytor poziomów dostępny dla testerów (strona obok gry); gotową kampanię wysyłają przyciskiem „Wyślij”. Sama rozgrywka bez zmian."]}, {"v": "v0.47.2 · 2026-11-29", "items": ["Edytor poziomów: każdy myśliwiec może mieć pancerność 0–5 (kropki). Sama rozgrywka bez zmian."]}, {"v": "v0.47.1 · 2026-11-29", "items": ["Nowe narzędzie obok gry: edytor poziomów kampanii z testem trudności (bot, wynik 1–100). Sama rozgrywka bez zmian."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -3804,7 +3823,7 @@ const ABOUT = {
     { t: 'Po utracie statku', d: 'Ulepszenia przepadają, ale z wraku wyskakują kapsuły – nowy statek może je zebrać.' }],
   caps: [
     { ic: 'pods', t: 'Skrzydłowi – oba', d: 'Co 100 zniszczonych wrogów (co 150 przy dużej eskadrze). Gdy masz obu: +50 pkt.' },
-    { ic: 'podL', t: 'Skrzydłowy – jeden', d: 'Lewy albo prawy, wg symbolu. Czasem przy zestrzeleniu myśliwca i z wraku statku.' },
+    { ic: 'podL', t: 'Skrzydłowy – jeden', d: 'Lewy albo prawy, wg symbolu. Czasem przy zestrzeleniu myśliwca (gdy masz jednego – zawsze ten brakujący) i z wraku statku.' },
     { ic: 'rapid', t: 'Przyspieszenie', d: 'Czasem przy trafieniu myśliwca. Przy maksimum: +50 pkt.' },
     { ic: 'shrink', t: 'Zmniejszenie', d: 'Rzadko przy zestrzeleniu, z wraku zmniejszonego statku i od Bossa 4.' },
     { ic: 'life', t: 'Statek', d: 'Bardzo rzadko przy zestrzeleniu i z co piątego bossa: dodatkowy statek w zapasie.' },
@@ -3905,7 +3924,7 @@ const TELE = (() => {
   // v0.45.0: wysyłka do arkusza Google (Apps Script, CFG.teleUrl) – działa na zwykłym hostingu (np. GitHub Pages);
   // na stronie claude.ai przeglądarka blokuje wysyłkę na zewnątrz (gra działa normalnie, dane nie wychodzą)
   const send = rec => {
-    if (!CFG.teleUrl || typeof fetch !== 'function') return;
+    if (!CFG.teleUrl || typeof fetch !== 'function' || EDITOR_FRAME) return;   // v0.47.3: gra w edytorze poziomów nic nie wysyła
     try { fetch(CFG.teleUrl, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: 'galaxy', ...rec }) }).catch(() => { }); } catch (e) { }
   };
   return {
@@ -5000,9 +5019,9 @@ function frame(now) {
   else if (startFadeT > 0) startFadeT = Math.max(0, startFadeT - dt);
   if (state === 'playing' && !paused && !hint && g && !g.test) { const st = ST(); st.time += dt; st.lvT += dt; }   // v0.39.0: statystyki – czas gry i poziomu                                       // v0.36.0: ruch statku w czasie rzeczywistym (także w czasie łagodnego startu)   // v0.32.0: start gry – przez 5 s czas gry przyspiesza od zera do pełnej prędkości
   const startK = state === 'playing' && g ? clamp((g.startT || 0) / CFG.startRampGame, 0, 1) : 1;
-  if (state === 'playing' && !paused) { if (hint) { } else if (g.waitMove) HINTS.waitUpdate(dt); else update(dt * startK * startK * (3 - 2 * startK)); }   // v0.31.0: podpowiedź zatrzymuje grę; samouczek sterowania – rusza się tylko statek
+  if (state === 'playing' && !paused && !EXT) { if (hint) { } else if (g.waitMove) HINTS.waitUpdate(dt); else update(dt * startK * startK * (3 - 2 * startK)); }   // v0.31.0: podpowiedź zatrzymuje grę; samouczek sterowania – rusza się tylko statek
   SFX.pause(state === 'playing' && paused);              // w pauzie dźwięk stoi
-  SFX.music(state === 'playing' && !paused);             // muzyka tylko w trakcie gry, w pauzie stoi
+  SFX.music(state === 'playing' && !paused && !EXT);             // muzyka tylko w trakcie gry, w pauzie stoi
   if (!(state === 'playing' && paused)) BG.update(dt);   // tło stoi tylko w pauzie
   render(now);
   requestAnimationFrame(frame);
@@ -5098,7 +5117,7 @@ buildDevPanel();
 
 // Hak testowy
 window.__galaxy = { CFG, DIFF, STAGES, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
-  setDiffMode(m) { DIFF_MODE = m; }, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
+  setDiffMode(m) { DIFF_MODE = m; }, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
   startGame, newGame, update, render, addScore, destroyPlayer, destroyFighter, setupLevel, bossDie, openStats, statsRows, get statsOpen() { return statsOpen; }, set statsScroll(v) { statsScroll = v; }, get lastStats() { return lastStats; },
   allocation, drawDifficulty, emptyDiff, diffParams, startDive, BG, HINTS, get hint() { return hint; }, set hint(v) { hint = v; }, drawShip, shipHitPoly, podGeom, losePod, SFX, relaunch: (l, m) => launchFighters(l, true, m), get killsTotal() { return g.killsTotal || 0; } };
 
