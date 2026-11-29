@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.48.5
+//  GALAXY – prototyp v0.48.6
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.48.5',
+  version: 'v0.48.6',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -1420,7 +1420,7 @@ function flushPool() { const t = poolTotal(g.pool); if (t) addScore(t); if (!g.t
 function addScore(pts) {
   g.score += pts;
   while (g.score >= g.nextExtra) {
-    if (g.reserve + 1 < CFG.maxShips) { g.reserve += 1; SFX.play('life'); g.extraNow = true; }
+    if (g.reserve + 1 < CFG.maxShips) { g.reserve += 1; SFX.play('life'); g.extraNow = true; if (!g.test) ST().extraShips = (ST().extraShips || 0) + 1; }
     g.prevExtra = g.nextExtra;                              // początek odcinka dla paska „nowy statek”
     g.nextExtra += g.extraGap;
     g.extraGap += CFG.extraShipGapGrowth;
@@ -2311,15 +2311,15 @@ function update(dt) {
       } else if (s.y > FH || s.x < -g.FW * 0.1 || s.x > g.FW * 1.1) {
         s.dead = true;
       }
-      // v0.39.0: unik o włos – pocisk minął główny statek bliżej niż 10% szerokości statku (bez skrzydeł)
-      if (!s.dead && !s.nm && P.state === 'alive' && !P.invuln && s.y > g.shipY && !g.test) { s.nm = true; const gap = Math.abs(s.x - g.shipX) - SW() / 2 - bw / 2; if (gap >= 0 && gap < SW() * 0.1) ST().nearMiss += 1; else if (gap >= 0 && gap < SW() * 0.2) ST().close += 1; }   // v0.39.2: 10% i 10–20%
+      // v0.39.0: unik o włos – pocisk minął statek bliżej niż 10% szerokości statku; v0.48.6: liczone od skrajnego skrzydłowego, gdy jest po tej stronie
+      if (!s.dead && !s.nm && P.state === 'alive' && !P.invuln && s.y > g.shipY && !g.test) { s.nm = true; const gap = Math.abs(s.x - g.shipX) - hullHalf(s.x < g.shipX ? 'left' : 'right') - bw / 2; if (gap >= 0 && gap < SW() * 0.1) ST().nearMiss += 1; else if (gap >= 0 && gap < SW() * 0.2) ST().close += 1; }   // v0.39.2: 10% i 10–20%
     }
   }
   g.shots = g.shots.filter(s => !s.dead);
 
   // v0.39.0: unik o włos – nurkujący myśliwiec minął główny statek bliżej niż 10% szerokości statku
   if (P.state === 'alive' && !P.invuln && !g.test) for (const f of g.fighters) if (f.state === 'diving' && !f.nm && f.y > g.shipY) {
-    f.nm = true; const gap = Math.abs(f.x - g.shipX) - SW() / 2 - g.fw * (f.scale || 1) / 2; if (gap >= 0 && gap < SW() * 0.1) ST().nearMiss += 1; else if (gap >= 0 && gap < SW() * 0.2) ST().close += 1;
+    f.nm = true; const gap = Math.abs(f.x - g.shipX) - hullHalf(f.x < g.shipX ? 'left' : 'right') - g.fw * (f.scale || 1) / 2; if (gap >= 0 && gap < SW() * 0.1) ST().nearMiss += 1; else if (gap >= 0 && gap < SW() * 0.2) ST().close += 1;
   }
   // Aura i taranowanie (także przez nurkujące myśliwce)
   if (P.state === 'alive') {
@@ -2501,9 +2501,12 @@ function podGeom(side) {
 const podLv = side => { const v = g.pods && g.pods[side]; return v === true ? 1 : (+v || 0); };
 const hasPod = side => podLv(side) > 0;
 const podMaxLv = () => 1 + (UPG.podArmor ? CFG.podArmorMax : 0);
+// v0.48.6: połowa szerokości statku z danej strony – do zewnętrznej krawędzi skrzydłowego, gdy jest (unik „o włos” – skrzydłowi zasłaniają pas tuż obok statku)
+function hullHalf(side) { if (!hasPod(side)) return SW() / 2; const p = podGeom(side); return Math.abs(p.x - g.shipX) + p.w / 2; }
 // v0.48.0: trafienie skrzydłowego – zdejmuje poziom pancerza; bez pancerza skrzydłowy ginie
 function hitPod(side) {
   if (!hasPod(side)) return;
+  if (!g.test) ST().podHits = (ST().podHits || 0) + 1;      // v0.48.6: statystyka – każde trafienie skrzydłowego (także w mini aurę)
   g.podInv ||= { left: 0, right: 0 };
   if (g.podInv[side] > 0) return;
   const lv = podLv(side);
@@ -2559,7 +2562,7 @@ function updateCapsules(dt) {
     if (Math.hypot(tx - c.x, ty - c.y) < SW() / 2 + r) {    // złapana
       c.caught = true; SFX.play('capsule'); if (!g.test) stInc(ST().caps, c.type === 'podL' || c.type === 'podR' ? 'pod1' : c.type);   // v0.39.0
       if (c.type === 'life') {                               // v0.35.0: kapsuła statku – statek w zapasie; przy maksimum +50 pkt
-        if (g.reserve + 1 < CFG.maxShips) { g.reserve += 1; SFX.play('life'); g.floaters.push({ x: g.shipX + SW() / 2 + 6, y: g.shipY - SH() / 2 - 4, t: 0, text: '+1 statek' }); }
+        if (g.reserve + 1 < CFG.maxShips) { g.reserve += 1; SFX.play('life'); if (!g.test) ST().extraShips = (ST().extraShips || 0) + 1; g.floaters.push({ x: g.shipX + SW() / 2 + 6, y: g.shipY - SH() / 2 - 4, t: 0, text: '+1 statek' }); }
         else { g.pool.caps += CFG.lifeCapsuleFullBonus; g.floaters.push({ x: g.shipX + SW() / 2 + 6, y: g.shipY - SH() / 2 - 4, t: 0, text: `+${CFG.lifeCapsuleFullBonus}` }); }
         continue;
       }
@@ -3935,7 +3938,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.48.5 · 2026-11-29", "items": ["Kapsuła, która pojawi się poza ramką, płynnie wsuwa się do środka (zamiast przeskoku)."]}, {"v": "v0.48.4 · 2026-11-29", "items": ["Dwa ukośniki z tej samej strony nie startują już razem (wcześniej mogły lecieć równolegle, jeden nad drugim) – kolejny startuje co najmniej 2,2 s po poprzednim.", "Kapsuła jest zawsze cała w ramce – także gdy wypadnie z myśliwca przy krawędzi albo poza nią."]}, {"v": "v0.48.3 · 2026-11-29", "items": ["Edytor poziomów: test bota z wyborem ulepszeń (włącz/wyłącz każde osobno). Sama rozgrywka bez zmian."]}, {"v": "v0.48.2 · 2026-11-29", "items": ["Skrzydłowy z mini aurą strzela w rytmie statku (bez dodatkowego ognia).", "Poświata kapsuł tylko pod kapsułą (na zewnątrz okręgu), mniejsza; kapsuła działek – intensywniej niebieska poświata."]}, {"v": "v0.48.1 · 2026-11-29", "items": ["Skrzydłowy po utracie kropki pancerza: zamiast migania – mini aura na 3 s; w tym czasie nic go nie rani, a on strzela nieprzerwanym ogniem.", "Kapsuła działek rakietowych wypada także wtedy, gdy działka już są – złapana daje +50 pkt.", "Mniejsza poświata kapsuł skrzydłowych i działek.", "Samouczek skrzydłowych: jedna podpowiedź w 3 stronach z symulacjami (zbieranie, pancerz, trafienie)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.48.6 · 2026-11-29", "items": ["Refleks („o mały włos”, „było tuż tuż”) liczony od skrajnego skrzydłowego, gdy jest – wcześniej skrzydłowi zasłaniali cały pas pomiaru tuż obok statku, więc ze skrzydłowymi licznik nie mógł rosnąć.", "Nowa statystyka w stratach: trafienia w skrzydłowych (każde trafienie, także te, które zdjęły tylko kropkę pancerza).", "Nowa statystyka: zdobyte statki dodatkowe (za punkty i z kapsuł)."]}, {"v": "v0.48.5 · 2026-11-29", "items": ["Kapsuła, która pojawi się poza ramką, płynnie wsuwa się do środka (zamiast przeskoku)."]}, {"v": "v0.48.4 · 2026-11-29", "items": ["Dwa ukośniki z tej samej strony nie startują już razem (wcześniej mogły lecieć równolegle, jeden nad drugim) – kolejny startuje co najmniej 2,2 s po poprzednim.", "Kapsuła jest zawsze cała w ramce – także gdy wypadnie z myśliwca przy krawędzi albo poza nią."]}, {"v": "v0.48.3 · 2026-11-29", "items": ["Edytor poziomów: test bota z wyborem ulepszeń (włącz/wyłącz każde osobno). Sama rozgrywka bez zmian."]}, {"v": "v0.48.2 · 2026-11-29", "items": ["Skrzydłowy z mini aurą strzela w rytmie statku (bez dodatkowego ognia).", "Poświata kapsuł tylko pod kapsułą (na zewnątrz okręgu), mniejsza; kapsuła działek – intensywniej niebieska poświata."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -4787,7 +4790,7 @@ function drawControlsHint(now) {                              // pierwsza gra: d
 // Liczniki tej gry w g.st (kilkadziesiąt liczb zwiększanych przy zdarzeniach – praktycznie bez kosztu); po grze zapis łączny i rekordy w urządzeniu.
 const STATS_KEY = 'galaxy_stats', LAST_STATS_KEY = 'galaxy_last_stats';
 const newGameStats = () => ({ time: 0, lvT: 0, lvSum: 0, lvN: 0, fast: null, streak: 0, shots: { M: [0, 0], L: [0, 0], R: [0, 0] },
-  kills: {}, moving: {}, caps: {}, shipsLost: 0, podsLost: 0, auraShots: 0, auraFighters: 0, nearMiss: 0, close: 0, diveHits: 0, startScore: 0,
+  kills: {}, moving: {}, caps: {}, shipsLost: 0, podsLost: 0, podHits: 0, extraShips: 0, auraShots: 0, auraFighters: 0, nearMiss: 0, close: 0, diveHits: 0, startScore: 0,
   pts: { kills: 0, streak: 0, dive: 0, time: 0, caps: 0, boss: 0 }, bosses: 0, level: 1, score: 0, newRec: {} });
 const ST = () => g && (g.st ||= newGameStats());
 const stInc = (obj, k, n = 1) => { obj[k] = (obj[k] || 0) + n; };
@@ -4842,10 +4845,11 @@ function statsRows() {                                          // wiersze listy
     const cp = [['rapid', 'Przyspieszenie'], ['pods', 'Skrzydłowi'], ['pod1', 'Pojedynczy'], ['rockets', 'Działka rakietowe'], ['shrink', 'Zmniejszenie'], ['life', 'Statek']]
       .filter(([k]) => s.caps[k]).map(([k, n]) => row(n, String(s.caps[k]), { cap: k }));
     sec('KAPSUŁY'); if (cp.length) grid(cp); else rows.push(row('—', ''));
-    sec('STRATY'); rows.push(row('Stracone statki', String(s.shipsLost)), row('Stracone działa skrzydłowe', String(s.podsLost)));
+    sec('STATKI'); rows.push(row('Zdobyte statki dodatkowe', String(s.extraShips || 0)));   // v0.48.6: za punkty i z kapsuł
+    sec('STRATY'); rows.push(row('Stracone statki', String(s.shipsLost)), row('Trafienia w skrzydłowych', String(s.podHits || 0)), row('Stracone działa skrzydłowe', String(s.podsLost)));
     sec('AURA'); rows.push(row('Pociski rozbite o aurę', String(s.auraShots)), row('Myśliwce rozbite o aurę', String(s.auraFighters)));
     sec('REFLEKS'); rows.push(row('O mały włos – 10%*', String(s.nearMiss), null, nr.nearMiss), row('Było tuż tuż – 20%*', String(s.close || 0)));
-    rows.push({ note: '* % szerokości statku – o tyle (albo mniej) pocisk wroga lub nurkujący myśliwiec minął statek: do 10% i 10–20%.' });
+    rows.push({ note: '* % szerokości statku – o tyle (albo mniej) pocisk wroga lub nurkujący myśliwiec minął statek (ze skrzydłowymi – minął skrzydłowego): do 10% i 10–20%.' });
     const P = s.pts;
     sec('PUNKTY'); rows.push(row('Zestrzelenia', fmtNum(P.kills)), row('Serie', fmtNum(P.streak)), row(s.diveHits ? `Trafienia w locie (${s.diveHits} × ${CFG.divingKillBonus})` : 'Trafienia w locie', fmtNum(P.dive)),
       row('Bonus za czas', fmtNum(P.time)), row('Kapsuły', fmtNum(P.caps)), row('Bossowie', fmtNum(P.boss)));
