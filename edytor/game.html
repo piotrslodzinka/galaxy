@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.51.2
+//  GALAXY – prototyp v0.52.0
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.51.2',
+  version: 'v0.52.0',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -266,6 +266,8 @@ const CFG = {
   bombFlight: 0.55,                 // [s] v0.50.0: lot bomby z kadłuba statku
   bombRadiusFighters: 3,            // v0.50.0: promień wybuchu – 3 szerokości myśliwca
   bombDamage: 3,                    // v0.50.0: wybuch zdejmuje 3 poziomy pancerza (myśliwiec z 4 kropkami zostaje z 1)
+  skin3dTiltDeg: 18,                // v0.52.0: Skin 3D – pochylenie kamery (widać grzbiet modelu)
+  skin3dRollDeg: 35,                // v0.52.0: Skin 3D – największy przechył w skręcie (statek, skrzydłowi) i przy nurkowaniu
   pAuraTime: 15,                    // [s] v0.51.0: aura ochronna (premium) – czas działania
   pAuraSegments: 15,                // v0.51.0: 15 odcinków łuku – co 1 s gaśnie jeden (od lewej), ostatni miga
   pAuraCapCharge: 0.10,             // v0.51.0: kapsuła skrzydłowych, działek rakietowych albo zmniejszenia doładowuje aurę o 10% (jej bonus zostaje)
@@ -465,10 +467,10 @@ const campLevel = N => N % CFG.bossEvery === 0 ? null : CAMPAIGN[N <= 49 ? N : 4
 // v0.47.1: edytor poziomów – układ podstawiony z zewnątrz (pełne rzędy, bez lustra); v0.47.2: rzędy mogą być tablicami znaczników typ+pancerność
 const CAMP_OVERRIDE = {};
 // v0.48.3: edytor poziomów – włączanie/wyłączanie ulepszeń do testów bota (w grze zawsze wszystkie włączone)
-const UPG = { pods: true, podArmor: true, rapid: true, guard: true, shrink: true, rockets: true, bomb: true, aura: true };
+const UPG = { pods: true, podArmor: true, rapid: true, guard: true, shrink: true, rockets: true, bomb: true, aura: true, skin3d: true };
 const UPG_CAPS = { pods: 'pods', podL: 'pods', podR: 'pods', rapid: 'rapid', shrink: 'shrink', rockets: 'rockets' };
 // v0.49.0: opcje premium (decyzje 198–199) – zapamiętane w urządzeniu; w wersji testowej domyślnie wyłączone, w ramce edytora wszystkie włączone
-const PREMIUM_KEY = 'galaxy_premium', PREM_KEYS = ['rockets', 'podArmor', 'guard', 'ships', 'bomb', 'aura'];
+const PREMIUM_KEY = 'galaxy_premium', PREM_KEYS = ['rockets', 'podArmor', 'guard', 'ships', 'bomb', 'aura', 'skin3d'];
 const premium = Object.fromEntries(PREM_KEYS.map(k => [k, EDITOR_FRAME]));
 try { const sv = JSON.parse(localStorage.getItem(PREMIUM_KEY) || 'null'); if (sv && !EDITOR_FRAME) for (const k of PREM_KEYS) premium[k] = !!sv[k]; } catch (e) { }
 const savePremium = () => { try { localStorage.setItem(PREMIUM_KEY, JSON.stringify(premium)); } catch (e) { } };
@@ -2615,6 +2617,7 @@ function mixRgb(c, to, k) { return c.map((v, i) => Math.round(v + (to[i] - v) * 
 const rgbStr = c => `rgb(${c[0]},${c[1]},${c[2]})`;
 // tilt: −1 (pełny przechył w lewo) … 0 … +1 (w prawo)
 function drawShip(x, y, w, h, tilt = 0, alpha = 1) {
+  if (SHIP3D && skin3d() && R3.render([{ x, y, w, h, roll: -tilt * CFG.skin3dRollDeg * Math.PI / 180, col: CFG.colors.ship, a: alpha }], x - w, y - h, w * 2, h * 2)) return;   // v0.52.0: Skin 3D
   const a = Math.abs(tilt), ww = w * (1 - CFG.shipTiltNarrow * a);
   let base = hexRgb(CFG.colors.ship);
   base = tilt < 0 ? mixRgb(base, [0, 0, 0], CFG.shipTiltShade * a) : mixRgb(base, [255, 255, 255], CFG.shipTiltShade * a);
@@ -2623,6 +2626,64 @@ function drawShip(x, y, w, h, tilt = 0, alpha = 1) {
   drawPoly([top, bl, br], rgbStr(base), alpha);           // cały statek, potem jaśniejsza prawa połowa (bez szczeliny)
   drawPoly([top, mid, br], rgbStr(right), alpha);
 }
+// ---------- v0.52.0: Skin 3D (premium) – statek, skrzydłowi i zwykłe myśliwce z modelu Blendera (statek.glb), rysowane przez WebGL ----------
+const MODEL_SHIP = 'Z2xURgIAAAD8DQAAlAQAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Iktocm9ub3MgZ2xURiBCbGVuZGVyIEkvTyB2NS4wLjIxIiwidmVyc2lvbiI6IjIuMCJ9LCJzY2VuZSI6MCwic2NlbmVzIjpbeyJuYW1lIjoiU2NlbmUiLCJub2RlcyI6WzBdfV0sIm5vZGVzIjpbeyJtZXNoIjowLCJuYW1lIjoiQ3ViZSJ9XSwibWF0ZXJpYWxzIjpbeyJkb3VibGVTaWRlZCI6dHJ1ZSwibmFtZSI6Ik1hdGVyaWFsLjAwMiIsInBick1ldGFsbGljUm91Z2huZXNzIjp7ImJhc2VDb2xvckZhY3RvciI6WzAuMDI0Njk0MjQ1MzA4NjM3NjIsMC44MDAwMDc0NjI1MDE1MjU5LDAuNjkxNTk2NjI3MjM1NDEyNiwxXSwibWV0YWxsaWNGYWN0b3IiOjAsInJvdWdobmVzc0ZhY3RvciI6MC41fX1dLCJtZXNoZXMiOlt7Im5hbWUiOiJDdWJlLjAwMyIsInByaW1pdGl2ZXMiOlt7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjAsIk5PUk1BTCI6MSwiVEVYQ09PUkRfMCI6Mn0sImluZGljZXMiOjMsIm1hdGVyaWFsIjowfV19XSwiYWNjZXNzb3JzIjpbeyJidWZmZXJWaWV3IjowLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6NjgsIm1heCI6WzEuMjQzNzI3MjA3MTgzODM4LDAuMjIyNTY2NjQ5MzE3NzQxNCwxXSwibWluIjpbLTEuMjQzNzI3MjA3MTgzODM4LC0wLjEwNjMwMTU5ODI1MDg2NTk0LC0wLjk4NDYyNzA2ODA0Mjc1NTFdLCJ0eXBlIjoiVkVDMyJ9LHsiYnVmZmVyVmlldyI6MSwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjY4LCJ0eXBlIjoiVkVDMyJ9LHsiYnVmZmVyVmlldyI6MiwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjY4LCJ0eXBlIjoiVkVDMiJ9LHsiYnVmZmVyVmlldyI6MywiY29tcG9uZW50VHlwZSI6NTEyMywiY291bnQiOjEwMiwidHlwZSI6IlNDQUxBUiJ9XSwiYnVmZmVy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';
+const R3 = (() => {
+  let gl = null, cv = null, ok = null, U = {}, N = 0, IT = 0, hw = 0, z0 = 0, zl = 1;
+  const mul = (a, b) => { const r = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r[i * 3 + j] = a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j]; return r; };
+  const rx = t => [1, 0, 0, 0, Math.cos(t), -Math.sin(t), 0, Math.sin(t), Math.cos(t)];
+  const ry = t => [Math.cos(t), 0, Math.sin(t), 0, 1, 0, -Math.sin(t), 0, Math.cos(t)];
+  const rz = t => [Math.cos(t), -Math.sin(t), 0, Math.sin(t), Math.cos(t), 0, 0, 0, 1];
+  const BASIS = [1, 0, 0, 0, 0, -1, 0, 1, 0];                    // model: nos w −Z, grzbiet w +Y → ekran: x w prawo, y w górę, głębia do patrzącego
+  function init() {
+    try {
+      const bin = Uint8Array.from(atob(MODEL_SHIP), c => c.charCodeAt(0)).buffer, dv = new DataView(bin);
+      const jl = dv.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 20, jl))), bo = 20 + jl + 8;
+      const acc = i => { const a = J.accessors[i], v = J.bufferViews[a.bufferView], n = { SCALAR: 1, VEC2: 2, VEC3: 3 }[a.type];
+        const T = a.componentType === 5126 ? Float32Array : a.componentType === 5125 ? Uint32Array : Uint16Array;
+        return new T(bin, bo + (v.byteOffset || 0) + (a.byteOffset || 0), a.count * n); };
+      const pr = J.meshes[0].primitives[0], P = acc(pr.attributes.POSITION), Nn = acc(pr.attributes.NORMAL), I = acc(pr.indices);
+      let zmin = 1e9, zmax = -1e9; for (let i = 0; i < P.length; i += 3) { hw = Math.max(hw, Math.abs(P[i])); zmin = Math.min(zmin, P[i + 2]); zmax = Math.max(zmax, P[i + 2]); }
+      z0 = (zmin + zmax) / 2; zl = zmax - zmin;
+      cv = document.createElement('canvas'); cv.width = cv.height = 64;
+      gl = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+      if (!gl) throw 0;
+      const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+      const pg = gl.createProgram();
+      gl.attachShader(pg, sh(gl.VERTEX_SHADER, 'attribute vec3 p,n;uniform mat3 R;uniform vec3 S;uniform vec2 O,W;uniform float D;varying vec3 vn;void main(){vec3 q=R*((p-vec3(0.0,0.0,D))*S);vn=R*n;gl_Position=vec4((O.x+q.x)/W.x*2.0-1.0,1.0-(O.y-q.y)/W.y*2.0,-q.z/(W.x+W.y),1.0);}'));
+      gl.attachShader(pg, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec3 vn;uniform vec3 C;uniform float A;void main(){vec3 n=normalize(vn);if(!gl_FrontFacing)n=-n;vec3 L=normalize(vec3(-0.45,0.55,0.7));float d=max(dot(n,L),0.0),r=pow(1.0-abs(n.z),2.0);vec3 c=C*(0.45+0.7*d)+vec3(0.9,0.97,1.0)*pow(max(dot(reflect(-L,n),vec3(0,0,1)),0.0),24.0)*0.35+C*r*0.35;gl_FragColor=vec4(c*A,A);}'));
+      gl.linkProgram(pg); if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) throw 0; gl.useProgram(pg);
+      const buf = (d, t) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, d, gl.STATIC_DRAW); return b; };
+      const at = (nm, d) => { const l = gl.getAttribLocation(pg, nm); buf(d, gl.ARRAY_BUFFER); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 0, 0); };
+      at('p', P); at('n', Nn); buf(I, gl.ELEMENT_ARRAY_BUFFER); N = I.length;
+      IT = I instanceof Uint32Array ? (gl.getExtension('OES_element_index_uint'), gl.UNSIGNED_INT) : gl.UNSIGNED_SHORT;
+      for (const k of ['R', 'S', 'O', 'W', 'D', 'C', 'A']) U[k] = gl.getUniformLocation(pg, k);
+      gl.enable(gl.DEPTH_TEST); ok = true;
+    } catch (e) { ok = false; }
+  }
+  // items: {x, y, w, h, roll, col:'#hex'/'rgb()', a, down}; prostokąt (bx, by, bw, bh) we współrzędnych bieżącego ctx
+  function render(items, bx, by, bw, bh) {
+    if (ok === null) init(); if (!ok || !items.length) return false;
+    const k = Math.min(3, Math.abs(ctx.getTransform().a) || 1), pw = Math.max(1, Math.ceil(bw * k)), ph = Math.max(1, Math.ceil(bh * k));
+    if (cv.width < pw || cv.height < ph) { cv.width = Math.max(cv.width, pw); cv.height = Math.max(cv.height, ph); }
+    gl.viewport(0, cv.height - ph, pw, ph); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, cv.height - ph, pw, ph);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform2f(U.W, bw, bh); gl.uniform1f(U.D, z0);
+    const tilt = CFG.skin3dTiltDeg * Math.PI / 180;
+    for (const it of items) {
+      const sx = it.w / (2 * hw), sz = it.h / zl, m = mul(rx(-tilt), mul(BASIS, mul(rz(it.roll || 0), ry(it.down ? Math.PI : 0))));
+      gl.uniformMatrix3fv(U.R, false, [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]);
+      gl.uniform3f(U.S, sx, sx, sz); gl.uniform2f(U.O, it.x - bx, it.y - by);
+      const c = toRgb(it.col); gl.uniform3f(U.C, c[0] / 255, c[1] / 255, c[2] / 255); gl.uniform1f(U.A, it.a ?? 1);
+      gl.drawElements(gl.TRIANGLES, N, IT, 0);
+    }
+    gl.disable(gl.SCISSOR_TEST);
+    ctx.drawImage(cv, 0, 0, pw, ph, bx, by, bw, bh);
+    return true;
+  }
+  return { render, ok: () => { if (ok === null) init(); return ok; } };
+})();
+const skin3d = () => upgOn('skin3d') && R3.ok();
+let SHIP3D = false;                                              // true w czasie rysowania statku i skrzydłowych na planszy
 // ---------- elementy na skrzydłach ----------
 // Geometria elementu (mały statek obok skrzydła), z uwzględnieniem przechyłu statku
 function podGeom(side) {
@@ -3401,9 +3462,9 @@ function fighterLook(f) {
   const t = diveTiltOf(f);
   if (t) {                                                 // przechył: węższy; w lewo ciemniejszy, w prawo jaśniejszy
     const n = diveNarrow(f), c = mixRgb(toRgb(color), t < 0 ? [0, 0, 0] : [255, 255, 255], CFG.shipTiltShade * Math.abs(t));
-    return { shape: f.type === 'gunner' ? vShape(f.x, f.y, g.fw * n, g.fh) : triDown(f.x, f.y, g.fw * n, g.fh), color: rgbStr(c), alpha, narrow: n };
+    return { shape: f.type === 'gunner' ? vShape(f.x, f.y, g.fw * n, g.fh) : triDown(f.x, f.y, g.fw * n, g.fh), color: rgbStr(c), alpha, narrow: n, raw: color };
   }
-  return { shape, color, alpha, narrow: 1 };
+  return { shape, color, alpha, narrow: 1, raw: color };
 }
 
 // ---------- nowe typy myśliwców (od v0.15.0): kształty, łuk osłony, celownik, leczenie, pociski ----------
@@ -3502,14 +3563,17 @@ function drawGame() {
   BG.draw();
   drawShipAxis();                                             // v0.24.0: opcja „Pokaż oś statku”
   if (g.boss) drawBoss();
+  const sk = skin3d(), f3 = [], fl3 = [];                    // v0.52.0: Skin 3D – zwykłe myśliwce rysowane razem jednym przebiegiem
   for (const f of g.fighters) {
     if (f.state === 'dead' || (f.state === 'entering' && f.hidden)) continue;
-    const { shape, color, alpha, narrow } = fighterLook(f);
+    const { shape, color, alpha, narrow, raw } = fighterLook(f);
+    if (sk && f.type === 'normal' && f.state !== 'dying') { f3.push({ x: f.x, y: f.y, w: g.fw * (f.scale || 1), h: g.fh * (f.scale || 1), roll: -diveTiltOf(f) * CFG.skin3dRollDeg * Math.PI / 180, col: raw || color, a: alpha ?? 1, down: true }); fl3.push([f, color, alpha]); continue; }
     if (f.state === 'dying') { if (!f.splash) drawFighterDying(f); }
     else if (TYPE_CFG[f.type]) drawTypeShape(f.type, f.x, f.y, g.fw * (f.scale || 1) * (narrow || 1), g.fh * (f.scale || 1), color, alpha ?? 1);
     else drawPoly(shape, color, alpha ?? 1);
     if (f.hp > 1 && f.state !== 'dying') drawHitDots(f, color, alpha ?? 1);
   }
+  if (f3.length) { R3.render(f3, 0, 0, g.FW, g.FH); for (const [f, c, a] of fl3) if (f.hp > 1) drawHitDots(f, c, a ?? 1); }
   if (g.squad) drawSquadWarn(g.squad);                       // v0.41.0
   drawTypeExtras();
   if (g.shards && g.shards.length) for (const q of g.shards) {   // v0.42.0: odłamki płyt Tarczownika (jak u bossa)
@@ -3526,6 +3590,7 @@ function drawGame() {
   }
   drawCapsuleProgress();
   drawCapsules();
+  SHIP3D = true;                                             // v0.52.0: Skin 3D – statek i skrzydłowi
   if (P.state === 'arriving') {                             // wlot z dołu ramki, hamowanie (ease-out)
     const u = clamp(P.dt / CFG.arriveTime, 0, 1), off = (g.FH + sh - (g.shipY - sh / 2)) * Math.pow(1 - u, 3), y0 = g.shipY;
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, g.FW, g.FH); ctx.clip();
@@ -3535,6 +3600,7 @@ function drawGame() {
     for (const side of ['left', 'right']) if (hasPod(side)) drawPod(side, 0);
     g.shipY = y0; ctx.restore();
   }
+  SHIP3D = P.state === 'alive';                              // v0.52.0: po wlocie wyłączone, jeśli statek nie leci
   if (P.state === 'alive') {                                // wrak statku dogasa jako osobny efekt (g.podFx)
     const t = P.invulnT;
     if (!P.invuln || P.levelAura || blinkOn(t, CFG.invulnTime, CFG.shipBlinkHzStart, CFG.shipBlinkHzEnd)) {
@@ -3542,6 +3608,7 @@ function drawGame() {
       if (g.fullArm || g.rockets) drawCannons();
       for (const side of ['left', 'right']) if (hasPod(side)) drawPod(side, g.shipTilt || 0);
     }
+    SHIP3D = false;
     drawPAura();                                             // v0.51.0: aura ochronna (fioletowa, 15 odcinków)
     if (P.invuln) {
       // aura (od v0.11.0): łuk 180° z 5 świecących segmentów; po odrodzeniu co 1 s gaśnie jeden od lewej, ostatni miga w ostatniej sekundzie
@@ -4085,7 +4152,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.51.2 · 2026-11-30", "items": ["Bez opcji premium „+2 statki w zapasie” przy 2 statkach w zapasie w lewym górnym rogu widać „max” zamiast procentu.", "Gdy zapas statków jest pełny, punkty nie liczą się do kolejnego statku – licznik stoi. Po utracie statku rusza od miejsca, w którym stanął (np. brakowało 250 z 1000 pkt – po utracie statku znowu brakuje 250).", "Nowe teksty samouczka („Dodatkowy statek”, „+2 statki w zapasie”) i wiki o zdobywaniu statków."]}, {"v": "v0.51.1 · 2026-11-30", "items": ["Samouczek: wszystkie strony mają tę samą wysokość, więc strzałka „dalej” zostaje w tym samym miejscu – kolejne dotknięcie nie zamyka już samouczka, gdy następna strona jest krótsza.", "Premium: przewijanie listy do samego dołu (kółkiem i przeciąganiem) nie powoduje już przeskoku ekranu."]}, {"v": "v0.51.0 · 2026-11-30", "items": ["Nowa opcja premium: aura ochronna. Pierścień po prawej stronie paska (naprzeciw bomby) pokazuje jej naładowanie.", "Ładują ją kapsuły skrzydłowych, działek rakietowych i zmniejszenia – każda +10% (ich zwykły bonus zostaje). Kapsuła statku złapana przy pełnym zapasie ładuje do pełna i bombę, i aurę.", "Dotknięcie pełnego pierścienia (albo klawisz A) włącza fioletową aurę na 15 s: 15 odcinków gaśnie co sekundę od lewej, ostatni miga.", "Aura jest niezniszczalna: pociski wroga odbijają się od niej i lecą w górę jak Twoje strzały, a myśliwce, które w nią wlecą, giną.", "Samouczek aury (3 strony z symulacją) – przy pierwszym pełnym naładowaniu i pod „?” w menu Premium."]}, {"v": "v0.50.1 · 2026-11-29", "items": ["Bomba zagłady ładuje się tylko z kapsuł (przyspieszenia +5%, statku przy pełnym zapasie – do pełna) i +1% za każdą minutę gry bez aury; zestrzelenia i bossowie już jej nie ładują."]}, {"v": "v0.50.0 · 2026-11-29", "items": ["Nowa opcja premium: bomba zagłady. Pierścień przy pasku u dołu (z lewej) pokazuje naładowanie; pełna po ok. 2 poziomach (każde zestrzelenie i boss ładują), kapsuła przyspieszenia dodaje 5% (jej +50 pkt zostaje), kapsuła statku przy pełnym zapasie ładuje do pełna.", "Dotknięcie świecącego pierścienia (albo klawisz B) wyrzuca bombę z kadłuba na 80% wysokości ekranu: w promieniu 3 myśliwców zdejmuje 3 poziomy pancerza i niszczy pociski wroga.", "Samouczek bomby (3 strony z symulacjami) – przy pierwszym pełnym naładowaniu i pod „?” w Premium."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.52.0 · 2026-11-30", "items": ["Nowa opcja premium w sekcji WYGLĄD: Skin 3D. Statek, skrzydłowi i zwykłe myśliwce są bryłami 3D z modelu z Blendera – mają grzbiet, światło i cień, a w skręcie i przy nurkowaniu naprawdę się przechylają.", "To tylko wygląd: pola trafień, prędkości i punkty bez zmian. Pozostałe typy myśliwców, pociski i efekty zostają 2D.", "Samouczek Skin 3D (2 strony z symulacją) pod „?” w menu Premium."]}, {"v": "v0.51.2 · 2026-11-30", "items": ["Bez opcji premium „+2 statki w zapasie” przy 2 statkach w zapasie w lewym górnym rogu widać „max” zamiast procentu.", "Gdy zapas statków jest pełny, punkty nie liczą się do kolejnego statku – licznik stoi. Po utracie statku rusza od miejsca, w którym stanął (np. brakowało 250 z 1000 pkt – po utracie statku znowu brakuje 250).", "Nowe teksty samouczka („Dodatkowy statek”, „+2 statki w zapasie”) i wiki o zdobywaniu statków."]}, {"v": "v0.51.1 · 2026-11-30", "items": ["Samouczek: wszystkie strony mają tę samą wysokość, więc strzałka „dalej” zostaje w tym samym miejscu – kolejne dotknięcie nie zamyka już samouczka, gdy następna strona jest krótsza.", "Premium: przewijanie listy do samego dołu (kółkiem i przeciąganiem) nie powoduje już przeskoku ekranu."]}, {"v": "v0.51.0 · 2026-11-30", "items": ["Nowa opcja premium: aura ochronna. Pierścień po prawej stronie paska (naprzeciw bomby) pokazuje jej naładowanie.", "Ładują ją kapsuły skrzydłowych, działek rakietowych i zmniejszenia – każda +10% (ich zwykły bonus zostaje). Kapsuła statku złapana przy pełnym zapasie ładuje do pełna i bombę, i aurę.", "Dotknięcie pełnego pierścienia (albo klawisz A) włącza fioletową aurę na 15 s: 15 odcinków gaśnie co sekundę od lewej, ostatni miga.", "Aura jest niezniszczalna: pociski wroga odbijają się od niej i lecą w górę jak Twoje strzały, a myśliwce, które w nią wlecą, giną.", "Samouczek aury (3 strony z symulacją) – przy pierwszym pełnym naładowaniu i pod „?” w menu Premium."]}, {"v": "v0.50.1 · 2026-11-29", "items": ["Bomba zagłady ładuje się tylko z kapsuł (przyspieszenia +5%, statku przy pełnym zapasie – do pełna) i +1% za każdą minutę gry bez aury; zestrzelenia i bossowie już jej nie ładują."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -4276,6 +4343,8 @@ const PREM_ROWS = [
   { k: 'ships', ic: 'ships', t: '+2 statki w zapasie', d: 'zapas do 4 zamiast 2', help: ['prShips1', 'prShips2'] },
   { k: 'bomb', ic: 'bomb', t: 'Bomba zagłady', d: 'ładują ją kapsuły · przycisk przy pasku', help: ['prBomb1', 'prBomb2', 'prBomb3'] },
   { k: 'aura', ic: 'auraP', t: 'Aura ochronna', d: 'ładują ją kapsuły · przycisk przy pasku', help: ['prAura1', 'prAura2', 'prAura3'] },
+  { sec: 'WYGLĄD' },
+  { k: 'skin3d', ic: 'skin3d', t: 'Skin 3D', d: 'statek i myśliwce w 3D', help: ['prSkin1', 'prSkin2'] },
   { sec: 'KAMPANIE' },
   { owned: true, ic: 'camp', t: 'Pierwsza inwazja', d: 'w cenie gry · 51 poziomów' },
   { soon: true, ic: 'camp', t: 'Kolejne kampanie', help: ['prCamps'] },
@@ -4293,13 +4362,14 @@ function premiumLayout() {
 }
 function premIcon(ic, x, y, r) {                               // ikonka opcji – jak kapsuła
   if (ic === 'rockets' || ic === 'pods') { drawCapsule({ type: ic, x, y }, r); return; }
-  const col = { guard: CFG.colors.boost, ships: CFG.colors.ship, bomb: CFG.colors.kamikaze, auraP: CFG.colors.pAura, camp: PREM_GOLD, inf: PREM_GOLD }[ic];
+  const col = { guard: CFG.colors.boost, ships: CFG.colors.ship, bomb: CFG.colors.kamikaze, auraP: CFG.colors.pAura, skin3d: CFG.colors.ship, camp: PREM_GOLD, inf: PREM_GOLD }[ic];
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = CFG.colors.bg; ctx.fill(); ctx.lineWidth = r * 0.16; ctx.strokeStyle = col; ctx.stroke();
   ctx.fillStyle = col; ctx.strokeStyle = col;
   if (ic === 'guard') for (let i = 0; i < 3; i++) ctx.fillRect(x - r * 0.55 + i * r * 0.4, y - r * 0.1, r * 0.3, r * 0.2);
   if (ic === 'ships') { drawShip(x - r * 0.28, y + r * 0.05, r * 0.6, r * 0.52); drawShip(x + r * 0.28, y + r * 0.05, r * 0.6, r * 0.52); }
   if (ic === 'bomb') { ctx.beginPath(); ctx.arc(x, y + r * 0.1, r * 0.38, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = r * 0.1; ctx.beginPath(); ctx.moveTo(x + r * 0.22, y - r * 0.22); ctx.lineTo(x + r * 0.45, y - r * 0.52); ctx.stroke(); }
   if (ic === 'auraP') { ctx.setLineDash([r * 0.22, r * 0.14]); ctx.lineWidth = r * 0.14; ctx.beginPath(); ctx.arc(x, y + r * 0.3, r * 0.55, Math.PI, 0); ctx.stroke(); ctx.setLineDash([]); }
+  if (ic === 'skin3d') { if (!R3.render([{ x, y: y + r * 0.05, w: r * 1.15, h: r * 0.92, roll: Math.sin(performance.now() / 700) * 0.5, col: CFG.colors.ship }], x - r, y - r, r * 2, r * 2)) drawShip(x, y + r * 0.05, r * 1.1, r * 0.95); }
   if (ic === 'camp') text('I', x, y, r * 1.0, col, '800');
   if (ic === 'inf') text('∞', x, y, r * 1.3, col, '800');
 }
@@ -4544,6 +4614,8 @@ const HINT_TEXT = {
   prGuard2: ['Po utracie statku', 'boost', 'Zwykłe przyspieszenie przepada razem ze statkiem (z wraku wypadają jego kapsuły), ale gwarantowane odcinki wracają od razu z nowym statkiem. Start od poziomu 11, 21, 31 albo 41 daje gwarancję za minionych bossów.'],
   prShips1: ['+2 statki w zapasie', 'ship', 'Statki w zapasie zdobywasz za punkty i z kapsuł statku. Bez opcji premium zapas rośnie najwyżej do 2 statków, z opcją – do 4. Gdy zapas jest pełny, przy statkach widać „max”, punkty nie liczą się do kolejnego statku, a kapsuła statku daje +50 pkt.'],
   prShips2: ['Więcej szans', 'ship', 'Pełny zapas 4 statków to dwie dodatkowe próby przy trudnych poziomach i bossach – gra trwa dłużej, a punkty rosną.'],
+  prSkin1: ['Skin 3D', 'ship', 'Twój statek, skrzydłowi i zwykłe myśliwce wyglądają jak prawdziwe bryły 3D: mają grzbiet, światło i cień, a w skręcie i przy nurkowaniu naprawdę się przechylają.'],
+  prSkin2: ['Tylko wygląd', 'ship', 'Skin nie zmienia rozgrywki: pola trafień, prędkości i punkty są takie same jak w 2D. Pozostałe typy myśliwców, pociski i efekty zostają jak dotąd. Wyłączysz go w każdej chwili tutaj, w Premium.'],
   prBomb1: ['Bomba zagłady', 'kamikaze', 'Pierścień przy pasku pokazuje naładowanie bomby. Ładują ją kapsuły: każda kapsuła przyspieszenia dodaje 5% (jej +50 pkt zostaje), a do tego +1% za każdą minutę gry bez aury. Gdy pierścień świeci, dotknij go.'],
   prBomb2: ['Wybuch bomby', 'kamikaze', 'Bomba leci z kadłuba statku na 80% wysokości ekranu i wybucha. W promieniu 3 myśliwców zdejmuje 3 poziomy pancerza: zwykłe myśliwce giną, myśliwiec z 4 kropkami zostaje z jedną. Niszczy też pociski wroga.'],
   prBomb3: ['Bomba od razu pełna', 'kamikaze', 'Kapsuła statku złapana przy pełnym zapasie statków od razu ładuje bombę do pełna (i daje +50 pkt). Naładowanie bomby nie przepada po utracie statku.'],
@@ -4953,6 +5025,18 @@ const SIMS = (() => {
       if (!dead) S.ship(0.5); S.boom(t, 1.4, 0.5, 0.86, C.ship);
       if (back) drawShip(S.X(0.5), S.Y(0.86), S.uw, S.uh, 0, S.blinkIn(t, 3.0));
       simBar(S, dead && !back ? 0 : dead ? 2 : 4, 2);
+    }],
+    prSkin1: [6, (t, S) => {                                   // v0.52.0: statek kołysze się na boki, eskadra 3D nad nim
+      const vx = Math.cos(t * 1.4), u = 0.5 + 0.28 * Math.sin(t * 1.4), it = [];
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) it.push({ x: S.X(0.2 + c * 0.15 + Math.sin(t * 0.8) * 0.04), y: S.Y(0.2 + r * 0.16), w: S.uw, h: S.uh, roll: Math.cos(t * 0.8) * 0.25, col: CFG.colors.fighter, down: true });
+      it.push({ x: S.X(u), y: S.Y(0.86), w: S.uw * 1.2, h: S.uh * 1.2, roll: -vx * CFG.skin3dRollDeg * Math.PI / 180, col: CFG.colors.ship });
+      if (!R3.render(it, S.X(0), S.Y(0), S.X(1) - S.X(0), S.Y(1) - S.Y(0))) S.ship(u);
+    }],
+    prSkin2: [6, (t, S) => {                                   // v0.52.0: obok siebie – 2D i 3D, ten sam statek
+      const vx = Math.cos(t * 1.4), tl = vx * 0.8;
+      drawShip(S.X(0.3), S.Y(0.55), S.uw * 1.6, S.uh * 1.6, tl);
+      if (!R3.render([{ x: S.X(0.7), y: S.Y(0.55), w: S.uw * 1.6, h: S.uh * 1.6, roll: -tl * CFG.skin3dRollDeg * Math.PI / 180, col: CFG.colors.ship }], S.X(0.5), S.Y(0.2), S.X(1) - S.X(0.5), S.Y(0.9) - S.Y(0.2))) drawShip(S.X(0.7), S.Y(0.55), S.uw * 1.6, S.uh * 1.6, tl);
+      text('2D', S.X(0.3), S.Y(0.18), S.uw * 0.4, '#8590a8', '700', 'center'); text('3D', S.X(0.7), S.Y(0.18), S.uw * 0.4, '#8590a8', '700', 'center');
     }],
     prBomb1: [6, (t, S) => {                                   // pierścień ładuje się; kapsuła przyspieszenia +5%; pełny świeci
       const fr = t < 2.0 ? 0.55 + t * 0.15 : t < 2.6 ? 0.85 + (t >= 2.4 ? 0.05 : 0) : Math.min(1, 0.9 + (t - 2.6) * 0.1);
