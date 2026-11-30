@@ -61,6 +61,18 @@ window.BOT = (() => {
       if (s < bs) { bs = s; bx = x; }
     }
     g.targetX = bx;
+    // bomba zagłady: gdy w promieniu wybuchu nad statkiem są co najmniej 4 myśliwce (albo boss)
+    const GG = window.__galaxy, C = GG.CFG;
+    if (GG.upgrades.bomb && (g.bombCharge || 0) >= 1 && !g.bombFx) {
+      const R = C.bombRadiusFighters * g.fw, y = g.FH * (1 - C.bombHeightPct);
+      const n = g.fighters.filter(f => f.state !== 'dead' && f.state !== 'dying' && !f.hidden && Math.hypot(f.x - g.shipX, f.y - y) < R).length;
+      if (n >= 4 || (g.boss && g.boss.state === 'alive' && Math.abs(g.formX + g.boss.cx - g.shipX) < R)) GG.bombLaunch();
+    }
+    // aura ochronna: gdy z żadnego miejsca nie da się uniknąć zagrożenia (najmniejsze ryzyko wciąż wysokie)
+    if (GG.upgrades.aura && (g.pAuraCharge || 0) >= 1 && !GG.pAuraOn() && !g.player.invuln) {
+      let dmin = Infinity; for (let i = 0; i <= 16; i++) dmin = Math.min(dmin, danger(lo + (hi - lo) * i / 16, th, p));
+      if (dmin >= 2) GG.pAuraLaunch();
+    }
   }
   // oddanie sterowania przez MessageChannel – działa także w karcie w tle (setTimeout jest tam mocno spowalniany)
   const mc = new MessageChannel(), waiting = [];
@@ -70,7 +82,8 @@ window.BOT = (() => {
   // co `chunk` klatek oddaje sterowanie stronie
   async function run(N, profName, limit = 240, chunk = 240) {
     const p = PROF[profName], GG = window.__galaxy; seen = new WeakMap(); prev = new WeakMap(); ign = new WeakMap();
-    GG.ext = true; GG.startGame(N); const g = G(); let deaths = 0, t = 0, k = 0; const causes = {};
+    GG.ext = true; GG.startGame(N); const g = G();
+    g.bombCharge = 1; g.pAuraCharge = 1;   let deaths = 0, t = 0, k = 0; const causes = {};   // bomba i aura naładowane na starcie poziomu (w grze ładunek przechodzi z poprzednich poziomów); wyłączone ulepszenie – nieużywane
     while (t < limit) {
       g.reserve = 5; step(p);
       const before = g.player.state, near = [];

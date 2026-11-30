@@ -356,7 +356,7 @@ function scoreOf(n) { return EDITABLE(n) ? cur.levels[n].score : (cur.bossScores
 function renderMap() {
   let h = '';
   for (let n = 1; n <= LAST; n++) {
-    const s = scoreOf(n), ok = s && !s.stale && (s.upg || '') === upgSig(UPGSEL);
+    const s = scoreOf(n), ok = s && !s.stale && sigOf(s) === upgSig(UPGSEL);
     h += `<div data-n="${n}" class="${n === N ? 'cur' : ''}" style="${ok ? `background:${heat(s.value)};color:#111` : ''}" title="Poziom ${n}">${BOSS(n) ? 'B' + n / 10 : FINAL(n) ? 'F' : n}<small>${s ? s.value : '·'}</small></div>`;
   }
   $('map').innerHTML = h;
@@ -366,7 +366,7 @@ function showScore(s) {
   $('score').textContent = s ? s.value : '–'; $('score').style.color = s ? heat(s.value) : '';
   $('scoreMark').style.display = s ? '' : 'none'; if (s) $('scoreMark').style.left = ((s.value - 1) / 99 * 100) + '%';
   const oldV = s && s.v && GW && s.v !== GW.__galaxy.CFG.version;
-  const otherUpg = s && (s.upg || '') !== upgSig(UPGSEL);
+  const otherUpg = s && sigOf(s) !== upgSig(UPGSEL);
   $('scoreLbl').textContent = s ? (s.stale ? 'nieaktualny – zmieniono poziom' : label(s.value) + (oldV ? ' · starsza wersja gry' : '') + (otherUpg ? ' · inne ulepszenia' : '')) : '';
   if (!s) { $('details').innerHTML = '<div class="muted small">Brak testu dla tego poziomu.</div>'; return; }
   const P = { slaby: 'Słaby', sredni: 'Średni', dobry: 'Dobry' };
@@ -375,7 +375,7 @@ function showScore(s) {
   h += '</table>';
   const top = Object.entries(s.causes || {}).sort((a, b) => b[1] - a[1]).slice(0, 4);
   if (top.length) h += `<div class="muted small" style="margin-top:6px">Najczęstsze przyczyny utraty: ${top.map(([c, v]) => esc(c.replace('pocisk:', 'pocisk ')) + ' ' + v).join(', ')}</div>`;
-  h += `<div class="muted small" style="margin-top:4px">${s.runs} podejść · ${new Date(s.at).toLocaleString('pl-PL')}${s.v ? ' · gra ' + esc(s.v) : ''} · ${esc(upgLabel(s.upg || ''))}</div>`;
+  h += `<div class="muted small" style="margin-top:4px">${s.runs} podejść · ${new Date(s.at).toLocaleString('pl-PL')}${s.v ? ' · gra ' + esc(s.v) : ''} · ${esc(upgLabel(sigOf(s)))}</div>`;
   $('details').innerHTML = h;
 }
 const label = v => v <= 10 ? 'bardzo łatwy' : v <= 25 ? 'łatwy' : v <= 45 ? 'średni' : v <= 65 ? 'trudny' : v <= 85 ? 'bardzo trudny' : 'ultra trudny';
@@ -384,10 +384,12 @@ const label = v => v <= 10 ? 'bardzo łatwy' : v <= 25 ? 'łatwy' : v <= 45 ? '�
 const UPG_LIST = [
   ['pods', 'Skrzydłowi'], ['podArmor', 'Pancerz skrzydłowych'], ['rapid', 'Przyspieszenie'],
   ['guard', 'Gwarantowane przyspieszenie'], ['shrink', 'Zmniejszenie'], ['rockets', 'Działka rakietowe'],
+  ['bomb', 'Bomba zagłady'], ['aura', 'Aura ochronna'],
 ];
 let UPGSEL = Object.fromEntries(UPG_LIST.map(([k]) => [k, true]));
 try { Object.assign(UPGSEL, JSON.parse(localStorage.getItem('galaxy_editor_upg') || '{}')); } catch (e) { }
 const upgSig = u => UPG_LIST.filter(([k]) => u && u[k] === false).map(([k]) => k).join(',');   // '' = wszystkie włączone
+const sigOf = s => s.u2 ? (s.upg || '') : [s.upg, 'bomb', 'aura'].filter(Boolean).join(',');   // wyniki sprzed bomby i aury w bocie liczą się jako „bez bomby i aury”
 const upgLabel = sig => !sig ? 'wszystkie ulepszenia' : 'bez: ' + sig.split(',').map(k => (UPG_LIST.find(x => x[0] === k) || [k, k])[1].toLowerCase()).join(', ');
 function renderUpg() {
   $('upg').innerHTML = UPG_LIST.map(([k, n]) => `<span class="chip${UPGSEL[k] ? '' : ' off'}" data-k="${k}">${UPGSEL[k] ? 'ON' : 'OFF'} · ${esc(n)}</span>`).join('');
@@ -425,7 +427,7 @@ function scoreFrom(res) {
   }
   res.forEach(r => { for (const c in r.causes) causes[c] = (causes[c] || 0) + r.causes[c]; });
   const D = 0.25 * prof.slaby.deaths + 0.5 * prof.sredni.deaths + 0.25 * prof.dobry.deaths + 3 * (1 - prof.sredni.pass);
-  return { value: Math.round(1 + 99 * (1 - Math.exp(-D / 7))), D: +D.toFixed(2), prof, causes, runs: res.length, at: new Date().toISOString(), v: GW.__galaxy.CFG.version, upg: upgSig(UPGSEL) };
+  return { value: Math.round(1 + 99 * (1 - Math.exp(-D / 7))), D: +D.toFixed(2), prof, causes, runs: res.length, at: new Date().toISOString(), v: GW.__galaxy.CFG.version, upg: upgSig(UPGSEL), u2: true };
 }
 async function testLevel(n, per, pr) {
   const res = [], profs = ['slaby', 'sredni', 'dobry'], total = profs.length * per; let k = 0;
@@ -491,7 +493,7 @@ $('bTest').onclick = () => runTests([N]);
 $('bTestAll').onclick = async () => {
   const per = +$('mode').value, need = per * 3;
   // pomijam poziomy z wynikiem z co najmniej tylu podejść, ile daje wybrany tryb
-  const todo = [...Array(LAST)].map((_, i) => i + 1).filter(n => (!EDITABLE(n) || levelUnits(cur.levels[n])) && !(scoreOf(n) && !scoreOf(n).stale && scoreOf(n).runs >= need && (scoreOf(n).upg || '') === upgSig(UPGSEL)));
+  const todo = [...Array(LAST)].map((_, i) => i + 1).filter(n => (!EDITABLE(n) || levelUnits(cur.levels[n])) && !(scoreOf(n) && !scoreOf(n).stale && scoreOf(n).runs >= need && sigOf(scoreOf(n)) === upgSig(UPGSEL)));
   if (!todo.length) { toast(`Wszystkie poziomy mają już wynik z co najmniej ${need} podejść przy tych ulepszeniach.`); return; }
   const est = Math.round(todo.length * need * Math.max(avgRun, 0.75) / 60), estTxt = est >= 90 ? `ok. ${(est / 60).toFixed(1).replace('.', ',')} h` : `ok. ${Math.max(1, est)} min`;
   if (await ask(`Do przetestowania: ${todo.length} poziomów (pomijam te, które mają już wynik z co najmniej ${need} podejść przy tych samych ulepszeniach: ${upgLabel(upgSig(UPGSEL))}). ${need} podejść na poziom – szacunkowo ${estTxt}. Wyniki zapisują się po każdym poziomie: można przerwać przyciskiem „Stop” i później dokończyć. Karta z edytorem musi zostać otwarta, a komputer nie może zasnąć. Zacząć?`, { ok: 'Testuj' })) runTests(todo);
@@ -539,7 +541,7 @@ $('bSend').onclick = async () => {
   if (note === undefined) return;
   const levels = {}, changed = [], scores = {}, tests = {};   // tests: podejścia, wersja gry, utraty/zaliczenia (słaby, średni, dobry)
   for (let n = 1; n <= LAST; n++) {
-    const s = scoreOf(n); if (s && !s.stale) { scores[n] = s.value; tests[n] = { n: s.runs, v: s.v || '', u: s.upg || '', d: ['slaby', 'sredni', 'dobry'].map(k => +s.prof[k].deaths.toFixed(2) + '/' + Math.round(s.prof[k].pass * 100)).join(' ') }; }
+    const s = scoreOf(n); if (s && !s.stale) { scores[n] = s.value; tests[n] = { n: s.runs, v: s.v || '', u: sigOf(s), d: ['slaby', 'sredni', 'dobry'].map(k => +s.prof[k].deaths.toFixed(2) + '/' + Math.round(s.prof[k].pass * 100)).join(' ') }; }
     if (!EDITABLE(n)) continue;
     const L = cur.levels[n]; levels[n] = { c: L.cols, r: L.rows.map(r => r.join('')), a: L.avail.join('') };
     if (!sameLevel(L, origLevel(n))) changed.push(n);
