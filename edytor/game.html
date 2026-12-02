@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.52.8
+//  GALAXY – prototyp v0.52.9
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.52.8',
+  version: 'v0.52.9',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -2737,7 +2737,8 @@ const R3 = (() => {
   return { render, proj, ok: () => { if (ok === null) init(); return ok; } };
 })();
 const skin3d = () => upgOn('skin3d') && R3.ok();
-const SKIN3D_TYPES = { normal: 'ship', gunner: 'gunner', split: 'split', mini: 'split', twin: 'twin', shield: 'shield', medic: 'medic' };   // typ myśliwca → bryła w Skin 3D (pozostałe typy rysowane 2D)
+const SKIN3D_TYPES = { normal: 'ship', gunner: 'gunner', split: 'split', mini: 'split', twin: 'twin', shield: 'shield', medic: 'medic' };
+const SKIN3D_BOX = { medic: [0.84, 1.16] };   // v0.52.9: obrys bryły względem pola myśliwca (szer., wys.) – jak kształt 2D; medyk to romb wyższy niż szerszy   // typ myśliwca → bryła w Skin 3D (pozostałe typy rysowane 2D)
 // v0.52.1: statek ze skrzydłowymi jako jedna bryła – wspólny przechył wokół osi statku (skrzydłowi unoszą się i opadają razem z kadłubem)
 function drawShipGroup(tilt) {
   if (skin3d()) {
@@ -3638,7 +3639,7 @@ function drawGame() {
   for (const f of g.fighters) {
     if (f.state === 'dead' || (f.state === 'entering' && f.hidden)) continue;
     const { shape, color, alpha, narrow, raw } = fighterLook(f);
-    if (sk && SKIN3D_TYPES[f.type] && f.state !== 'dying') { f3.push({ m: SKIN3D_TYPES[f.type], x: f.x, y: f.y, w: g.fw * (f.scale || 1), h: g.fh * (f.scale || 1), roll: -diveTiltOf(f) * CFG.skin3dRollDeg * Math.PI / 180, col: raw || color, a: alpha ?? 1, down: true }); fl3.push([f, color, alpha]); continue; }
+    if (sk && SKIN3D_TYPES[f.type] && f.state !== 'dying') { const bx3 = SKIN3D_BOX[f.type] || [1, 1]; f3.push({ m: SKIN3D_TYPES[f.type], x: f.x, y: f.y, w: g.fw * (f.scale || 1) * bx3[0], h: g.fh * (f.scale || 1) * bx3[1], roll: -diveTiltOf(f) * CFG.skin3dRollDeg * Math.PI / 180, col: raw || color, a: alpha ?? 1, down: true }); fl3.push([f, color, alpha]); continue; }
     if (f.state === 'dying') { if (!f.splash) drawFighterDying(f); }
     else if (TYPE_CFG[f.type]) drawTypeShape(f.type, f.x, f.y, g.fw * (f.scale || 1) * (narrow || 1), g.fh * (f.scale || 1), color, alpha ?? 1);
     else drawPoly(shape, color, alpha ?? 1);
@@ -4216,7 +4217,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.52.8 · 2026-12-01", "items": ["Skin 3D: poprawiony medyk – kadłub w jasnoliliowo-szarym kolorze z modelu, krzyż półprzezroczysty, bez świecenia i poświaty."]}, {"v": "v0.52.7 · 2026-12-01", "items": ["Skin 3D: medyk (biały) też jest bryłą 3D – z przezroczystym, świecącym czerwonym krzyżem i czerwoną poświatą.", "Modele 3D mogą mieć kilka materiałów: kadłub bierze kolor z gry, pozostałe części – kolor, przezroczystość i świecenie z Blendera."]}, {"v": "v0.52.6 · 2026-12-01", "items": ["Skin 3D: tarczownik (liliowy) też jest bryłą 3D – zaokrąglona tarcza z modelu z Blendera. Łuk z płyt nad nim zostaje jak dotąd."]}, {"v": "v0.52.5 · 2026-12-01", "items": ["Skin 3D: dwójkowy (różowy) też jest bryłą 3D – z nowego modelu z dwoma nosami."]}, {"v": "v0.52.4 · 2026-11-30", "items": ["Skin 3D: rozpadający się (turkusowy) i jego małe połówki po rozpadzie są bryłami 3D – z modelu z Blendera. Dwójkowy zostaje na razie 2D."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.52.9 · 2026-12-02", "items": ["Skin 3D: medyk ma właściwe proporcje – romb wyższy niż szerszy, jak w 2D (wcześniej był spłaszczony do szerokości zwykłego myśliwca)."]}, {"v": "v0.52.8 · 2026-12-01", "items": ["Skin 3D: poprawiony medyk – kadłub w jasnoliliowo-szarym kolorze z modelu, krzyż półprzezroczysty, bez świecenia i poświaty."]}, {"v": "v0.52.7 · 2026-12-01", "items": ["Skin 3D: medyk (biały) też jest bryłą 3D – z przezroczystym, świecącym czerwonym krzyżem i czerwoną poświatą.", "Modele 3D mogą mieć kilka materiałów: kadłub bierze kolor z gry, pozostałe części – kolor, przezroczystość i świecenie z Blendera."]}, {"v": "v0.52.6 · 2026-12-01", "items": ["Skin 3D: tarczownik (liliowy) też jest bryłą 3D – zaokrąglona tarcza z modelu z Blendera. Łuk z płyt nad nim zostaje jak dotąd."]}, {"v": "v0.52.5 · 2026-12-01", "items": ["Skin 3D: dwójkowy (różowy) też jest bryłą 3D – z nowego modelu z dwoma nosami."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
