@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.55.1
+//  GALAXY – prototyp v0.55.2
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.55.1',
+  version: 'v0.55.2',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -4303,7 +4303,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.55.1 · 2026-12-02", "items": ["Trening: po wyborze poziomu wybierasz tryb – Classic (tylko pojedynczy strzał, bez ulepszeń i kapsuł), Basic (standardowe ulepszenia) albo Premium (Basic + opcje premium). Pod zakładką krótki opis trybu.", "Basic i Premium: na start wszystko na maksa, co jest dostępne na danym poziomie (obaj skrzydłowi, pełne przyspieszenie, zmniejszenie, gdy działa; w Premium wszystkie odblokowane opcje premium). Ustawienia można dostosować.", "Premium wymaga co najmniej jednej włączonej opcji premium – inaczej przycisk Start jest nieaktywny.", "Zmniejszenie: przy poziomach, na których nie działa, widać „niedostępne na tym poziomie”.", "Ekran wyniku treningu: nowa pozycja „Trening” – powrót do wyboru poziomu (obok Jeszcze raz / Zmień ustawienia / Menu główne)."]}, {"v": "v0.55.0 · 2026-12-02", "items": ["Nowa pozycja menu Trening (pod „Graj”): wybierasz jeden poziom 1–50 i ulepszenia na start, a gra mierzy czas przejścia.", "Dostępne są poziomy do najwyższego, do którego doszedłeś w grze (nie trzeba go przejść). Utrudnienia i układ eskadry – jak w grze. Zapas 3 statki; utrata wszystkich kończy próbę.", "Ulepszenia na start: Basic – skrzydłowi (lewy, prawy, obaj), przyspieszenie, zmniejszenie; Premium – działka rakietowe, pancerz skrzydłowych, pełna bomba zagłady, pełna aura ochronna (tylko odblokowane w Premium).", "Rekordy czasu osobno w trzech kategoriach: Classic (bez ulepszeń i bez kapsuł), Basic, Premium. Czas liczony jak bonus za czas – od ustawienia się eskadry.", "Trening nie zmienia kampanii: „Kontynuuj”, najlepszy wynik, wyniki, statystyki i punkty kontynuacji zostają bez zmian."]}, {"v": "v0.54.3 · 2026-12-02", "items": ["Skin 3D: zielony myśliwiec BONUS też jest bryłą 3D (ten sam model co zwykły myśliwiec).", "Skin 3D: odłamki rozsypują się zależnie od miejsca trafienia – 5 stref: skrajnie lewo, lewo, środek, prawo, skrajnie prawo. Trafienie z lewej odrzuca odłamki w prawo (skrajne – mocniej), centralne – jak dotąd. Przy bombie odłamki lecą od wybuchu."]}, {"v": "v0.54.2 · 2026-12-02", "items": ["Skin 3D włączony domyślnie dla wszystkich – także dla testerów i graczy, którzy wcześniej zapisali ustawienia Premium. Można go wyłączyć w Premium → WYGLĄD."]}, {"v": "v0.54.1 · 2026-12-02", "items": ["Medyk bez krzyża leczy także sąsiada pod sobą – traci tylko leczenie po skosie.", "Skin 3D: odłamki zestrzelonych jednostek zawsze lecą pod żywymi jednostkami (nie zasłaniają wyższych rzędów)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.55.2 · 2026-12-02", "items": ["Trening: mniejsze odstępy między opcjami (na niskich ekranach opcje dopasowują się do miejsca).", "Trening Premium: komunikat „Nie masz odblokowanych opcji premium” / „Włącz co najmniej jedną opcję premium” na czerwono, tuż pod nagłówkiem PREMIUM (nie nachodzi już na opcje)."]}, {"v": "v0.55.1 · 2026-12-02", "items": ["Trening: po wyborze poziomu wybierasz tryb – Classic (tylko pojedynczy strzał, bez ulepszeń i kapsuł), Basic (standardowe ulepszenia) albo Premium (Basic + opcje premium). Pod zakładką krótki opis trybu.", "Basic i Premium: na start wszystko na maksa, co jest dostępne na danym poziomie (obaj skrzydłowi, pełne przyspieszenie, zmniejszenie, gdy działa; w Premium wszystkie odblokowane opcje premium). Ustawienia można dostosować.", "Premium wymaga co najmniej jednej włączonej opcji premium – inaczej przycisk Start jest nieaktywny.", "Zmniejszenie: przy poziomach, na których nie działa, widać „niedostępne na tym poziomie”.", "Ekran wyniku treningu: nowa pozycja „Trening” – powrót do wyboru poziomu (obok Jeszcze raz / Zmień ustawienia / Menu główne)."]}, {"v": "v0.55.0 · 2026-12-02", "items": ["Nowa pozycja menu Trening (pod „Graj”): wybierasz jeden poziom 1–50 i ulepszenia na start, a gra mierzy czas przejścia.", "Dostępne są poziomy do najwyższego, do którego doszedłeś w grze (nie trzeba go przejść). Utrudnienia i układ eskadry – jak w grze. Zapas 3 statki; utrata wszystkich kończy próbę.", "Ulepszenia na start: Basic – skrzydłowi (lewy, prawy, obaj), przyspieszenie, zmniejszenie; Premium – działka rakietowe, pancerz skrzydłowych, pełna bomba zagłady, pełna aura ochronna (tylko odblokowane w Premium).", "Rekordy czasu osobno w trzech kategoriach: Classic (bez ulepszeń i bez kapsuł), Basic, Premium. Czas liczony jak bonus za czas – od ustawienia się eskadry.", "Trening nie zmienia kampanii: „Kontynuuj”, najlepszy wynik, wyniki, statystyki i punkty kontynuacji zostają bez zmian."]}, {"v": "v0.54.3 · 2026-12-02", "items": ["Skin 3D: zielony myśliwiec BONUS też jest bryłą 3D (ten sam model co zwykły myśliwiec).", "Skin 3D: odłamki rozsypują się zależnie od miejsca trafienia – 5 stref: skrajnie lewo, lewo, środek, prawo, skrajnie prawo. Trafienie z lewej odrzuca odłamki w prawo (skrajne – mocniej), centralne – jak dotąd. Przy bombie odłamki lecą od wybuchu."]}, {"v": "v0.54.2 · 2026-12-02", "items": ["Skin 3D włączony domyślnie dla wszystkich – także dla testerów i graczy, którzy wcześniej zapisali ustawienia Premium. Można go wyłączyć w Premium → WYGLĄD."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -4647,26 +4647,32 @@ const TRAIN_DESC = {
   classic: 'Strzelasz tylko pojedynczym strzałem – bez żadnych ulepszeń. Kapsuły nie wypadają.',
   basic: 'Masz standardowe ulepszenia – na start wszystko, co jest dostępne na tym poziomie. Możesz je dostosować.',
   premium: 'Masz wszystko z Basic i opcje premium – na start wszystkie dostępne. Możesz je dostosować; co najmniej jedna opcja premium musi być włączona.' };
-function trainSetupLayout() {
-  const x0 = SX(), xr = L.fx + L.fw - 70, k = clamp((L.fh - 1330) / 300 + 0.85, 0.8, 1), st = 104 * k, m = trainOpt.mode;
+function trainSetupLayout() {                                    // v0.55.2: ciaśniej; ostrzeżenie premium pod nagłówkiem PREMIUM
+  const x0 = SX(), xr = L.fx + L.fw - 70, m = trainOpt.mode;
   const tabs = textTabs(L.fy + 250, TRAIN_MODES.map(q => TRAIN_CAT[q]));
   const desc = wrapLines(TRAIN_DESC[m], L.fw - 140, 30);
-  let y = L.fy + 340 + desc.length * 42 + 50 * k; const rows = [];
+  const go = { x: x0, y: L.fy + L.fh - 150, w: L.fw - 140, h: 104 }, info = go.y - 44;
+  const warn = m === 'premium' && !trainEff().ok ? (trainPremAny() ? 'Włącz co najmniej jedną opcję premium' : 'Nie masz odblokowanych opcji premium') : null;
+  const y0 = L.fy + 340 + desc.length * 42 + 30;
+  const units = (m !== 'classic' ? 3 : 0) + (m === 'premium' ? 4 : 0), secs = (m !== 'classic' ? 1 : 0) + (m === 'premium' ? 1 : 0) + (warn ? 0.6 : 0);
+  const st = units ? clamp((info - 60 - y0 - secs * 62) / units, 62, 88) : 88, sg = Math.min(62, st * 0.75);
+  let y = y0; const rows = [];
   if (m !== 'classic') {
-    rows.push({ sec: 'BASIC', y }); y += 66 * k;
+    rows.push({ sec: 'BASIC', y }); y += sg;
     rows.push({ k: 'pods', t: 'Skrzydłowi', y }); y += st;
     rows.push({ k: 'rapid', t: 'Przyspieszenie', y }); y += st;
     rows.push({ k: 'shrink', t: 'Zmniejszenie', y }); y += st;
   }
   if (m === 'premium') {
-    rows.push({ sec: 'PREMIUM', y: y + 8 * k }); y += 74 * k;
+    y += 6; rows.push({ sec: 'PREMIUM', y });
+    if (warn) { rows.push({ warn, y: y + 40 }); y += 40; }
+    y += sg;
     rows.push({ k: 'rockets', t: 'Działka rakietowe', y }); y += st;
     rows.push({ k: 'podArmor', t: 'Pancerz skrzydłowych', d: 'kropki pancerza', y }); y += st;
     rows.push({ k: 'bomb', t: 'Bomba zagłady – pełna', y }); y += st;
     rows.push({ k: 'aura', t: 'Aura ochronna – pełna', y }); y += st;
   }
-  const go = { x: x0, y: L.fy + L.fh - 150, w: L.fw - 140, h: 104 };
-  return { rows, x0, xr, go, tabs, desc, info: go.y - 44 };
+  return { rows, x0, xr, go, tabs, desc, info, st };
 }
 const TRAIN_PODS = [['none', 'brak'], ['L', 'L'], ['R', 'P'], ['both', 'oba']];
 function trainSeg(r) { const w = 82, gap = 8, n = TRAIN_PODS.length, x0 = L.fx + L.fw - 70 - n * w - (n - 1) * gap; return TRAIN_PODS.map(([v, l], i) => ({ v, l, x: x0 + i * (w + gap), y: r.y - 30, w, h: 60 })); }
@@ -4685,6 +4691,7 @@ function drawTrainSetup() {
   S.desc.forEach((l, i) => text(l, S.x0, L.fy + 340 + i * 42, 30, CFG.colors.muted, '500', 'left'));
   for (const r of S.rows) {
     if (r.sec) { text(r.sec, S.x0, r.y, 28, r.sec === 'PREMIUM' ? PREM_GOLD : CFG.colors.ship, '800', 'left'); continue; }
+    if (r.warn) { text(r.warn, S.x0, r.y, 28, CFG.colors.accent, '700', 'left'); continue; }   // v0.55.2: na czerwono pod PREMIUM
     const locked = TRAIN_PREM[r.k] && !premium[TRAIN_PREM[r.k]], noPods = r.k === 'podArmor' && o.pods === 'none', noShr = r.k === 'shrink' && !trainShrinkOk(lv);
     const sub = noShr ? 'niedostępne na tym poziomie' : noPods && !locked ? 'najpierw wybierz skrzydłowych' : r.d;
     text(r.t, S.x0, r.y - (sub ? 12 : 0), 36, locked || noPods || noShr ? '#5d6a86' : CFG.colors.text, '700', 'left');
@@ -4699,8 +4706,7 @@ function drawTrainSetup() {
     }
     else drawToggle(trainTgl(r), !!o[r.k]);
   }
-  const warn = !E.ok ? (trainPremAny() ? 'Włącz co najmniej jedną opcję premium' : 'Nie masz odblokowanych opcji premium') : null;
-  text(warn || `Zapas: ${CFG.startShips} statki – jak w grze${E.cat === 'classic' ? ' · bez kapsuł' : ''}`, S.x0, S.info, 28, warn ? PREM_GOLD : CFG.colors.muted, warn ? '600' : '500', 'left');
+  text(`Zapas: ${CFG.startShips} statki – jak w grze${E.cat === 'classic' ? ' · bez kapsuł' : ''}`, S.x0, S.info, 28, CFG.colors.muted, '500', 'left');
   const b = S.go; roundRectPath(b.x, b.y, b.w, b.h, 24);
   if (E.ok) { ctx.fillStyle = CFG.colors.ship; ctx.fill(); } else { ctx.fillStyle = '#141a2e'; ctx.fill(); }
   text('Start', b.x + b.w / 2, b.y + b.h / 2, 46, E.ok ? CFG.colors.buttonText : '#3a4568', '800');
@@ -4713,7 +4719,7 @@ function trainSetupTap(p) {
   if (inRect(p, S.go)) { if (!trainEff().ok) return; SFX.play('menu'); trainSave(); trainStart(); return; }
   const o = trainCur(); if (!o) return;
   for (const r of S.rows) {
-    if (r.sec || Math.abs(p.y - r.y) > 48) continue;
+    if (r.sec || r.warn || Math.abs(p.y - r.y) > Math.min(48, S.st / 2)) continue;
     if (TRAIN_PREM[r.k] && !premium[TRAIN_PREM[r.k]]) { SFX.play('menu'); trainOpen = null; premiumOpen = true; premiumScroll = 0; return; }   // zablokowana opcja – do ekranu Premium
     if (r.k === 'shrink' && !trainShrinkOk(trainOpt.lv)) return;
     if (r.k === 'pods') { const s = trainSeg(r).find(q => inRect(p, { x: q.x - 4, y: q.y - 20, w: q.w + 8, h: q.h + 40 })); if (s) o.pods = s.v; else return; }
