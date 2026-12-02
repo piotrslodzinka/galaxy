@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.58.4
+//  GALAXY – prototyp v0.59.0
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.58.4',
+  version: 'v0.59.0',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -1646,7 +1646,7 @@ function fireFrom(f) {
       break;
     }
     case 'rocket': addEnemyShot({ x, y, vy: v * NT.rocketSpeed, kind: 'rocket', color: c, home: NT.rocketHome, shootable: true }); break;
-    case 'cluster': addEnemyShot({ x, y: f.y + g.fh * 0.25, vy: v * NT.clusterSpeed, kind: 'bomb', color: c, shootable: true }); break;
+    case 'cluster': f.cLoad = 0; addEnemyShot({ x, y: f.y + g.fh * 0.33 - bombBaseD({}) / 2, vy: v * NT.clusterSpeed, kind: 'bomb', color: c, shootable: true }); break;   // v0.59.0: bomba spada sprzed dzioba, a dziób zaczyna się ładować
     case 'miner': addEnemyShot({ x, y: f.y - g.fh * 0.1, vy: v * NT.mineSpeed, kind: 'mine', color: c, shootable: true, src: f, life: 0 }); break;
     case 'split': case 'slash': addEnemyShot({ x, y, vy: v, kind: 'line', color: c }); break;
     default: enemyShot(x, y); return;
@@ -1848,6 +1848,7 @@ function spawnMinis(f) {
 // Własne akcje nowych typów (w szyku): rytm strzałów, celownik snajpera, leczenie, przelot ukośnika, odbudowa osłony
 function updateTypeBehaviour(f, dt) {
   const T = f.type;
+  if (T === 'cluster') f.cLoad = (f.cLoad ?? Math.max(0, TYPE_CFG.cluster.every - f.gunT)) + dt;   // v0.59.0: ładowanie bomby (5 odłamków po kolei)
   if (T === 'gunner' || T === 'twin' || T === 'rocket' || T === 'cluster' || T === 'miner') {
     f.gunT -= dt;
     if (f.gunT <= 0) {
@@ -2753,7 +2754,8 @@ const R3 = (() => {
       gl.attachShader(pg, sh(gl.FRAGMENT_SHADER, FS3));
       gl.linkProgram(pg); if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) throw 0; gl.useProgram(pg);
       for (const k of ['R', 'S', 'O', 'W', 'D', 'C', 'A', 'F', 'E', 'M', 'G', 'Q', 'PC']) U[k] = gl.getUniformLocation(pg, k);
-      MD.ship = parse(MODEL_SHIP); MD.gunner = parse(MODEL_GUNNER, 'Cube.001'); MD.split = parse(MODEL_SPLIT, 'Dwójkowy', MD.ship); MD.twin = parse(MODEL_TWIN, 'Dwójkowy.001'); MD.shield = parse(MODEL_SHIELD, 'Tarczownik'); MD.medic = parse(MODEL_MEDIC, ['Medyk', 'Krzyz'], null, true); MD.cluster = parse(MODEL_CLUSTER, ['Kasetownik', 'Kasetownik bomba'], 'all'); MD.cbomb = parse(MODEL_CLUSTER, 'Kasetownik bomba'); for (let i = 0; i < 5; i++) MD['cb' + i] = parse(MODEL_CLUSTER, 'Kasetownik bomba#' + i, MD.cbomb); MD.cfrag = parse(MODEL_CLUSTER, 'Kasetownik bomba#2');   // v0.58.2: 5 odłamków bomby (w miejscu i osobno)   // v0.58.1: obrys z kadłuba i bomby (bez rozciągania); bomba osobno jako pocisk
+      MD.ship = parse(MODEL_SHIP); MD.gunner = parse(MODEL_GUNNER, 'Cube.001'); MD.split = parse(MODEL_SPLIT, 'Dwójkowy', MD.ship); MD.twin = parse(MODEL_TWIN, 'Dwójkowy.001'); MD.shield = parse(MODEL_SHIELD, 'Tarczownik'); MD.medic = parse(MODEL_MEDIC, ['Medyk', 'Krzyz'], null, true); MD.cluster = parse(MODEL_CLUSTER, ['Kasetownik', 'Kasetownik bomba'], 'all'); MD.chull = parse(MODEL_CLUSTER, 'Kasetownik', MD.cluster); for (let i = 0; i < 5; i++) MD['cc' + i] = parse(MODEL_CLUSTER, 'Kasetownik bomba#' + i, MD.cluster);   // v0.59.0: kadłub i odłamki bomby osobno (ładowanie)
+      MD.cbomb = parse(MODEL_CLUSTER, 'Kasetownik bomba'); for (let i = 0; i < 5; i++) MD['cb' + i] = parse(MODEL_CLUSTER, 'Kasetownik bomba#' + i, MD.cbomb); MD.cfrag = parse(MODEL_CLUSTER, 'Kasetownik bomba#2');   // v0.58.2: 5 odłamków bomby (w miejscu i osobno)   // v0.58.1: obrys z kadłuba i bomby (bez rozciągania); bomba osobno jako pocisk
       gl.uniformMatrix3fv(U.Q, false, [1, 0, 0, 0, 1, 0, 0, 0, 1]); gl.uniform3f(U.PC, 0, 0, 0);
       gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); ok = true;
     } catch (e) { ok = false; }
@@ -3627,6 +3629,9 @@ function fighterLook(f) {
 
 // ---------- nowe typy myśliwców (od v0.15.0): kształty, łuk osłony, celownik, leczenie, pociski ----------
 let NOCROSS = false;
+let CLPIECES = 5;                                             // v0.59.0: ile odłamków bomby wisi pod Kasetowym (0–5)
+const CL_ORDER = [1, 0, 2, 4, 3];                             // odłamek k (2D: od prawego górnego zgodnie z zegarem) → część modelu
+const clusterPieces = f => f.type !== 'cluster' || f.cLoad == null ? 5 : Math.min(5, Math.floor(f.cLoad / (TYPE_CFG.cluster.every / 6)));   // czas między zrzutami / 6: 5 części – odłamki, 6. – pełna bomba
 function drawTypeShape(type, x, y, w, h, color, alpha = 1, plain = false) {
   const t = y - h / 2, b = y + h / 2, X = k => x + k * w, Y = k => y + k * h;
   ctx.globalAlpha = alpha; ctx.fillStyle = color;
@@ -3637,7 +3642,8 @@ function drawTypeShape(type, x, y, w, h, color, alpha = 1, plain = false) {
     case 'sniper': poly([[X(-0.5), t], [X(0.5), t], [X(0.5), Y(-0.3)], [X(0.13), Y(-0.3)], [x, b], [X(-0.13), Y(-0.3)], [X(-0.5), Y(-0.3)]]); break;
     case 'rocket': poly([[X(-0.3), t], [X(0.3), t], [X(0.3), Y(-0.05)], [X(0.5), Y(0.25)], [X(0.18), Y(0.1)], [x, b], [X(-0.18), Y(0.1)], [X(-0.5), Y(0.25)], [X(-0.3), Y(-0.05)]]); break;
     case 'cluster': { poly([[X(-0.5), t], [X(0.5), t], [X(0.22), Y(0.18)], [X(-0.22), Y(0.18)]]);   // v0.19.0: bomba = pięciokąt foremny
-      const r = w * 0.15, cy = Y(0.34); poly([0, 1, 2, 3, 4].map(k => [x + r * Math.cos((-90 + 72 * k) * Math.PI / 180), cy + r * Math.sin((-90 + 72 * k) * Math.PI / 180)])); break; }
+      const r = w * 0.15, cy = Y(0.34), V = k => [x + r * Math.cos((-90 + 72 * k) * Math.PI / 180), cy + r * Math.sin((-90 + 72 * k) * Math.PI / 180)];
+      if (CLPIECES >= 5) poly([0, 1, 2, 3, 4].map(V)); else for (let k = 0; k < CLPIECES; k++) poly([[x, cy], V(k), V(k + 1)]); break; }   // v0.59.0: bomba ładuje się po odłamku
     case 'split': case 'mini': { const gp = w * 0.06; poly([[X(-0.5), t], [x - gp, t], [x - gp, Y(0.38)]]); poly([[x + gp, t], [X(0.5), t], [x + gp, Y(0.38)]]); break; }
     case 'medic': {
       poly(typeHull('medic', x, y, w, h)); const s = w * 0.11; if (NOCROSS) break;   // v0.54.0: bez krzyża po pierwszym trafieniu
@@ -3671,6 +3677,12 @@ function drawTypeExtras() {
     }
   }
 }
+function clExpand(list) {                                     // v0.59.0: Kasetowy 3D = kadłub + tyle odłamków bomby, ile już się załadowało
+  const out = [];
+  for (const it of list) { if (it.m !== 'cluster' || it.cl == null) { out.push(it); continue; }
+    out.push({ ...it, m: 'chull' }); for (let k = 0; k < it.cl; k++) out.push({ ...it, m: 'cc' + CL_ORDER[k], seed: (it.seed || 1) + k + 1 }); }
+  return out;
+}
 function frag3d(cx, cy, R, ang, col, a) {                    // v0.58.2: odłamek bomby z modelu – ostrze (środek bomby) w kierunku ang
   if (!skin3d()) return false;
   const hh = R * Math.cos(Math.PI / 5), half = R * Math.sin(Math.PI / 5);
@@ -3683,7 +3695,7 @@ function drawProjectile(s) {
   if (s.kind === 'bomb') {                                   // v0.19.0: pięciokąt; w czasie uzbrajania pęka na 5 trójkątów (szczeliny od środka)
     const R = bombBaseD(s) / 2, cx = s.x, cy = s.y + h / 2, gap = bombGap(s);
     if (gap && skin3d()) {                                   // v0.58.2: pękanie – 5 odłamków z modelu rozsuwa się od środka
-      const it = [1, 0, 2, 4, 3].map((m, k) => { const a = (-54 + 72 * k) * Math.PI / 180; return { m: 'cb' + m, down: true, x: cx + Math.cos(a) * gap, y: cy - 0.095 * R + Math.sin(a) * gap, w: 1.9 * R, h: 1.81 * R, col: s.color }; });
+      const it = CL_ORDER.map((m, k) => { const a = (-54 + 72 * k) * Math.PI / 180; return { m: 'cb' + m, down: true, x: cx + Math.cos(a) * gap, y: cy - 0.095 * R + Math.sin(a) * gap, w: 1.9 * R, h: 1.81 * R, col: s.color }; });
       if (R3.render(it, cx - 2 * R - gap, cy - 2 * R - gap, 4 * R + 2 * gap, 4 * R + 2 * gap)) return;
     }
     if (!gap && skin3d() && R3.render([{ m: 'cbomb', down: true, x: cx, y: cy - 0.095 * R, w: 1.9 * R, h: 1.81 * R, col: s.color }], cx - 2 * R, cy - 2 * R, 4 * R, 4 * R)) return;   // v0.58.1: bomba z modelu 3D
@@ -3738,21 +3750,21 @@ function drawGame() {
   if (sk) {                                                  // v0.54.1: odłamki rysowane najpierw – zawsze pod żywymi jednostkami (2D i 3D)
     const d3 = [];
     for (const f of g.fighters) if (SKIN3D_TYPES[f.type] && f.state === 'dying' && !f.splash) { const bx3 = SKIN3D_BOX[f.type] || [1, 1];
-      d3.push({ m: SKIN3D_TYPES[f.type], x: f.x, y: f.y, w: g.fw * (f.scale || 1) * bx3[0], h: g.fh * (f.scale || 1) * bx3[1], roll: 0, col: baseColor(f), down: true, shatter: f.dt, seed: f.seed3 ||= 1 + Math.floor(Math.random() * 2e9), parts: f.crossLost ? 'body' : null, push: -hitZone(f.hitDx) }); }
+      d3.push({ m: SKIN3D_TYPES[f.type], cl: f.type === 'cluster' ? clusterPieces(f) : null, x: f.x, y: f.y, w: g.fw * (f.scale || 1) * bx3[0], h: g.fh * (f.scale || 1) * bx3[1], roll: 0, col: baseColor(f), down: true, shatter: f.dt, seed: f.seed3 ||= 1 + Math.floor(Math.random() * 2e9), parts: f.crossLost ? 'body' : null, push: -hitZone(f.hitDx) }); }
     if (g.crossFx) for (const c of g.crossFx) d3.push({ m: 'medic', x: c.x, y: c.y, w: c.w, h: c.h, roll: 0, col: '#ffffff', down: true, shatter: c.t, seed: c.seed, parts: 'rest', push: c.push || 0 });
-    if (d3.length) R3.render(d3, 0, 0, g.FW, g.FH);
+    if (d3.length) R3.render(clExpand(d3), 0, 0, g.FW, g.FH);
   }
   for (const f of g.fighters) {
     if (f.state === 'dead' || (f.state === 'entering' && f.hidden)) continue;
     const { shape, color, alpha, narrow, raw } = fighterLook(f);
     if (sk && SKIN3D_TYPES[f.type] && f.state === 'dying' && !f.splash) continue;   // v0.54.1: odłamki już narysowane (pod spodem)
-    if (sk && SKIN3D_TYPES[f.type] && f.state !== 'dying') { const bx3 = SKIN3D_BOX[f.type] || [1, 1]; f3.push({ m: SKIN3D_TYPES[f.type], x: f.x, y: f.y, w: g.fw * (f.scale || 1) * bx3[0], h: g.fh * (f.scale || 1) * bx3[1], roll: -diveTiltOf(f) * CFG.skin3dRollDeg * Math.PI / 180, col: raw || color, a: alpha ?? 1, down: true, parts: f.crossLost ? 'body' : null }); fl3.push([f, color, alpha]); continue; }
+    if (sk && SKIN3D_TYPES[f.type] && f.state !== 'dying') { const bx3 = SKIN3D_BOX[f.type] || [1, 1]; f3.push({ m: SKIN3D_TYPES[f.type], cl: f.type === 'cluster' ? clusterPieces(f) : null, x: f.x, y: f.y, w: g.fw * (f.scale || 1) * bx3[0], h: g.fh * (f.scale || 1) * bx3[1], roll: -diveTiltOf(f) * CFG.skin3dRollDeg * Math.PI / 180, col: raw || color, a: alpha ?? 1, down: true, parts: f.crossLost ? 'body' : null }); fl3.push([f, color, alpha]); continue; }
     if (f.state === 'dying') { if (!f.splash) drawFighterDying(f); }
-    else if (TYPE_CFG[f.type]) { NOCROSS = !!f.crossLost; drawTypeShape(f.type, f.x, f.y, g.fw * (f.scale || 1) * (narrow || 1), g.fh * (f.scale || 1), color, alpha ?? 1); NOCROSS = false; }
+    else if (TYPE_CFG[f.type]) { NOCROSS = !!f.crossLost; CLPIECES = clusterPieces(f); drawTypeShape(f.type, f.x, f.y, g.fw * (f.scale || 1) * (narrow || 1), g.fh * (f.scale || 1), color, alpha ?? 1); NOCROSS = false; CLPIECES = 5; }
     else drawPoly(shape, color, alpha ?? 1);
     if (f.hp > 1 && f.state !== 'dying') drawHitDots(f, color, alpha ?? 1);
   }
-  if (f3.length) { R3.render(f3, 0, 0, g.FW, g.FH); for (const [f, c, a] of fl3) if (f.hp > 1 && f.state !== 'dying') drawHitDots(f, c, a ?? 1); }
+  if (f3.length) { R3.render(clExpand(f3), 0, 0, g.FW, g.FH); for (const [f, c, a] of fl3) if (f.hp > 1 && f.state !== 'dying') drawHitDots(f, c, a ?? 1); }
   if (g.squad) drawSquadWarn(g.squad);                       // v0.41.0
   drawTypeExtras();
   if (g.shards && g.shards.length) for (const q of g.shards) {   // v0.42.0: odłamki płyt Tarczownika (jak u bossa)
@@ -4334,7 +4346,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.58.4 · 2026-12-02", "items": ["Skin 3D – Kasetowy: nowy model z Blendera – bomba wysunięta przed czubek kadłuba (nie chowa się już w kadłubie)."]}, {"v": "v0.58.3 · 2026-12-02", "items": ["Trening: po zestrzeleniu ostatniego wroga zegar poziomu staje – BONUS w tle nie odlicza już dalej w czasie przejścia do ekranu wyniku (wcześniej pokazywał o ok. 1,6 s mniej niż zmierzony czas)."]}, {"v": "v0.58.2 · 2026-12-02", "items": ["Skin 3D – bomba Kasetowego w całości z modelu 3D: przy uzbrajaniu pęka na 5 odłamków z modelu (rozsuwają się od środka), po wybuchu odłamki 3D lecą ostrzem naprzód; zestrzelona bomba też rozpada się na 5 odłamków 3D, które się obracają, szarzeją i gasną. Bomba w locie już się nie kołysze (pasuje do odłamków)."]}, {"v": "v0.58.1 · 2026-12-02", "items": ["Skin 3D – Kasetowy: poprawione proporcje (bryła nie jest już wyciągnięta w pionie – kadłub i bomba mieszczą się w polu myśliwca w proporcjach z Blendera).", "Skin 3D – bomba Kasetowego w locie z modelu 3D (pięciokąt z modelu, lekko się kołysze); w chwili pękania na 5 trójkątów i odłamki – jak dotąd, płasko."]}, {"v": "v0.58.0 · 2026-12-02", "items": ["Skin 3D: Kasetowy jako bryła 3D z modelu z Blendera – kadłub z bombą pod spodem, w kolorze z gry; po zestrzeleniu rozsypuje się na kawałki jak pozostałe jednostki 3D."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.59.0 · 2026-12-02", "items": ["Kasetowy: bomba naprawdę spada sprzed dzioba – po zrzucie znika spod kadłuba i ładuje się na nowo. Czas między zrzutami (6 s) jest podzielony na 6 części: w pierwszych pięciu pojawia się kolejno po jednym odłamku (od prawego górnego, zgodnie z ruchem wskazówek zegara), w szóstej wisi pełna bomba, a potem znów spada. Działa w 2D i w Skin 3D.", "Zrzucona bomba startuje z miejsca, w którym wisiała pod dziobem."]}, {"v": "v0.58.4 · 2026-12-02", "items": ["Skin 3D – Kasetowy: nowy model z Blendera – bomba wysunięta przed czubek kadłuba (nie chowa się już w kadłubie)."]}, {"v": "v0.58.3 · 2026-12-02", "items": ["Trening: po zestrzeleniu ostatniego wroga zegar poziomu staje – BONUS w tle nie odlicza już dalej w czasie przejścia do ekranu wyniku (wcześniej pokazywał o ok. 1,6 s mniej niż zmierzony czas)."]}, {"v": "v0.58.2 · 2026-12-02", "items": ["Skin 3D – bomba Kasetowego w całości z modelu 3D: przy uzbrajaniu pęka na 5 odłamków z modelu (rozsuwają się od środka), po wybuchu odłamki 3D lecą ostrzem naprzód; zestrzelona bomba też rozpada się na 5 odłamków 3D, które się obracają, szarzeją i gasną. Bomba w locie już się nie kołysze (pasuje do odłamków)."]}, {"v": "v0.58.1 · 2026-12-02", "items": ["Skin 3D – Kasetowy: poprawione proporcje (bryła nie jest już wyciągnięta w pionie – kadłub i bomba mieszczą się w polu myśliwca w proporcjach z Blendera).", "Skin 3D – bomba Kasetowego w locie z modelu 3D (pięciokąt z modelu, lekko się kołysze); w chwili pękania na 5 trójkątów i odłamki – jak dotąd, płasko."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
