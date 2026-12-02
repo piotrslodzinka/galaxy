@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.54.1
+//  GALAXY – prototyp v0.54.2
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.54.1',
+  version: 'v0.54.2',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -484,8 +484,12 @@ const UPG_CAPS = { pods: 'pods', podL: 'pods', podR: 'pods', rapid: 'rapid', shr
 // v0.49.0: opcje premium (decyzje 198–199) – zapamiętane w urządzeniu; w wersji testowej domyślnie wyłączone, w ramce edytora wszystkie włączone
 const PREMIUM_KEY = 'galaxy_premium', PREM_KEYS = ['rockets', 'podArmor', 'guard', 'ships', 'bomb', 'aura', 'skin3d'];
 const premium = Object.fromEntries(PREM_KEYS.map(k => [k, EDITOR_FRAME]));
-try { const sv = JSON.parse(localStorage.getItem(PREMIUM_KEY) || 'null'); if (sv && !EDITOR_FRAME) for (const k of PREM_KEYS) premium[k] = !!sv[k]; } catch (e) { }
-const savePremium = () => { try { localStorage.setItem(PREMIUM_KEY, JSON.stringify(premium)); } catch (e) { } };
+premium.skin3d = true;                                            // v0.54.2: Skin 3D domyślnie włączony dla wszystkich
+try { const sv = JSON.parse(localStorage.getItem(PREMIUM_KEY) || 'null'); if (sv && !EDITOR_FRAME) for (const k of PREM_KEYS) premium[k] = !!sv[k];
+  if (sv && !sv.skin3dDef) { premium.skin3d = true; sv.skin3dDef = 1; }   // v0.54.2: jednorazowo włącz Skin 3D także u graczy z zapisanymi ustawieniami (potem decyduje gracz)
+} catch (e) { }
+const savePremium = () => { try { localStorage.setItem(PREMIUM_KEY, JSON.stringify({ ...premium, skin3dDef: 1 })); } catch (e) { } };
+savePremium();   // v0.54.2: zapamiętaj jednorazowe włączenie Skin 3D
 const upgOn = k => UPG[k] && (!PREM_KEYS.includes(k) || premium[k]);   // ulepszenie działa: włączone w edytorze i (gdy premium) wykupione
 const maxReserve = () => premium.ships ? CFG.maxShips - 1 : CFG.freeReserve;   // v0.49.0: zapas statków – bez premium 2, z premium 4
 const capAllowed = t => !UPG_CAPS[t] || upgOn(UPG_CAPS[t]);
@@ -4285,7 +4289,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.54.1 · 2026-12-02", "items": ["Medyk bez krzyża leczy także sąsiada pod sobą – traci tylko leczenie po skosie.", "Skin 3D: odłamki zestrzelonych jednostek zawsze lecą pod żywymi jednostkami (nie zasłaniają wyższych rzędów)."]}, {"v": "v0.54.0 · 2026-12-02", "items": ["Medyk: pierwsze trafienie niszczy mu czerwony krzyż (w Skin 3D krzyż rozsypuje się na kawałki, w 2D znika z czerwonym rozbłyskiem). Bez krzyża medyk leczy już tylko sąsiadów po bokach i nad sobą – nie po skosie i nie pod sobą. Drugie trafienie niszczy korpus.", "Nowy opis medyka w samouczku i na liście wrogów."]}, {"v": "v0.53.6 · 2026-12-02", "items": ["Skin 3D: rozsypanie na kawałki dla wszystkich jednostek 3D – zwykłego myśliwca (też pancernego i kamikaze), dwójkowego, tarczownika, medyka (z krzyżem) i rozpadającego się. Odłamki wrogów lecą w górę i odpływają w tło.", "Zestrzelony statek i skrzydłowi w Skin 3D też się rozsypują – ich odłamki lecą w dół (w tył statku)."]}, {"v": "v0.53.5 · 2026-12-02", "items": ["Skin 3D: odłamki strzelca dostają odrzut w tył – lecą w górę ekranu (jak eskadra cofająca się przed nami), łagodnie zwalniają, maleją i ciemnieją, odpływając w stronę tła. Nie spadają już w pole widzenia statku."]}, {"v": "v0.53.4 · 2026-12-02", "items": ["Skin 3D: zestrzelony strzelec rozsypuje się na kawałki – bryła pęka na ok. 10 odłamków, które rozlatują się na boki, obracają, opadają w dół i gasną. Bez białego błysku."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.54.2 · 2026-12-02", "items": ["Skin 3D włączony domyślnie dla wszystkich – także dla testerów i graczy, którzy wcześniej zapisali ustawienia Premium. Można go wyłączyć w Premium → WYGLĄD."]}, {"v": "v0.54.1 · 2026-12-02", "items": ["Medyk bez krzyża leczy także sąsiada pod sobą – traci tylko leczenie po skosie.", "Skin 3D: odłamki zestrzelonych jednostek zawsze lecą pod żywymi jednostkami (nie zasłaniają wyższych rzędów)."]}, {"v": "v0.54.0 · 2026-12-02", "items": ["Medyk: pierwsze trafienie niszczy mu czerwony krzyż (w Skin 3D krzyż rozsypuje się na kawałki, w 2D znika z czerwonym rozbłyskiem). Bez krzyża medyk leczy już tylko sąsiadów po bokach i nad sobą – nie po skosie i nie pod sobą. Drugie trafienie niszczy korpus.", "Nowy opis medyka w samouczku i na liście wrogów."]}, {"v": "v0.53.6 · 2026-12-02", "items": ["Skin 3D: rozsypanie na kawałki dla wszystkich jednostek 3D – zwykłego myśliwca (też pancernego i kamikaze), dwójkowego, tarczownika, medyka (z krzyżem) i rozpadającego się. Odłamki wrogów lecą w górę i odpływają w tło.", "Zestrzelony statek i skrzydłowi w Skin 3D też się rozsypują – ich odłamki lecą w dół (w tył statku)."]}, {"v": "v0.53.5 · 2026-12-02", "items": ["Skin 3D: odłamki strzelca dostają odrzut w tył – lecą w górę ekranu (jak eskadra cofająca się przed nami), łagodnie zwalniają, maleją i ciemnieją, odpływając w stronę tła. Nie spadają już w pole widzenia statku."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
