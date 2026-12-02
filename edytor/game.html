@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.54.2
+//  GALAXY – prototyp v0.54.3
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.54.2',
+  version: 'v0.54.3',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -277,6 +277,7 @@ const CFG = {
   shatterBack: 4.0,                 // v0.53.5: odrzut w tył – w górę ekranu (wysokości myśliwca na s, na starcie)
   shatterDrag: 2.6,                 // v0.53.5: hamowanie kawałków (1/s) – łagodne zwolnienie
   shatterShrink: 0.35,              // v0.53.5: kawałki maleją do 35% i ciemnieją – odpływają w głąb, w stronę tła
+  shatterSide: 1.8,                 // v0.54.3: boczny odrzut na strefę trafienia (szerokości myśliwca/s): lewo/prawo ×1, skrajnie ×2 – w stronę przeciwną do trafienia
   shatterSpin: 7,                   // obrót kawałków (rad/s)
   skin3dRelief: 2.6,                // v0.53.3: Skin 3D – wzmocnienie rzeźby w świetle (płaskie bryły w szyku też mają wyraźną stronę jasną i ciemną)
   skin3dLightX: 0.8,               // v0.53.2: Skin 3D – światło z prawej (dodatnie) albo z lewej (ujemne)                // v0.52.0: Skin 3D – największy przechył w skręcie (statek, skrzydłowi) i przy nurkowaniu
@@ -1354,6 +1355,7 @@ function bombExplode(x, y) {
   for (const f of g.fighters) {
     if (!isAliveFighter(f) || Math.hypot(f.x - x, f.y - y) > R + g.fw * 0.3) continue;
     if (f.type === 'shield') shatterShield(f);
+    f.hitDx = clamp((x - f.x) / (R * 0.5), -1, 1);           // v0.54.3: odłamki odpychane od wybuchu bomby
     f.hp -= dmg;
     if (f.hp <= 0) { f.hp = 1; destroyFighter(f); if (f.type === 'split') spawnMinis(f); killScore(f); }
   }
@@ -1830,7 +1832,7 @@ function medicHeal(f) {
 function breakCross(f) {
   f.crossLost = true;
   splash(f.x, f.y, 0, -g.FH * 0.2, '#ff3b47', g.fw * 0.09, 9);
-  if (skin3d()) (g.crossFx ||= []).push({ x: f.x, y: f.y, w: g.fw * (f.scale || 1) * 0.84, h: g.fh * (f.scale || 1) * 1.16, t: 0, seed: 1 + Math.floor(Math.random() * 2e9) });
+  if (skin3d()) (g.crossFx ||= []).push({ x: f.x, y: f.y, w: g.fw * (f.scale || 1) * 0.84, h: g.fh * (f.scale || 1) * 1.16, t: 0, seed: 1 + Math.floor(Math.random() * 2e9), push: -hitZone(f.hitDx) });
 }
 // Rozdzielacz: po ostatnim trafieniu dwa małe rozdzielacze rozlatują się w bok i w dół (lecą jak nurkujące: trafienie +5)
 function spawnMinis(f) {
@@ -2426,7 +2428,7 @@ function update(dt) {
         if (polysOverlap(r, fighterPoly(f)) && (!hit || f.y > hit.y)) hit = f;
       }
       if (hit) {
-        s.dead = true; stHit(s);
+        s.dead = true; stHit(s); hit.hitDx = clamp((s.x - hit.x) / (g.fw * (hit.scale || 1) / 2), -1, 1);   // v0.54.3: miejsce trafienia (−1 lewa krawędź … +1 prawa) – kierunek rozsypania
         if (Math.random() < CFG.rapidChance * capsuleRate() * rapidFullRate())               // 3% szans na kapsułę z błyskawicą (przy maksimum daje +50 pkt)
           (g.capsules ||= []).push({ x: hit.x, y: hit.y, type: 'rapid' });
         if (hit.state === 'diving') {                      // od v0.13.1: każde trafienie w locie (nurkowanie) daje +5 – nie trzeba zniszczyć
@@ -2766,7 +2768,7 @@ const R3 = (() => {
           const cx = ch.c[0] * q.sx, cz = (ch.c[2] - q.md.z0) * q.sz, m = q.m;
           let dx = m[0] * cx + m[2] * cz, dy = -(m[3] * cx + m[5] * cz); const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
           // v0.53.5: odrzut w tył (w górę ekranu), łagodne hamowanie, potem kawałki maleją i ciemnieją – „opadają” w głąb, w stronę tła
-          const sp = it.w * CFG.shatterSpeed * (0.6 + 0.8 * rnd()), vx = dx * sp, vy = dy * sp * 0.5 + (it.back || -1) * it.h * CFG.shatterBack * (0.7 + 0.6 * rnd());   // back: −1 w górę (wrogowie), +1 w dół (statek)
+          const sp = it.w * CFG.shatterSpeed * (0.6 + 0.8 * rnd()), vx = dx * sp * (it.push ? 0.6 : 1) + (it.push || 0) * it.w * CFG.shatterSide * (0.7 + 0.6 * rnd()), vy = dy * sp * 0.5 + (it.back || -1) * it.h * CFG.shatterBack * (0.7 + 0.6 * rnd());   // back: −1 w górę (wrogowie), +1 w dół (statek)
           const kd = CFG.shatterDrag, e = (1 - Math.exp(-kd * t)) / kd, ox = vx * e, oy = vy * e;
           const u = t / T, sc = 1 - (1 - CFG.shatterShrink) * u * u;
           const ax = rnd() - 0.5, ay = rnd() - 0.5, az = rnd() - 0.5, al = Math.hypot(ax, ay, az) || 1, ang = (rnd() * 2 - 1) * CFG.shatterSpin * (0.4 * t + 0.6 * e);
@@ -2796,8 +2798,10 @@ const R3 = (() => {
   return { render, proj, ok: () => { if (ok === null) init(); return ok; } };
 })();
 const skin3d = () => upgOn('skin3d') && R3.ok();
-const SKIN3D_TYPES = { normal: 'ship', gunner: 'gunner', split: 'split', mini: 'split', twin: 'twin', shield: 'shield', medic: 'medic' };
+const SKIN3D_TYPES = { normal: 'ship', bonus: 'ship', gunner: 'gunner', split: 'split', mini: 'split', twin: 'twin', shield: 'shield', medic: 'medic' };
 // v0.53.6: w Skin 3D wszystkie jednostki 3D rozsypują się na kawałki zamiast białego błysku (statek i skrzydłowi – w dół, wrogowie – w górę)
+// v0.54.3: 5 stref trafienia → boczny odrzut odłamków w przeciwną stronę: skrajnie lewo / lewo / środek / prawo / skrajnie prawo
+const hitZone = dx => dx == null ? 0 : dx < -0.6 ? -2 : dx < -0.2 ? -1 : dx > 0.6 ? 2 : dx > 0.2 ? 1 : 0;
 const SKIN3D_BOX = { medic: [0.84, 1.16] };   // v0.52.9: obrys bryły względem pola myśliwca (szer., wys.) – jak kształt 2D; medyk to romb wyższy niż szerszy   // typ myśliwca → bryła w Skin 3D (pozostałe typy rysowane 2D)
 // v0.52.1: statek ze skrzydłowymi jako jedna bryła – wspólny przechył wokół osi statku (skrzydłowi unoszą się i opadają razem z kadłubem)
 function drawShipGroup(tilt) {
@@ -3700,8 +3704,8 @@ function drawGame() {
   if (sk) {                                                  // v0.54.1: odłamki rysowane najpierw – zawsze pod żywymi jednostkami (2D i 3D)
     const d3 = [];
     for (const f of g.fighters) if (SKIN3D_TYPES[f.type] && f.state === 'dying' && !f.splash) { const bx3 = SKIN3D_BOX[f.type] || [1, 1];
-      d3.push({ m: SKIN3D_TYPES[f.type], x: f.x, y: f.y, w: g.fw * (f.scale || 1) * bx3[0], h: g.fh * (f.scale || 1) * bx3[1], roll: 0, col: baseColor(f), down: true, shatter: f.dt, seed: f.seed3 ||= 1 + Math.floor(Math.random() * 2e9), parts: f.crossLost ? 'body' : null }); }
-    if (g.crossFx) for (const c of g.crossFx) d3.push({ m: 'medic', x: c.x, y: c.y, w: c.w, h: c.h, roll: 0, col: '#ffffff', down: true, shatter: c.t, seed: c.seed, parts: 'rest' });
+      d3.push({ m: SKIN3D_TYPES[f.type], x: f.x, y: f.y, w: g.fw * (f.scale || 1) * bx3[0], h: g.fh * (f.scale || 1) * bx3[1], roll: 0, col: baseColor(f), down: true, shatter: f.dt, seed: f.seed3 ||= 1 + Math.floor(Math.random() * 2e9), parts: f.crossLost ? 'body' : null, push: -hitZone(f.hitDx) }); }
+    if (g.crossFx) for (const c of g.crossFx) d3.push({ m: 'medic', x: c.x, y: c.y, w: c.w, h: c.h, roll: 0, col: '#ffffff', down: true, shatter: c.t, seed: c.seed, parts: 'rest', push: c.push || 0 });
     if (d3.length) R3.render(d3, 0, 0, g.FW, g.FH);
   }
   for (const f of g.fighters) {
@@ -4289,7 +4293,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.54.2 · 2026-12-02", "items": ["Skin 3D włączony domyślnie dla wszystkich – także dla testerów i graczy, którzy wcześniej zapisali ustawienia Premium. Można go wyłączyć w Premium → WYGLĄD."]}, {"v": "v0.54.1 · 2026-12-02", "items": ["Medyk bez krzyża leczy także sąsiada pod sobą – traci tylko leczenie po skosie.", "Skin 3D: odłamki zestrzelonych jednostek zawsze lecą pod żywymi jednostkami (nie zasłaniają wyższych rzędów)."]}, {"v": "v0.54.0 · 2026-12-02", "items": ["Medyk: pierwsze trafienie niszczy mu czerwony krzyż (w Skin 3D krzyż rozsypuje się na kawałki, w 2D znika z czerwonym rozbłyskiem). Bez krzyża medyk leczy już tylko sąsiadów po bokach i nad sobą – nie po skosie i nie pod sobą. Drugie trafienie niszczy korpus.", "Nowy opis medyka w samouczku i na liście wrogów."]}, {"v": "v0.53.6 · 2026-12-02", "items": ["Skin 3D: rozsypanie na kawałki dla wszystkich jednostek 3D – zwykłego myśliwca (też pancernego i kamikaze), dwójkowego, tarczownika, medyka (z krzyżem) i rozpadającego się. Odłamki wrogów lecą w górę i odpływają w tło.", "Zestrzelony statek i skrzydłowi w Skin 3D też się rozsypują – ich odłamki lecą w dół (w tył statku)."]}, {"v": "v0.53.5 · 2026-12-02", "items": ["Skin 3D: odłamki strzelca dostają odrzut w tył – lecą w górę ekranu (jak eskadra cofająca się przed nami), łagodnie zwalniają, maleją i ciemnieją, odpływając w stronę tła. Nie spadają już w pole widzenia statku."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.54.3 · 2026-12-02", "items": ["Skin 3D: zielony myśliwiec BONUS też jest bryłą 3D (ten sam model co zwykły myśliwiec).", "Skin 3D: odłamki rozsypują się zależnie od miejsca trafienia – 5 stref: skrajnie lewo, lewo, środek, prawo, skrajnie prawo. Trafienie z lewej odrzuca odłamki w prawo (skrajne – mocniej), centralne – jak dotąd. Przy bombie odłamki lecą od wybuchu."]}, {"v": "v0.54.2 · 2026-12-02", "items": ["Skin 3D włączony domyślnie dla wszystkich – także dla testerów i graczy, którzy wcześniej zapisali ustawienia Premium. Można go wyłączyć w Premium → WYGLĄD."]}, {"v": "v0.54.1 · 2026-12-02", "items": ["Medyk bez krzyża leczy także sąsiada pod sobą – traci tylko leczenie po skosie.", "Skin 3D: odłamki zestrzelonych jednostek zawsze lecą pod żywymi jednostkami (nie zasłaniają wyższych rzędów)."]}, {"v": "v0.54.0 · 2026-12-02", "items": ["Medyk: pierwsze trafienie niszczy mu czerwony krzyż (w Skin 3D krzyż rozsypuje się na kawałki, w 2D znika z czerwonym rozbłyskiem). Bez krzyża medyk leczy już tylko sąsiadów po bokach i nad sobą – nie po skosie i nie pod sobą. Drugie trafienie niszczy korpus.", "Nowy opis medyka w samouczku i na liście wrogów."]}, {"v": "v0.53.6 · 2026-12-02", "items": ["Skin 3D: rozsypanie na kawałki dla wszystkich jednostek 3D – zwykłego myśliwca (też pancernego i kamikaze), dwójkowego, tarczownika, medyka (z krzyżem) i rozpadającego się. Odłamki wrogów lecą w górę i odpływają w tło.", "Zestrzelony statek i skrzydłowi w Skin 3D też się rozsypują – ich odłamki lecą w dół (w tył statku)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
