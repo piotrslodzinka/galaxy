@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.55.2
+//  GALAXY – prototyp v0.55.3
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.55.2',
+  version: 'v0.55.3',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -4303,7 +4303,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.55.2 · 2026-12-02", "items": ["Trening: mniejsze odstępy między opcjami (na niskich ekranach opcje dopasowują się do miejsca).", "Trening Premium: komunikat „Nie masz odblokowanych opcji premium” / „Włącz co najmniej jedną opcję premium” na czerwono, tuż pod nagłówkiem PREMIUM (nie nachodzi już na opcje)."]}, {"v": "v0.55.1 · 2026-12-02", "items": ["Trening: po wyborze poziomu wybierasz tryb – Classic (tylko pojedynczy strzał, bez ulepszeń i kapsuł), Basic (standardowe ulepszenia) albo Premium (Basic + opcje premium). Pod zakładką krótki opis trybu.", "Basic i Premium: na start wszystko na maksa, co jest dostępne na danym poziomie (obaj skrzydłowi, pełne przyspieszenie, zmniejszenie, gdy działa; w Premium wszystkie odblokowane opcje premium). Ustawienia można dostosować.", "Premium wymaga co najmniej jednej włączonej opcji premium – inaczej przycisk Start jest nieaktywny.", "Zmniejszenie: przy poziomach, na których nie działa, widać „niedostępne na tym poziomie”.", "Ekran wyniku treningu: nowa pozycja „Trening” – powrót do wyboru poziomu (obok Jeszcze raz / Zmień ustawienia / Menu główne)."]}, {"v": "v0.55.0 · 2026-12-02", "items": ["Nowa pozycja menu Trening (pod „Graj”): wybierasz jeden poziom 1–50 i ulepszenia na start, a gra mierzy czas przejścia.", "Dostępne są poziomy do najwyższego, do którego doszedłeś w grze (nie trzeba go przejść). Utrudnienia i układ eskadry – jak w grze. Zapas 3 statki; utrata wszystkich kończy próbę.", "Ulepszenia na start: Basic – skrzydłowi (lewy, prawy, obaj), przyspieszenie, zmniejszenie; Premium – działka rakietowe, pancerz skrzydłowych, pełna bomba zagłady, pełna aura ochronna (tylko odblokowane w Premium).", "Rekordy czasu osobno w trzech kategoriach: Classic (bez ulepszeń i bez kapsuł), Basic, Premium. Czas liczony jak bonus za czas – od ustawienia się eskadry.", "Trening nie zmienia kampanii: „Kontynuuj”, najlepszy wynik, wyniki, statystyki i punkty kontynuacji zostają bez zmian."]}, {"v": "v0.54.3 · 2026-12-02", "items": ["Skin 3D: zielony myśliwiec BONUS też jest bryłą 3D (ten sam model co zwykły myśliwiec).", "Skin 3D: odłamki rozsypują się zależnie od miejsca trafienia – 5 stref: skrajnie lewo, lewo, środek, prawo, skrajnie prawo. Trafienie z lewej odrzuca odłamki w prawo (skrajne – mocniej), centralne – jak dotąd. Przy bombie odłamki lecą od wybuchu."]}, {"v": "v0.54.2 · 2026-12-02", "items": ["Skin 3D włączony domyślnie dla wszystkich – także dla testerów i graczy, którzy wcześniej zapisali ustawienia Premium. Można go wyłączyć w Premium → WYGLĄD."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.55.3 · 2026-12-02", "items": ["Trening – wybór poziomu: przy numerze poziomu kropki zapisanych rekordów – biała (Classic), niebieska (Basic), żółta (Premium).", "Poziomy z bossem mają czerwoną ramkę (zamiast złotej kropki)."]}, {"v": "v0.55.2 · 2026-12-02", "items": ["Trening: mniejsze odstępy między opcjami (na niskich ekranach opcje dopasowują się do miejsca).", "Trening Premium: komunikat „Nie masz odblokowanych opcji premium” / „Włącz co najmniej jedną opcję premium” na czerwono, tuż pod nagłówkiem PREMIUM (nie nachodzi już na opcje)."]}, {"v": "v0.55.1 · 2026-12-02", "items": ["Trening: po wyborze poziomu wybierasz tryb – Classic (tylko pojedynczy strzał, bez ulepszeń i kapsuł), Basic (standardowe ulepszenia) albo Premium (Basic + opcje premium). Pod zakładką krótki opis trybu.", "Basic i Premium: na start wszystko na maksa, co jest dostępne na danym poziomie (obaj skrzydłowi, pełne przyspieszenie, zmniejszenie, gdy działa; w Premium wszystkie odblokowane opcje premium). Ustawienia można dostosować.", "Premium wymaga co najmniej jednej włączonej opcji premium – inaczej przycisk Start jest nieaktywny.", "Zmniejszenie: przy poziomach, na których nie działa, widać „niedostępne na tym poziomie”.", "Ekran wyniku treningu: nowa pozycja „Trening” – powrót do wyboru poziomu (obok Jeszcze raz / Zmień ustawienia / Menu główne)."]}, {"v": "v0.55.0 · 2026-12-02", "items": ["Nowa pozycja menu Trening (pod „Graj”): wybierasz jeden poziom 1–50 i ulepszenia na start, a gra mierzy czas przejścia.", "Dostępne są poziomy do najwyższego, do którego doszedłeś w grze (nie trzeba go przejść). Utrudnienia i układ eskadry – jak w grze. Zapas 3 statki; utrata wszystkich kończy próbę.", "Ulepszenia na start: Basic – skrzydłowi (lewy, prawy, obaj), przyspieszenie, zmniejszenie; Premium – działka rakietowe, pancerz skrzydłowych, pełna bomba zagłady, pełna aura ochronna (tylko odblokowane w Premium).", "Rekordy czasu osobno w trzech kategoriach: Classic (bez ulepszeń i bez kapsuł), Basic, Premium. Czas liczony jak bonus za czas – od ustawienia się eskadry.", "Trening nie zmienia kampanii: „Kontynuuj”, najlepszy wynik, wyniki, statystyki i punkty kontynuacji zostają bez zmian."]}, {"v": "v0.54.3 · 2026-12-02", "items": ["Skin 3D: zielony myśliwiec BONUS też jest bryłą 3D (ten sam model co zwykły myśliwiec).", "Skin 3D: odłamki rozsypują się zależnie od miejsca trafienia – 5 stref: skrajnie lewo, lewo, środek, prawo, skrajnie prawo. Trafienie z lewej odrzuca odłamki w prawo (skrajne – mocniej), centralne – jak dotąd. Przy bombie odłamki lecą od wybuchu."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -4594,10 +4594,14 @@ function drawTrainGrid() {
   const G = trainGrid(), mx = trainMaxLv();
   for (const c of G.cells) {
     const on = c.lv <= mx, sel = c.lv === trainOpt.lv, cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+    const rc0 = l => trainRec[l] && Object.keys(trainRec[l]).length;
+    const boss = c.lv % CFG.bossEvery === 0;                  // v0.55.3: poziom z bossem – czerwona ramka
     if (sel) { roundRectPath(c.x + 8, c.y + 6, c.w - 16, c.h - 12, 16); ctx.fillStyle = CFG.colors.ship; ctx.fill(); }
-    else if (on) { roundRectPath(c.x + 8, c.y + 6, c.w - 16, c.h - 12, 16); ctx.lineWidth = 3; ctx.strokeStyle = '#2a3352'; ctx.stroke(); }
-    text(String(c.lv), cx, cy, 36, sel ? CFG.colors.buttonText : on ? CFG.colors.text : '#3a4568', sel ? '800' : '700');
-    if (c.lv % CFG.bossEvery === 0) { ctx.fillStyle = on ? PREM_GOLD : '#4a4020'; ctx.beginPath(); ctx.arc(c.x + c.w - 24, c.y + 20, 6, 0, Math.PI * 2); ctx.fill(); }   // poziom z bossem
+    if (boss || (on && !sel)) { roundRectPath(c.x + 8, c.y + 6, c.w - 16, c.h - 12, 16); ctx.lineWidth = boss ? 4 : 3; ctx.strokeStyle = boss ? (on ? CFG.colors.boss : '#4a2226') : '#2a3352'; ctx.stroke(); }
+    text(String(c.lv), rc0(c.lv) ? cx - 22 : cx, cy, 36, sel ? CFG.colors.buttonText : on ? CFG.colors.text : '#3a4568', sel ? '800' : '700');
+    const rc = trainRec[c.lv];                                 // v0.55.3: kropki rekordów – Classic biała, Basic niebieska, Premium żółta
+    if (rc) ['classic', 'basic', 'premium'].forEach((k, i) => { if (rc[k] == null) return; const x = c.x + c.w - 60 + i * 17, y = cy;   // stałe miejsca: Classic, Basic, Premium
+      ctx.beginPath(); ctx.arc(x, y, 6.5, 0, Math.PI * 2); ctx.fillStyle = sel ? CFG.colors.buttonText : TRAIN_CAT_COL()[k]; ctx.fill(); });
   }
   const rec = trainRec[trainOpt.lv] || {}, cc = TRAIN_CAT_COL();
   text(`Rekordy – poziom ${trainOpt.lv}${trainOpt.lv % CFG.bossEvery === 0 ? ' (boss)' : ''}`, SX(), G.ry, 30, CFG.colors.muted, '600', 'left');
