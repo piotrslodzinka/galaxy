@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.54.0
+//  GALAXY – prototyp v0.54.1
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.54.0',
+  version: 'v0.54.1',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -1817,7 +1817,7 @@ function medicHeal(f) {
   const pitch = g.fw * (1 + CFG.gapPct), rowH = g.fh + g.fw * CFG.gapPct, cap = NT.medicMaxArmor + 1;
   const c = g.fighters.filter(o => o !== f && o.state === 'formation' && o.sx !== undefined && o.type !== 'medic' && o.hp < cap &&
     Math.abs(o.sx - f.sx) <= NT.medicRange * pitch + 1 && Math.abs(o.sy - f.sy) <= rowH * 1.1 &&
-    (!f.crossLost || (Math.abs(o.sy - f.sy) < rowH * 0.5) || (o.sy < f.sy && Math.abs(o.sx - f.sx) < pitch * 0.5)));   // v0.54.0: bez krzyża – tylko po bokach i nad sobą (bez skosów i bez dołu)
+    (!f.crossLost || (Math.abs(o.sy - f.sy) < rowH * 0.5) || Math.abs(o.sx - f.sx) < pitch * 0.5));   // v0.54.1: bez krzyża – po bokach, nad i pod sobą (bez skosów)
   if (!c.length) return;
   for (const o of c) { o.hp += 1; o.maxHp = Math.max(o.maxHp, o.hp); }
   f.heal = { t: 0, to: c };
@@ -3693,17 +3693,23 @@ function drawGame() {
   drawShipAxis();                                             // v0.24.0: opcja „Pokaż oś statku”
   if (g.boss) drawBoss();
   const sk = skin3d(), f3 = [], fl3 = [];                    // v0.52.0: Skin 3D – zwykłe myśliwce rysowane razem jednym przebiegiem
+  if (sk) {                                                  // v0.54.1: odłamki rysowane najpierw – zawsze pod żywymi jednostkami (2D i 3D)
+    const d3 = [];
+    for (const f of g.fighters) if (SKIN3D_TYPES[f.type] && f.state === 'dying' && !f.splash) { const bx3 = SKIN3D_BOX[f.type] || [1, 1];
+      d3.push({ m: SKIN3D_TYPES[f.type], x: f.x, y: f.y, w: g.fw * (f.scale || 1) * bx3[0], h: g.fh * (f.scale || 1) * bx3[1], roll: 0, col: baseColor(f), down: true, shatter: f.dt, seed: f.seed3 ||= 1 + Math.floor(Math.random() * 2e9), parts: f.crossLost ? 'body' : null }); }
+    if (g.crossFx) for (const c of g.crossFx) d3.push({ m: 'medic', x: c.x, y: c.y, w: c.w, h: c.h, roll: 0, col: '#ffffff', down: true, shatter: c.t, seed: c.seed, parts: 'rest' });
+    if (d3.length) R3.render(d3, 0, 0, g.FW, g.FH);
+  }
   for (const f of g.fighters) {
     if (f.state === 'dead' || (f.state === 'entering' && f.hidden)) continue;
     const { shape, color, alpha, narrow, raw } = fighterLook(f);
-    if (sk && SKIN3D_TYPES[f.type] && f.state === 'dying' && !f.splash) { const bx3 = SKIN3D_BOX[f.type] || [1, 1]; f3.push({ m: SKIN3D_TYPES[f.type], x: f.x, y: f.y, w: g.fw * (f.scale || 1) * bx3[0], h: g.fh * (f.scale || 1) * bx3[1], roll: 0, col: baseColor(f), down: true, shatter: f.dt, seed: f.seed3 ||= 1 + Math.floor(Math.random() * 2e9), parts: f.crossLost ? 'body' : null }); continue; }
+    if (sk && SKIN3D_TYPES[f.type] && f.state === 'dying' && !f.splash) continue;   // v0.54.1: odłamki już narysowane (pod spodem)
     if (sk && SKIN3D_TYPES[f.type] && f.state !== 'dying') { const bx3 = SKIN3D_BOX[f.type] || [1, 1]; f3.push({ m: SKIN3D_TYPES[f.type], x: f.x, y: f.y, w: g.fw * (f.scale || 1) * bx3[0], h: g.fh * (f.scale || 1) * bx3[1], roll: -diveTiltOf(f) * CFG.skin3dRollDeg * Math.PI / 180, col: raw || color, a: alpha ?? 1, down: true, parts: f.crossLost ? 'body' : null }); fl3.push([f, color, alpha]); continue; }
     if (f.state === 'dying') { if (!f.splash) drawFighterDying(f); }
     else if (TYPE_CFG[f.type]) { NOCROSS = !!f.crossLost; drawTypeShape(f.type, f.x, f.y, g.fw * (f.scale || 1) * (narrow || 1), g.fh * (f.scale || 1), color, alpha ?? 1); NOCROSS = false; }
     else drawPoly(shape, color, alpha ?? 1);
     if (f.hp > 1 && f.state !== 'dying') drawHitDots(f, color, alpha ?? 1);
   }
-  if (sk && g.crossFx) for (const c of g.crossFx) f3.push({ m: 'medic', x: c.x, y: c.y, w: c.w, h: c.h, roll: 0, col: '#ffffff', down: true, shatter: c.t, seed: c.seed, parts: 'rest' });   // v0.54.0: rozsypany krzyż
   if (f3.length) { R3.render(f3, 0, 0, g.FW, g.FH); for (const [f, c, a] of fl3) if (f.hp > 1 && f.state !== 'dying') drawHitDots(f, c, a ?? 1); }
   if (g.squad) drawSquadWarn(g.squad);                       // v0.41.0
   drawTypeExtras();
@@ -4279,7 +4285,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.54.0 · 2026-12-02", "items": ["Medyk: pierwsze trafienie niszczy mu czerwony krzyż (w Skin 3D krzyż rozsypuje się na kawałki, w 2D znika z czerwonym rozbłyskiem). Bez krzyża medyk leczy już tylko sąsiadów po bokach i nad sobą – nie po skosie i nie pod sobą. Drugie trafienie niszczy korpus.", "Nowy opis medyka w samouczku i na liście wrogów."]}, {"v": "v0.53.6 · 2026-12-02", "items": ["Skin 3D: rozsypanie na kawałki dla wszystkich jednostek 3D – zwykłego myśliwca (też pancernego i kamikaze), dwójkowego, tarczownika, medyka (z krzyżem) i rozpadającego się. Odłamki wrogów lecą w górę i odpływają w tło.", "Zestrzelony statek i skrzydłowi w Skin 3D też się rozsypują – ich odłamki lecą w dół (w tył statku)."]}, {"v": "v0.53.5 · 2026-12-02", "items": ["Skin 3D: odłamki strzelca dostają odrzut w tył – lecą w górę ekranu (jak eskadra cofająca się przed nami), łagodnie zwalniają, maleją i ciemnieją, odpływając w stronę tła. Nie spadają już w pole widzenia statku."]}, {"v": "v0.53.4 · 2026-12-02", "items": ["Skin 3D: zestrzelony strzelec rozsypuje się na kawałki – bryła pęka na ok. 10 odłamków, które rozlatują się na boki, obracają, opadają w dół i gasną. Bez białego błysku."]}, {"v": "v0.53.3 · 2026-12-02", "items": ["Skin 3D: wyraźny cień także wtedy, gdy eskadra stoi w szyku – lewa strona każdej bryły jest ciemna, prawa jasna. Światło pada bardziej z boku (z prawej), a słabe światło z lewej sprawia, że bryła w cieniu nie znika na ciemnym tle."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.54.1 · 2026-12-02", "items": ["Medyk bez krzyża leczy także sąsiada pod sobą – traci tylko leczenie po skosie.", "Skin 3D: odłamki zestrzelonych jednostek zawsze lecą pod żywymi jednostkami (nie zasłaniają wyższych rzędów)."]}, {"v": "v0.54.0 · 2026-12-02", "items": ["Medyk: pierwsze trafienie niszczy mu czerwony krzyż (w Skin 3D krzyż rozsypuje się na kawałki, w 2D znika z czerwonym rozbłyskiem). Bez krzyża medyk leczy już tylko sąsiadów po bokach i nad sobą – nie po skosie i nie pod sobą. Drugie trafienie niszczy korpus.", "Nowy opis medyka w samouczku i na liście wrogów."]}, {"v": "v0.53.6 · 2026-12-02", "items": ["Skin 3D: rozsypanie na kawałki dla wszystkich jednostek 3D – zwykłego myśliwca (też pancernego i kamikaze), dwójkowego, tarczownika, medyka (z krzyżem) i rozpadającego się. Odłamki wrogów lecą w górę i odpływają w tło.", "Zestrzelony statek i skrzydłowi w Skin 3D też się rozsypują – ich odłamki lecą w dół (w tył statku)."]}, {"v": "v0.53.5 · 2026-12-02", "items": ["Skin 3D: odłamki strzelca dostają odrzut w tył – lecą w górę ekranu (jak eskadra cofająca się przed nami), łagodnie zwalniają, maleją i ciemnieją, odpływając w stronę tła. Nie spadają już w pole widzenia statku."]}, {"v": "v0.53.4 · 2026-12-02", "items": ["Skin 3D: zestrzelony strzelec rozsypuje się na kawałki – bryła pęka na ok. 10 odłamków, które rozlatują się na boki, obracają, opadają w dół i gasną. Bez białego błysku."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -4312,7 +4318,7 @@ const ABOUT = {
     { en: 'slash', t: 'Ukośnik', d: 'Pocisk po skosie – uważaj przy krawędziach.' },
     { en: 'cluster', t: 'Kasetowy', d: 'Zrzuca bombę, która rozpada się na odłamki. Bombę można zestrzelić.' },
     { en: 'rocket', t: 'Rakietowiec', d: 'Rakieta skręca za statkiem. Zestrzel ją albo zrób unik w ostatniej chwili.' },
-    { en: 'medic', t: 'Medyk', d: 'Co 5 s dokłada sąsiadom kropkę pancerza. Pierwsze trafienie niszczy krzyż – potem leczy tylko boki i górę.' },
+    { en: 'medic', t: 'Medyk', d: 'Co 5 s dokłada sąsiadom kropkę pancerza. Pierwsze trafienie niszczy krzyż – potem nie leczy po skosie.' },
     { en: 'shield', t: 'Tarczownik', d: 'Łuk z płyt osłania 3 pola pod nim. Każda płyta pęka od trafienia; trafiony Tarczownik traci cały łuk.' },
     { en: 'bonus', t: 'Zielony statek', d: 'Gdy BONUS dojdzie do zera, dołącza do eskadry. Wytrzymuje 5 trafień i daje premię.' }],
   boss: [
@@ -4786,7 +4792,7 @@ const HINT_TEXT = {
   type_rocket:  ['Nowy wróg: Rakietowiec', '#b6f03c', 'Co 7 s wystrzeliwuje rakietę, która namierza Twój statek w górnej połowie planszy, a potem leci prosto. Wykonaj unik lub zestrzel rakietę, zyskując bonus +2 pkt.'],
   type_sniper:  ['Nowy wróg: Snajper', '#c3cbdb', 'Snajper najpierw namierzy Twój statek, wskazując go przerywaną linią, a następnie wystrzeli pocisk 3 razy szybszy od standardowego. Lepiej nie stój na linii strzału!'],
   type_shield:  ['Nowy wróg: Tarczownik', '#e0b0ff', 'Nie strzela, ale osłania siebie i dwóch sąsiadów łukiem z płyt. Każdy strzał rozbija jedną płytę – przez wyrwę strzały przechodzą. Trafiony Tarczownik traci cały łuk.'],   // v0.42.0
-  type_medic:   ['Nowy wróg: Medyk', '#f4f6fb', 'Nie strzela, ale co 5 s dokłada wszystkim sąsiadom po kropce pancerza – aż do 4 kropek – i odbudowuje te, które stracili. Pierwsze trafienie niszczy mu krzyż: od tej chwili leczy już tylko sąsiadów z boków i nad sobą. Drugie trafienie go niszczy.']
+  type_medic:   ['Nowy wróg: Medyk', '#f4f6fb', 'Nie strzela, ale co 5 s dokłada wszystkim sąsiadom po kropce pancerza – aż do 4 kropek – i odbudowuje te, które stracili. Pierwsze trafienie niszczy mu krzyż: od tej chwili nie leczy po skosie – tylko sąsiadów z boków, nad i pod sobą. Drugie trafienie go niszczy.']
 };
 const HINT_IDS = ['controls', ...Object.keys(HINT_TEXT)];
 let hint = null;                                               // otwarta podpowiedź: { list: [{ id, targets }], i }
