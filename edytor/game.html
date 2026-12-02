@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.55.0
+//  GALAXY – prototyp v0.55.1
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.55.0',
+  version: 'v0.55.1',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -4303,7 +4303,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.55.0 · 2026-12-02", "items": ["Nowa pozycja menu Trening (pod „Graj”): wybierasz jeden poziom 1–50 i ulepszenia na start, a gra mierzy czas przejścia.", "Dostępne są poziomy do najwyższego, do którego doszedłeś w grze (nie trzeba go przejść). Utrudnienia i układ eskadry – jak w grze. Zapas 3 statki; utrata wszystkich kończy próbę.", "Ulepszenia na start: Basic – skrzydłowi (lewy, prawy, obaj), przyspieszenie, zmniejszenie; Premium – działka rakietowe, pancerz skrzydłowych, pełna bomba zagłady, pełna aura ochronna (tylko odblokowane w Premium).", "Rekordy czasu osobno w trzech kategoriach: Classic (bez ulepszeń i bez kapsuł), Basic, Premium. Czas liczony jak bonus za czas – od ustawienia się eskadry.", "Trening nie zmienia kampanii: „Kontynuuj”, najlepszy wynik, wyniki, statystyki i punkty kontynuacji zostają bez zmian."]}, {"v": "v0.54.3 · 2026-12-02", "items": ["Skin 3D: zielony myśliwiec BONUS też jest bryłą 3D (ten sam model co zwykły myśliwiec).", "Skin 3D: odłamki rozsypują się zależnie od miejsca trafienia – 5 stref: skrajnie lewo, lewo, środek, prawo, skrajnie prawo. Trafienie z lewej odrzuca odłamki w prawo (skrajne – mocniej), centralne – jak dotąd. Przy bombie odłamki lecą od wybuchu."]}, {"v": "v0.54.2 · 2026-12-02", "items": ["Skin 3D włączony domyślnie dla wszystkich – także dla testerów i graczy, którzy wcześniej zapisali ustawienia Premium. Można go wyłączyć w Premium → WYGLĄD."]}, {"v": "v0.54.1 · 2026-12-02", "items": ["Medyk bez krzyża leczy także sąsiada pod sobą – traci tylko leczenie po skosie.", "Skin 3D: odłamki zestrzelonych jednostek zawsze lecą pod żywymi jednostkami (nie zasłaniają wyższych rzędów)."]}, {"v": "v0.54.0 · 2026-12-02", "items": ["Medyk: pierwsze trafienie niszczy mu czerwony krzyż (w Skin 3D krzyż rozsypuje się na kawałki, w 2D znika z czerwonym rozbłyskiem). Bez krzyża medyk leczy już tylko sąsiadów po bokach i nad sobą – nie po skosie i nie pod sobą. Drugie trafienie niszczy korpus.", "Nowy opis medyka w samouczku i na liście wrogów."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.55.1 · 2026-12-02", "items": ["Trening: po wyborze poziomu wybierasz tryb – Classic (tylko pojedynczy strzał, bez ulepszeń i kapsuł), Basic (standardowe ulepszenia) albo Premium (Basic + opcje premium). Pod zakładką krótki opis trybu.", "Basic i Premium: na start wszystko na maksa, co jest dostępne na danym poziomie (obaj skrzydłowi, pełne przyspieszenie, zmniejszenie, gdy działa; w Premium wszystkie odblokowane opcje premium). Ustawienia można dostosować.", "Premium wymaga co najmniej jednej włączonej opcji premium – inaczej przycisk Start jest nieaktywny.", "Zmniejszenie: przy poziomach, na których nie działa, widać „niedostępne na tym poziomie”.", "Ekran wyniku treningu: nowa pozycja „Trening” – powrót do wyboru poziomu (obok Jeszcze raz / Zmień ustawienia / Menu główne)."]}, {"v": "v0.55.0 · 2026-12-02", "items": ["Nowa pozycja menu Trening (pod „Graj”): wybierasz jeden poziom 1–50 i ulepszenia na start, a gra mierzy czas przejścia.", "Dostępne są poziomy do najwyższego, do którego doszedłeś w grze (nie trzeba go przejść). Utrudnienia i układ eskadry – jak w grze. Zapas 3 statki; utrata wszystkich kończy próbę.", "Ulepszenia na start: Basic – skrzydłowi (lewy, prawy, obaj), przyspieszenie, zmniejszenie; Premium – działka rakietowe, pancerz skrzydłowych, pełna bomba zagłady, pełna aura ochronna (tylko odblokowane w Premium).", "Rekordy czasu osobno w trzech kategoriach: Classic (bez ulepszeń i bez kapsuł), Basic, Premium. Czas liczony jak bonus za czas – od ustawienia się eskadry.", "Trening nie zmienia kampanii: „Kontynuuj”, najlepszy wynik, wyniki, statystyki i punkty kontynuacji zostają bez zmian."]}, {"v": "v0.54.3 · 2026-12-02", "items": ["Skin 3D: zielony myśliwiec BONUS też jest bryłą 3D (ten sam model co zwykły myśliwiec).", "Skin 3D: odłamki rozsypują się zależnie od miejsca trafienia – 5 stref: skrajnie lewo, lewo, środek, prawo, skrajnie prawo. Trafienie z lewej odrzuca odłamki w prawo (skrajne – mocniej), centralne – jak dotąd. Przy bombie odłamki lecą od wybuchu."]}, {"v": "v0.54.2 · 2026-12-02", "items": ["Skin 3D włączony domyślnie dla wszystkich – także dla testerów i graczy, którzy wcześniej zapisali ustawienia Premium. Można go wyłączyć w Premium → WYGLĄD."]}, {"v": "v0.54.1 · 2026-12-02", "items": ["Medyk bez krzyża leczy także sąsiada pod sobą – traci tylko leczenie po skosie.", "Skin 3D: odłamki zestrzelonych jednostek zawsze lecą pod żywymi jednostkami (nie zasłaniają wyższych rzędów)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -4561,7 +4561,7 @@ function premiumTap(p) {
 // Czas jak bonus za czas w grze – od ustawienia się eskadry do zestrzelenia ostatniego wroga.
 const TRAIN_MAX = 50;
 let trainOpen = null;                                          // null | 'grid' | 'setup'
-const trainOpt = Object.assign({ lv: 1, pods: 'none', rapid: 0, shrink: false, rockets: false, podArmor: 0, bomb: false, aura: false }, loadJSON('galaxy_train_opt', {}));
+const trainOpt = Object.assign({ lv: 1, mode: 'basic', set: null, setLv: 0 }, loadJSON('galaxy_train_opt', {}));   // v0.55.1: tryb i ustawienia Basic / Premium
 let trainRec = loadJSON('galaxy_train_rec', {});                // { poziom: { classic: s, basic: s, premium: s } }
 let trainMax = loadJSON('galaxy_max_lv', null);                // najwyższy poziom, do którego gracz doszedł w grze (null – do wyliczenia z zapisów)
 function trainMaxLv() {
@@ -4574,14 +4574,6 @@ function trainMaxLv() {
 }
 function trainReached(lv) { if (trainMax == null) trainMaxLv(); if (lv > trainMax) { trainMax = lv; saveJSON('galaxy_max_lv', trainMax); } }
 const trainSlots = lv => CFG.rapidSlotsBase + Math.floor((lv - 1) / (2 * CFG.bossEvery));
-function trainEff() {                                          // ustawienia faktycznie użyte (opcje premium tylko odblokowane)
-  const o = trainOpt;
-  const e = { pods: o.pods, rapid: clamp(o.rapid | 0, 0, trainSlots(o.lv)), shrink: !!o.shrink,
-    rockets: !!(o.rockets && premium.rockets), podArmor: premium.podArmor && o.pods !== 'none' ? clamp(o.podArmor | 0, 0, CFG.podArmorMax) : 0,
-    bomb: !!(o.bomb && premium.bomb), aura: !!(o.aura && premium.aura) };
-  e.cat = e.rockets || e.podArmor || e.bomb || e.aura ? 'premium' : e.pods !== 'none' || e.rapid || e.shrink ? 'basic' : 'classic';
-  return e;
-}
 const TRAIN_CAT = { classic: 'Classic', basic: 'Basic', premium: 'Premium' };
 const TRAIN_CAT_COL = () => ({ classic: CFG.colors.text, basic: CFG.colors.ship, premium: PREM_GOLD });
 const fmtTime = s => s == null ? '—' : `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0').replace('.', ',')}`;
@@ -4615,26 +4607,66 @@ function drawTrainGrid() {
 function trainGridTap(p) {
   if (backHit(p)) { trainOpen = null; SFX.play('menu'); return; }
   const G = trainGrid();
-  if (inRect(p, G.go)) { SFX.play('menu'); trainOpen = 'setup'; trainSave(); return; }
+  if (inRect(p, G.go)) { SFX.play('menu'); trainPrepare(false); if (trainOpt.mode === 'premium' && !trainPremAny()) trainOpt.mode = 'basic'; trainOpen = 'setup'; trainSave(); return; }
   const c = G.cells.find(q => inRect(p, q));
   if (c && c.lv <= trainMaxLv()) { trainOpt.lv = c.lv; SFX.play('menu'); trainSave(); }
 }
 
-// --- ustawienia poziomu ---
+// --- ustawienia poziomu (v0.55.1: tryb Classic / Basic / Premium, domyślnie wszystko, co dostępne) ---
+const TRAIN_MODES = ['classic', 'basic', 'premium'];
+const TRAIN_PK = ['rockets', 'podArmor', 'bomb', 'aura'];          // opcje premium do wyboru w treningu
+const trainPremAny = () => TRAIN_PK.some(k => premium[k]);
+function trainShrinkOk(lv) {                                     // czy na poziomie myśliwce są mniejsze od statku (zmniejszenie działa)
+  try {
+    if (!isCampaign()) return true;
+    if (lv % CFG.bossEvery === 0) return STAGES[diffParams(campaignDiff(lv)).stage - 1].size < 0.999;
+    const gr = campGrid(lv); return gr ? campSize(gr)[1] < 0.999 : true;
+  } catch (e) { return true; }
+}
+function trainDefaults(mode, lv) {                              // Basic / Premium – na maksa, co dostępne na tym poziomie
+  const o = { pods: 'both', rapid: trainSlots(lv), shrink: trainShrinkOk(lv) };
+  if (mode === 'premium') { o.rockets = !!premium.rockets; o.podArmor = premium.podArmor ? CFG.podArmorMax : 0; o.bomb = !!premium.bomb; o.aura = !!premium.aura; }
+  return o;
+}
+function trainPrepare(force) {                                  // wejście do ustawień: nowy poziom – ustawienia domyślne
+  const lv = trainOpt.lv;
+  if (force || !trainOpt.set || trainOpt.setLv !== lv) { trainOpt.set = { basic: trainDefaults('basic', lv), premium: trainDefaults('premium', lv) }; trainOpt.setLv = lv; }
+  if (!TRAIN_MODES.includes(trainOpt.mode)) trainOpt.mode = 'classic';
+}
+const trainCur = () => trainOpt.mode === 'classic' ? null : trainOpt.set[trainOpt.mode];
+function trainEff() {
+  trainPrepare(false);
+  const m = trainOpt.mode, o = trainCur() || {}, lv = trainOpt.lv;
+  const e = { cat: m, pods: 'none', rapid: 0, shrink: false, rockets: false, podArmor: 0, bomb: false, aura: false };
+  if (m !== 'classic') { e.pods = o.pods; e.rapid = clamp(o.rapid | 0, 0, trainSlots(lv)); e.shrink = !!o.shrink && trainShrinkOk(lv); }
+  if (m === 'premium') { e.rockets = !!(o.rockets && premium.rockets); e.podArmor = premium.podArmor && e.pods !== 'none' ? clamp(o.podArmor | 0, 0, CFG.podArmorMax) : 0; e.bomb = !!(o.bomb && premium.bomb); e.aura = !!(o.aura && premium.aura); }
+  e.ok = m !== 'premium' || e.rockets || e.podArmor > 0 || e.bomb || e.aura;   // Premium – co najmniej jedna opcja premium
+  return e;
+}
+const TRAIN_DESC = {
+  classic: 'Strzelasz tylko pojedynczym strzałem – bez żadnych ulepszeń. Kapsuły nie wypadają.',
+  basic: 'Masz standardowe ulepszenia – na start wszystko, co jest dostępne na tym poziomie. Możesz je dostosować.',
+  premium: 'Masz wszystko z Basic i opcje premium – na start wszystkie dostępne. Możesz je dostosować; co najmniej jedna opcja premium musi być włączona.' };
 function trainSetupLayout() {
-  const x0 = SX(), xr = L.fx + L.fw - 70, k = clamp((L.fh - 1330) / 300 + 0.85, 0.82, 1), st = 112 * k;
-  let y = L.fy + 250; const rows = [];
-  rows.push({ sec: 'BASIC', y }); y += 70 * k;
-  rows.push({ k: 'pods', t: 'Skrzydłowi', y }); y += st;
-  rows.push({ k: 'rapid', t: 'Przyspieszenie', y }); y += st;
-  rows.push({ k: 'shrink', t: 'Zmniejszenie', d: 'gdy myśliwce mniejsze od statku', y }); y += st;
-  rows.push({ sec: 'PREMIUM', y: y + 10 * k }); y += 80 * k;
-  rows.push({ k: 'rockets', t: 'Działka rakietowe', y }); y += st;
-  rows.push({ k: 'podArmor', t: 'Pancerz skrzydłowych', d: 'kropki pancerza', y }); y += st;
-  rows.push({ k: 'bomb', t: 'Bomba zagłady – pełna', y }); y += st;
-  rows.push({ k: 'aura', t: 'Aura ochronna – pełna', y }); y += st;
-  const go = { x: x0, y: Math.min(y + 90 * k, L.fy + L.fh - 140), w: L.fw - 140, h: 104 };
-  return { rows, x0, xr, go, info: go.y - 44 * k };
+  const x0 = SX(), xr = L.fx + L.fw - 70, k = clamp((L.fh - 1330) / 300 + 0.85, 0.8, 1), st = 104 * k, m = trainOpt.mode;
+  const tabs = textTabs(L.fy + 250, TRAIN_MODES.map(q => TRAIN_CAT[q]));
+  const desc = wrapLines(TRAIN_DESC[m], L.fw - 140, 30);
+  let y = L.fy + 340 + desc.length * 42 + 50 * k; const rows = [];
+  if (m !== 'classic') {
+    rows.push({ sec: 'BASIC', y }); y += 66 * k;
+    rows.push({ k: 'pods', t: 'Skrzydłowi', y }); y += st;
+    rows.push({ k: 'rapid', t: 'Przyspieszenie', y }); y += st;
+    rows.push({ k: 'shrink', t: 'Zmniejszenie', y }); y += st;
+  }
+  if (m === 'premium') {
+    rows.push({ sec: 'PREMIUM', y: y + 8 * k }); y += 74 * k;
+    rows.push({ k: 'rockets', t: 'Działka rakietowe', y }); y += st;
+    rows.push({ k: 'podArmor', t: 'Pancerz skrzydłowych', d: 'kropki pancerza', y }); y += st;
+    rows.push({ k: 'bomb', t: 'Bomba zagłady – pełna', y }); y += st;
+    rows.push({ k: 'aura', t: 'Aura ochronna – pełna', y }); y += st;
+  }
+  const go = { x: x0, y: L.fy + L.fh - 150, w: L.fw - 140, h: 104 };
+  return { rows, x0, xr, go, tabs, desc, info: go.y - 44 };
 }
 const TRAIN_PODS = [['none', 'brak'], ['L', 'L'], ['R', 'P'], ['both', 'oba']];
 function trainSeg(r) { const w = 82, gap = 8, n = TRAIN_PODS.length, x0 = L.fx + L.fw - 70 - n * w - (n - 1) * gap; return TRAIN_PODS.map(([v, l], i) => ({ v, l, x: x0 + i * (w + gap), y: r.y - 30, w, h: 60 })); }
@@ -4643,43 +4675,55 @@ const trainTgl = r => ({ x: L.fx + L.fw - 70 - 100, y: r.y - 27, w: 100, h: 54 }
 const TRAIN_PREM = { rockets: 'rockets', podArmor: 'podArmor', bomb: 'bomb', aura: 'aura' };
 function drawStepBtn(b, label, on) { roundRectPath(b.x, b.y, b.w, b.h, 14); ctx.lineWidth = 3; ctx.strokeStyle = on ? CFG.colors.ship : '#2a3352'; ctx.stroke(); text(label, b.x + b.w / 2, b.y + b.h / 2, 40, on ? CFG.colors.ship : '#3a4568', '800'); }
 function drawTrainSetup() {
+  trainPrepare(false);
   drawScreenBg(); const lv = trainOpt.lv; drawHeader(`Poziom ${lv}`, true, lv % CFG.bossEvery === 0 ? 'boss' : null);
-  text('Trening · ulepszenia na start', SX(), L.fy + 160, 28, CFG.colors.muted, '500', 'left');
-  const S = trainSetupLayout(), E = trainEff();
+  text('Trening · wybierz tryb', SX(), L.fy + 160, 28, CFG.colors.muted, '500', 'left');
+  const S = trainSetupLayout(), E = trainEff(), cc = TRAIN_CAT_COL(), o = trainCur();
+  S.tabs.forEach((r, i) => { const q = TRAIN_MODES[i], on = q === trainOpt.mode, dim = q === 'premium' && !trainPremAny();
+    text(r.l, r.tx, r.y + 36, 34, on ? cc[q] : dim ? '#3a4568' : CFG.colors.muted, on ? '800' : '600', 'left');
+    if (on) { ctx.fillStyle = cc[q]; ctx.fillRect(r.tx, r.y + 60, r.tw, 5); } });
+  S.desc.forEach((l, i) => text(l, S.x0, L.fy + 340 + i * 42, 30, CFG.colors.muted, '500', 'left'));
   for (const r of S.rows) {
     if (r.sec) { text(r.sec, S.x0, r.y, 28, r.sec === 'PREMIUM' ? PREM_GOLD : CFG.colors.ship, '800', 'left'); continue; }
-    const locked = TRAIN_PREM[r.k] && !premium[TRAIN_PREM[r.k]], noPods = r.k === 'podArmor' && trainOpt.pods === 'none';
-    text(r.t, S.x0, r.y - (r.d ? 12 : 0), 36, locked || noPods ? '#5d6a86' : CFG.colors.text, '700', 'left');
-    if (r.d) text(noPods && !locked ? 'najpierw wybierz skrzydłowych' : r.d, S.x0, r.y + 26, 24, CFG.colors.muted, '500', 'left');
+    const locked = TRAIN_PREM[r.k] && !premium[TRAIN_PREM[r.k]], noPods = r.k === 'podArmor' && o.pods === 'none', noShr = r.k === 'shrink' && !trainShrinkOk(lv);
+    const sub = noShr ? 'niedostępne na tym poziomie' : noPods && !locked ? 'najpierw wybierz skrzydłowych' : r.d;
+    text(r.t, S.x0, r.y - (sub ? 12 : 0), 36, locked || noPods || noShr ? '#5d6a86' : CFG.colors.text, '700', 'left');
+    if (sub) text(sub, S.x0, r.y + 26, 24, CFG.colors.muted, '500', 'left');
     if (locked) { text('odblokuj w Premium', S.xr, r.y, 26, PREM_GOLD, '600', 'right'); continue; }
-    if (r.k === 'pods') for (const s of trainSeg(r)) { const on = trainOpt.pods === s.v; roundRectPath(s.x, s.y, s.w, s.h, 14); if (on) { ctx.fillStyle = CFG.colors.ship; ctx.fill(); } else { ctx.lineWidth = 3; ctx.strokeStyle = '#2a3352'; ctx.stroke(); } text(s.l, s.x + s.w / 2, s.y + s.h / 2, 28, on ? CFG.colors.buttonText : CFG.colors.muted, '700'); }
+    if (noShr) continue;
+    if (r.k === 'pods') for (const s of trainSeg(r)) { const on = o.pods === s.v; roundRectPath(s.x, s.y, s.w, s.h, 14); if (on) { ctx.fillStyle = CFG.colors.ship; ctx.fill(); } else { ctx.lineWidth = 3; ctx.strokeStyle = '#2a3352'; ctx.stroke(); } text(s.l, s.x + s.w / 2, s.y + s.h / 2, 28, on ? CFG.colors.buttonText : CFG.colors.muted, '700'); }
     else if (r.k === 'rapid' || r.k === 'podArmor') {
-      const B = trainStep(r), v = r.k === 'rapid' ? E.rapid : (noPods ? 0 : clamp(trainOpt.podArmor | 0, 0, CFG.podArmorMax)), max = r.k === 'rapid' ? trainSlots(lv) : CFG.podArmorMax, dis = noPods;
-      drawStepBtn(B.minus, '−', !dis && v > 0); drawStepBtn(B.plus, '+', !dis && v < max);
-      text(r.k === 'rapid' ? (v ? `+${Math.round(v * CFG.rapidStep * 100)}%` : '0') : String(v), B.vx, r.y, 36, dis ? '#3a4568' : CFG.colors.text, '800');
+      const B = trainStep(r), v = r.k === 'rapid' ? E.rapid : (noPods ? 0 : clamp(o.podArmor | 0, 0, CFG.podArmorMax)), max = r.k === 'rapid' ? trainSlots(lv) : CFG.podArmorMax;
+      drawStepBtn(B.minus, '−', !noPods && v > 0); drawStepBtn(B.plus, '+', !noPods && v < max);
+      text(r.k === 'rapid' ? (v ? `+${Math.round(v * CFG.rapidStep * 100)}%` : '0') : String(v), B.vx, r.y, 36, noPods ? '#3a4568' : CFG.colors.text, '800');
     }
-    else drawToggle(trainTgl(r), r.k === 'shrink' ? trainOpt.shrink : !!trainOpt[r.k]);
+    else drawToggle(trainTgl(r), !!o[r.k]);
   }
-  text(`Zapas: ${CFG.startShips} statki – jak w grze${E.cat === 'classic' ? ' · bez kapsuł' : ''}`, S.x0, S.info, 28, CFG.colors.muted, '500', 'left');
-  const cc = TRAIN_CAT_COL()[E.cat], lab = TRAIN_CAT[E.cat].toUpperCase();
-  ctx.font = `800 26px ${FONT}`; const bw = ctx.measureText(lab).width + 36; roundRectPath(S.xr - bw, S.info - 22, bw, 44, 22); ctx.lineWidth = 3; ctx.strokeStyle = cc; ctx.stroke(); text(lab, S.xr - bw / 2, S.info, 26, cc, '800');
-  const b = S.go; roundRectPath(b.x, b.y, b.w, b.h, 24); ctx.fillStyle = CFG.colors.ship; ctx.fill(); text('Start', b.x + b.w / 2, b.y + b.h / 2, 46, CFG.colors.buttonText, '800');
+  const warn = !E.ok ? (trainPremAny() ? 'Włącz co najmniej jedną opcję premium' : 'Nie masz odblokowanych opcji premium') : null;
+  text(warn || `Zapas: ${CFG.startShips} statki – jak w grze${E.cat === 'classic' ? ' · bez kapsuł' : ''}`, S.x0, S.info, 28, warn ? PREM_GOLD : CFG.colors.muted, warn ? '600' : '500', 'left');
+  const b = S.go; roundRectPath(b.x, b.y, b.w, b.h, 24);
+  if (E.ok) { ctx.fillStyle = CFG.colors.ship; ctx.fill(); } else { ctx.fillStyle = '#141a2e'; ctx.fill(); }
+  text('Start', b.x + b.w / 2, b.y + b.h / 2, 46, E.ok ? CFG.colors.buttonText : '#3a4568', '800');
 }
 function trainSetupTap(p) {
   if (backHit(p)) { trainOpen = 'grid'; SFX.play('menu'); return; }
   const S = trainSetupLayout();
-  if (inRect(p, S.go)) { SFX.play('menu'); trainSave(); trainStart(); return; }
+  const ti = S.tabs.findIndex(r => inRect(p, r));
+  if (ti >= 0) { trainOpt.mode = TRAIN_MODES[ti]; SFX.play('menu'); trainSave(); return; }
+  if (inRect(p, S.go)) { if (!trainEff().ok) return; SFX.play('menu'); trainSave(); trainStart(); return; }
+  const o = trainCur(); if (!o) return;
   for (const r of S.rows) {
-    if (r.sec || Math.abs(p.y - r.y) > 50) continue;
+    if (r.sec || Math.abs(p.y - r.y) > 48) continue;
     if (TRAIN_PREM[r.k] && !premium[TRAIN_PREM[r.k]]) { SFX.play('menu'); trainOpen = null; premiumOpen = true; premiumScroll = 0; return; }   // zablokowana opcja – do ekranu Premium
-    if (r.k === 'pods') { const s = trainSeg(r).find(q => inRect(p, { x: q.x - 4, y: q.y - 20, w: q.w + 8, h: q.h + 40 })); if (s) trainOpt.pods = s.v; }
+    if (r.k === 'shrink' && !trainShrinkOk(trainOpt.lv)) return;
+    if (r.k === 'pods') { const s = trainSeg(r).find(q => inRect(p, { x: q.x - 4, y: q.y - 20, w: q.w + 8, h: q.h + 40 })); if (s) o.pods = s.v; else return; }
     else if (r.k === 'rapid' || r.k === 'podArmor') {
-      if (r.k === 'podArmor' && trainOpt.pods === 'none') return;
+      if (r.k === 'podArmor' && o.pods === 'none') return;
       const B = trainStep(r), max = r.k === 'rapid' ? trainSlots(trainOpt.lv) : CFG.podArmorMax, d = p.x < B.vx ? -1 : 1;
       if (p.x < B.minus.x - 40) return;
-      trainOpt[r.k] = clamp((trainOpt[r.k] | 0) + d, 0, max);
+      o[r.k] = clamp((o[r.k] | 0) + d, 0, max);
     }
-    else trainOpt[r.k] = !trainOpt[r.k];
+    else o[r.k] = !o[r.k];
     SFX.play('menu'); trainSave(); return;
   }
 }
@@ -4730,7 +4774,7 @@ function trainEndLayout() {
     ['Poprzedni rekord', fmtTime(I.prev)], ['Utracone statki', String(I.lost)], ['Celność', I.acc == null ? '—' : I.acc + '%']]
     : [['Kategoria', TRAIN_CAT[I.cat], cc[I.cat]], ['Rekord', fmtTime(I.prev)], ['Celność', I.acc == null ? '—' : I.acc + '%']];
   const sep = L.fy + 260 + rows.length * 62, y0 = sep + 100;
-  const items = [{ key: 'again', icon: 'play', label: 'Jeszcze raz', col: CFG.colors.ship }, { key: 'setup', icon: 'gear', label: 'Zmień ustawienia' }, { key: 'menu', icon: 'home', label: 'Menu' }];
+  const items = [{ key: 'again', icon: 'play', label: 'Jeszcze raz', col: CFG.colors.ship }, { key: 'setup', icon: 'gear', label: 'Zmień ustawienia' }, { key: 'grid', icon: 'target', label: 'Trening', info: 'wybór poziomu' }, { key: 'menu', icon: 'home', label: 'Menu główne' }];
   items.forEach((m, i) => m.y = y0 + i * 112);
   return { rows, sep, items };
 }
@@ -4742,7 +4786,7 @@ function drawTrainEnd() {
   else if (!I.done) text('wszystkie statki utracone', x0, L.fy + 170, 30, CFG.colors.muted, '500', 'left');
   E.rows.forEach(([a, b, c], i) => { const y = L.fy + 260 + i * 62; text(a, x0, y, 34, CFG.colors.muted, '500', 'left'); text(b, xr, y, 40, c || CFG.colors.text, '800', 'right'); });
   ctx.fillStyle = '#1d2440'; ctx.fillRect(x0, E.sep, L.fw - 140, 3);
-  for (const m of E.items) listItem(m.y, m.icon, m.label, { col: m.col, icol: m.col });
+  for (const m of E.items) listItem(m.y, m.icon, m.label, { col: m.col, icol: m.col, info: m.info });
 }
 function trainEndTap(p) {
   if (performance.now() - endShownAt <= 400) return;
@@ -4750,6 +4794,7 @@ function trainEndTap(p) {
   SFX.play('menu');
   if (m.key === 'again') trainStart();
   else if (m.key === 'setup') { TRAIN_NOW = null; state = 'start'; menuReset(); trainOpen = 'setup'; }
+  else if (m.key === 'grid') { TRAIN_NOW = null; state = 'start'; menuReset(); trainOpen = 'grid'; }
   else { TRAIN_NOW = null; state = 'start'; menuReset(); }
 }
 const nickInput = (() => {                                   // v0.45.0: pole nicku – element HTML nad płótnem (klawiatura telefonu)
@@ -6138,7 +6183,7 @@ buildDevPanel();
 // Hak testowy
 window.__galaxy = { CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
   setDiffMode(m) { DIFF_MODE = m; }, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
-  trainStart, openTrain, trainTap: p => trainTap(p), trainOpt, trainEff, trainMaxLv, get trainOpen() { return trainOpen; }, set trainOpen(v) { trainOpen = v; }, get trainRec() { return trainRec; }, get endInfo() { return endInfo; }, trainSetupLayout, trainGrid, trainEndTap: p => trainEndTap(p),
+  trainStart, openTrain, trainTap: p => trainTap(p), trainOpt, trainEff, trainMaxLv, get trainOpen() { return trainOpen; }, set trainOpen(v) { trainOpen = v; }, get trainRec() { return trainRec; }, get endInfo() { return endInfo; }, trainSetupLayout, trainGrid, trainShrinkOk, trainPrepare, trainEndTap: p => trainEndTap(p),
   startGame, newGame, update, render, addScore, destroyPlayer, destroyFighter, setupLevel, bossDie, openStats, statsRows, get statsOpen() { return statsOpen; }, set statsScroll(v) { statsScroll = v; }, get lastStats() { return lastStats; },
   allocation, drawDifficulty, emptyDiff, diffParams, startDive, BG, HINTS, get hint() { return hint; }, set hint(v) { hint = v; }, drawShip, shipHitPoly, podGeom, losePod, SFX, relaunch: (l, m) => launchFighters(l, true, m), get killsTotal() { return g.killsTotal || 0; } };
 
