@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.57.0
+//  GALAXY – prototyp v0.57.1
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.57.0',
+  version: 'v0.57.1',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -4167,7 +4167,13 @@ function drawButton({ b, label, alt, level }) {
 // ---------- v0.47.0: ekrany w stylu menu (mockup „Pauza, Ustawienia, Wyniki, Statystyki – w stylu menu”, decyzja 184) ----------
 // tło jak w grze, tytuł w lewym górnym rogu ze strzałką wstecz (zamiast przycisku „Wróć”), zakładki-napisy z podkreśleniem
 const SX = () => L.fx + 70;                                     // lewa krawędź treści
+function drawBgFull() {                                       // v0.57.1: menu – tło na cały ekran (pole tła powiększone do krawędzi)
+  ctx.fillStyle = CFG.colors.bg; ctx.fillRect(0, 0, LW, LH);
+  const k = Math.max(LW / L.fw, LH / L.fh);
+  ctx.save(); ctx.translate(LW / 2, LH / 2); ctx.scale(k, k); ctx.translate(-L.fw / 2, -L.fh / 2); BG.draw(); ctx.restore();
+}
 function drawScreenBg(dim = 0) {
+  if (state === 'start') { drawBgFull(); drawFrame(); return; }
   ctx.save(); roundRectPath(L.fx, L.fy, L.fw, L.fh, CFG.frameRadiusDp / scale); ctx.fillStyle = CFG.colors.bg; ctx.fill(); ctx.clip(); ctx.translate(L.fx, L.fy); BG.draw(); ctx.restore();
   drawFrame();
 }
@@ -4304,7 +4310,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.57.0 · 2026-12-02", "items": ["Prostsze menu – krok 1: menu główne i jego ekrany (Trening, Premium, Ustawienia, Wyniki, Statystyki, O grze) bez ramki; na dole menu nie ma już logo. W grze ramka zostaje."]}, {"v": "v0.56.1 · 2026-12-02", "items": ["Trening – miniatury eskadr: pancerność pokazana jak w grze – zwykły czerwony myśliwiec z kropkami nad nim (zamiast ciemnych „pancernych”)."]}, {"v": "v0.56.0 · 2026-12-02", "items": ["Trening – wybór poziomu jako lista jeden pod drugim (duże pola, wygodne na telefonie), przewijana palcem lub kółkiem myszy. Dotknięcie poziomu od razu otwiera jego ustawienia – bez przycisku „Dalej”.", "Przy każdym poziomie: miniatura prawdziwego układu eskadry z kampanii (statyczna, 2D – typy myśliwców w swoich kolorach, pancerni z obwódką) i rekordy C / B / P (Classic / Basic / Premium).", "Poziomy z bossem: czerwona ramka, napis „BOSS N” i uproszczony podgląd (boss z eskortą) z liczbą fal posiłków.", "Na górze nazwa kampanii: „Kampania: Pierwsza inwazja” (miejsce na kolejne kampanie). Niedostępne poziomy przygaszone z dopiskiem „dojdź do tego poziomu w grze”."]}, {"v": "v0.55.3 · 2026-12-02", "items": ["Trening – wybór poziomu: przy numerze poziomu kropki zapisanych rekordów – biała (Classic), niebieska (Basic), żółta (Premium).", "Poziomy z bossem mają czerwoną ramkę (zamiast złotej kropki)."]}, {"v": "v0.55.2 · 2026-12-02", "items": ["Trening: mniejsze odstępy między opcjami (na niskich ekranach opcje dopasowują się do miejsca).", "Trening Premium: komunikat „Nie masz odblokowanych opcji premium” / „Włącz co najmniej jedną opcję premium” na czerwono, tuż pod nagłówkiem PREMIUM (nie nachodzi już na opcje)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.57.1 · 2026-12-02", "items": ["Menu i jego ekrany: tło (gwiazdy, planety, eskadry w tle) na całym ekranie, aż do krawędzi – bez pustych pasów u góry i na dole."]}, {"v": "v0.57.0 · 2026-12-02", "items": ["Prostsze menu – krok 1: menu główne i jego ekrany (Trening, Premium, Ustawienia, Wyniki, Statystyki, O grze) bez ramki; na dole menu nie ma już logo. W grze ramka zostaje."]}, {"v": "v0.56.1 · 2026-12-02", "items": ["Trening – miniatury eskadr: pancerność pokazana jak w grze – zwykły czerwony myśliwiec z kropkami nad nim (zamiast ciemnych „pancernych”)."]}, {"v": "v0.56.0 · 2026-12-02", "items": ["Trening – wybór poziomu jako lista jeden pod drugim (duże pola, wygodne na telefonie), przewijana palcem lub kółkiem myszy. Dotknięcie poziomu od razu otwiera jego ustawienia – bez przycisku „Dalej”.", "Przy każdym poziomie: miniatura prawdziwego układu eskadry z kampanii (statyczna, 2D – typy myśliwców w swoich kolorach, pancerni z obwódką) i rekordy C / B / P (Classic / Basic / Premium).", "Poziomy z bossem: czerwona ramka, napis „BOSS N” i uproszczony podgląd (boss z eskortą) z liczbą fal posiłków.", "Na górze nazwa kampanii: „Kampania: Pierwsza inwazja” (miejsce na kolejne kampanie). Niedostępne poziomy przygaszone z dopiskiem „dojdź do tego poziomu w grze”."]}, {"v": "v0.55.3 · 2026-12-02", "items": ["Trening – wybór poziomu: przy numerze poziomu kropki zapisanych rekordów – biała (Classic), niebieska (Basic), żółta (Premium).", "Poziomy z bossem mają czerwoną ramkę (zamiast złotej kropki)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -4376,7 +4382,7 @@ function aboutLayout() {
 }
 function drawAbout() {
   const A = aboutLayout(), sec = ABOUT_SECTIONS.find(s => s[0] === menu.page), rows = aboutRows(menu.page);
-  ctx.save(); roundRectPath(L.fx, L.fy, L.fw, L.fh, CFG.frameRadiusDp / scale); ctx.fillStyle = CFG.colors.bg; ctx.fill(); ctx.clip(); BG.draw(); ctx.restore(); drawFrame();
+  drawBgFull(); drawFrame();                                  // v0.57.1
   ctx.save(); ctx.strokeStyle = CFG.colors.muted; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';   // strzałka wstecz
   ctx.beginPath(); ctx.moveTo(A.x0 + 18, L.fy + 88); ctx.lineTo(A.x0, L.fy + 106); ctx.lineTo(A.x0 + 18, L.fy + 124); ctx.stroke(); ctx.restore();
   text(sec ? sec[1] : '', A.x0 + 50, L.fy + 105, 56, CFG.colors.text, '800', 'left');
@@ -5983,7 +5989,7 @@ function render(now) {
   }
   if (state === 'loading') { drawLoading(); return; }   // v0.40.0
   if (state === 'start') {
-    ctx.save(); clipField(); BG.draw(); ctx.restore();       // v0.46.0: tło jak w grze, menu u góry do lewej, logo na dole
+    drawBgFull();                                             // v0.57.1: tło na cały ekran (v0.46.0: tło jak w grze)
     drawFrame();
     drawMenu(now);
     if (START_LEVEL > 1) text(`Tryb testowy: start od poziomu ${START_LEVEL}`, LW / 2, L.fy + L.fh * 0.70, 34, CFG.colors.kamikaze, '600');
