@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.62.2
+//  GALAXY – prototyp v0.62.3
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.62.2',
+  version: 'v0.62.3',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -272,6 +272,7 @@ const CFG = {
   skin3dAmbient: 0.10,
   skin3dFill: 0.22,                 // v0.53.3: Skin 3D – słabe światło z przeciwnej strony (bryła w cieniu nie znika na ciemnym tle)              // v0.53.2: Skin 3D – jasność strony w cieniu (v0.53.0: 0,45, v0.53.1: 0,22)
   skin3dDiffuse: 1.15,              // v0.53.2: Skin 3D – siła światła głównego (v0.53.0: 0,7, v0.53.1: 0,95)
+  rocketSpin: 0.35,                 // v0.62.3: [obr./s] Rakietowiec 3D kręci się wokół własnej osi
   shatterPieces: 10,                // v0.53.4: Skin 3D – rozsypanie przy zniszczeniu: liczba kawałków bryły
   shatterTime: 1.6,                 // [s] czas życia kawałków (ostatnie 40% – gaśnięcie)
   shatterSpeed: 1.0,                // v0.53.5: prędkość rozlotu na boki (szerokości myśliwca na s)
@@ -3692,7 +3693,7 @@ function drawTypeExtras() {
 function clExpand(list) {                                     // v0.59.0: Kasetowy 3D = kadłub + tyle odłamków bomby, ile już się załadowało
   const out = [];
   for (const it of list) {
-    if (it.m === 'rocket') { out.push({ ...it, rot: Math.PI }); const q = it.rl || 0;   // v0.62.2: korona obrócona (zęby w dół)     // v0.62.0: pocisk rośnie i obraca się wokół własnej osi (3 obroty, zatrzymuje się w pełnym rozmiarze)
+    if (it.m === 'rocket') { out.push({ ...it, rot: Math.PI, roll: (it.roll || 0) + (it.shatter == null ? (performance.now() / 1000 * CFG.rocketSpin * 2 * Math.PI + (it.x || 0) * 0.05) : 0) }); const q = it.rl || 0;   // v0.62.2: korona obrócona (zęby w dół); v0.62.3: kręci się wokół własnej osi     // v0.62.0: pocisk rośnie i obraca się wokół własnej osi (3 obroty, zatrzymuje się w pełnym rozmiarze)
       if (q > 0 && it.shatter == null) out.push({ ...it, m: 'rmis', rot: Math.PI, y: it.y + ROCK.dy * it.h, w: it.w * ROCK.w * q, h: it.h * ROCK.h * q, roll: (it.roll || 0) + 6 * Math.PI * (1 - (1 - q) * (1 - q)), a: it.a });
       continue; }
     if (it.m !== 'cluster' || it.cl == null) { out.push(it); continue; }
@@ -4374,7 +4375,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.62.2 · 2026-12-02", "items": ["Skin 3D – Rakietowiec odwrócony: zęby korony skierowane w dół (jak dziób pozostałych myśliwców); pocisk rośnie w dolnej części korony i stamtąd wylatuje."]}, {"v": "v0.62.1 · 2026-12-02", "items": ["Poprawka: gra zawieszała się (Skin 3D), gdy bomba Kasetowego zaczynała pękać – błąd z v0.62.0 (wersja dla testerów v0.59.1 go nie miała)."]}, {"v": "v0.62.0 · 2026-12-02", "items": ["Skin 3D: Rakietowiec jako bryła 3D z modelu z Blendera – przezroczysta „korona” w kolorze Rakietowca. Wlatuje bez pocisku; po zajęciu miejsca w szyku w jego wnętrzu pojawia się pocisk, który rośnie i obraca się wokół własnej osi, aż osiągnie pełny rozmiar – wtedy wylatuje z wnętrza (rytm i naprowadzanie jak dotąd).", "Skin 3D: pocisk Rakietowca w locie z modelu 3D, pełnym kolorem, dziobem w kierunku lotu, obraca się wokół własnej osi.", "Rakietowiec (także w 2D) strzela dopiero po zajęciu miejsca w szyku i gdy pocisk jest gotowy."]}, {"v": "v0.61.0 · 2026-12-02", "items": ["Rekordy poziomów zapisują się także w kampanii: czas przejścia każdego poziomu (od ustawienia się eskadry do ostatniego zestrzelenia) trafia do rekordów Classic / Basic / Premium – widać je w Treningu przy liście poziomów, na ekranie ustawień i jako „Poprzedni rekord” na ekranie wyniku.", "Kategoria w kampanii zależy od wyposażenia na tym poziomie: bez żadnych ulepszeń – Classic; skrzydłowi, przyspieszenie albo zmniejszenie – Basic; jakiekolwiek ulepszenie premium (działka rakietowe, pancerz skrzydłowych, ładunek bomby lub aury, gwarantowane przyspieszenie) – Premium."]}, {"v": "v0.60.0 · 2026-12-02", "items": ["Wlot eskadry i nurkowania bez przenikania brył: lecące myśliwce (wlot, nurkowanie, przelot ukośnika, połówki rozdzielacza) lecą „wyżej” – rysowane nad szykiem, każdy na własnej wysokości, więc w Skin 3D bryły już się nie przecinają, tylko przelatują jedna nad drugą. Nurkujący są nad wlatującymi.", "Pociski i bomby wroga (także odłamki bomby Kasetowego) lecą pod eskadrą – nie przykrywają myśliwców. Pociski gracza bez zmian."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.62.3 · 2026-12-03", "items": ["Skin 3D – Rakietowiec (korona) cały czas kręci się wokół własnej osi (ok. 1 obrót na 3 s; każdy w innej fazie). Pocisk w środku obraca się po swojemu."]}, {"v": "v0.62.2 · 2026-12-02", "items": ["Skin 3D – Rakietowiec odwrócony: zęby korony skierowane w dół (jak dziób pozostałych myśliwców); pocisk rośnie w dolnej części korony i stamtąd wylatuje."]}, {"v": "v0.62.1 · 2026-12-02", "items": ["Poprawka: gra zawieszała się (Skin 3D), gdy bomba Kasetowego zaczynała pękać – błąd z v0.62.0 (wersja dla testerów v0.59.1 go nie miała)."]}, {"v": "v0.62.0 · 2026-12-02", "items": ["Skin 3D: Rakietowiec jako bryła 3D z modelu z Blendera – przezroczysta „korona” w kolorze Rakietowca. Wlatuje bez pocisku; po zajęciu miejsca w szyku w jego wnętrzu pojawia się pocisk, który rośnie i obraca się wokół własnej osi, aż osiągnie pełny rozmiar – wtedy wylatuje z wnętrza (rytm i naprowadzanie jak dotąd).", "Skin 3D: pocisk Rakietowca w locie z modelu 3D, pełnym kolorem, dziobem w kierunku lotu, obraca się wokół własnej osi.", "Rakietowiec (także w 2D) strzela dopiero po zajęciu miejsca w szyku i gdy pocisk jest gotowy."]}, {"v": "v0.61.0 · 2026-12-02", "items": ["Rekordy poziomów zapisują się także w kampanii: czas przejścia każdego poziomu (od ustawienia się eskadry do ostatniego zestrzelenia) trafia do rekordów Classic / Basic / Premium – widać je w Treningu przy liście poziomów, na ekranie ustawień i jako „Poprzedni rekord” na ekranie wyniku.", "Kategoria w kampanii zależy od wyposażenia na tym poziomie: bez żadnych ulepszeń – Classic; skrzydłowi, przyspieszenie albo zmniejszenie – Basic; jakiekolwiek ulepszenie premium (działka rakietowe, pancerz skrzydłowych, ładunek bomby lub aury, gwarantowane przyspieszenie) – Premium."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
