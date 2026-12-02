@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.58.1
+//  GALAXY – prototyp v0.58.2
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.58.1',
+  version: 'v0.58.2',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -1709,7 +1709,8 @@ function drawFx() {
       const r = e.s / 2; ctx.beginPath(); ctx.moveTo(r, 0); ctx.lineTo(-r / 2, r * 0.87); ctx.lineTo(-r / 2, -r * 0.87); ctx.closePath(); ctx.fill(); ctx.restore();
       continue;
     }
-    if (e.kind === 'defuse') {                                   // trójkąt bomby: obraca się, szarzeje i gaśnie
+    if (e.kind === 'defuse' && frag3d(e.x, e.y, e.R, e.ang, mixHex(e.color, NT.defuseGrey, Math.min(1, u * 3)), 1 - u * u)) { }   // v0.58.2: odłamek 3D
+    else if (e.kind === 'defuse') {                                   // trójkąt bomby: obraca się, szarzeje i gaśnie
       const hh = e.R * Math.cos(Math.PI / 5), half = e.R * Math.sin(Math.PI / 5);
       ctx.save(); ctx.globalAlpha = 1 - u * u; ctx.fillStyle = mixHex(e.color, NT.defuseGrey, Math.min(1, u * 3));
       ctx.translate(e.x, e.y); ctx.rotate(e.ang); ctx.beginPath(); ctx.moveTo(2 * hh / 3, 0); ctx.lineTo(-hh / 3, half); ctx.lineTo(-hh / 3, -half); ctx.closePath(); ctx.fill();
@@ -2690,22 +2691,32 @@ const R3 = (() => {
       return new T(bin, bo + (v.byteOffset || 0) + (a.byteOffset || 0), a.count * n); };
     const srgb = c => c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
     const names = picks == null ? [null] : [].concat(picks), parts = []; let hw = 0, zmin = 1e9, zmax = -1e9, glow = null;
-    names.forEach((nm, k) => {
+    names.forEach((nm0, k) => {
+      const [nm, comp] = nm0 && nm0.includes('#') ? [nm0.split('#')[0], +nm0.split('#')[1]] : [nm0, null];   // v0.58.2: „Nazwa#k” – k-ta oddzielna część siatki
       const node = nm ? J.nodes.find(n => n.name === nm) : J.nodes.find(n => n.mesh != null);
       const [qx, qy, qz, qw] = node.rotation || [0, 0, 0, 1], sc = node.scale || [1, 1, 1], tr = node.translation || [0, 0, 0];
       const M = [1 - 2 * (qy * qy + qz * qz), 2 * (qx * qy - qz * qw), 2 * (qx * qz + qy * qw), 2 * (qx * qy + qz * qw), 1 - 2 * (qx * qx + qz * qz), 2 * (qy * qz - qx * qw), 2 * (qx * qz - qy * qw), 2 * (qy * qz + qx * qw), 1 - 2 * (qx * qx + qy * qy)];
       for (const pr of J.meshes[node.mesh].primitives) {
-        const P0 = acc(pr.attributes.POSITION), N0 = acc(pr.attributes.NORMAL), I = acc(pr.indices), P = new Float32Array(P0.length), Nn = new Float32Array(N0.length);
+        const P0 = acc(pr.attributes.POSITION), N0 = acc(pr.attributes.NORMAL), P = new Float32Array(P0.length), Nn = new Float32Array(N0.length); let I = acc(pr.indices);
         for (let i = 0; i < P0.length; i += 3) {             // węzeł: skala → obrót → przesunięcie (normalne: obrót i odwrotna skala)
           const x = P0[i] * sc[0], y = P0[i + 1] * sc[1], z = P0[i + 2] * sc[2];
           for (let r = 0; r < 3; r++) P[i + r] = M[r * 3] * x + M[r * 3 + 1] * y + M[r * 3 + 2] * z + tr[r];
           const nx = N0[i] / sc[0], ny = N0[i + 1] / sc[1], nz = N0[i + 2] / sc[2];
           for (let r = 0; r < 3; r++) Nn[i + r] = M[r * 3] * nx + M[r * 3 + 1] * ny + M[r * 3 + 2] * nz;
         }
+        if (comp != null) {                                   // v0.58.2: rozdział na części (wspólne położenia wierzchołków), sortowanie wg kąta atan2(z, x)
+          const key = v => `${P[v * 3].toFixed(4)},${P[v * 3 + 1].toFixed(4)},${P[v * 3 + 2].toFixed(4)}`, id = new Map(), vid = [], par = [];
+          for (let v = 0; v < P.length / 3; v++) { const q = key(v); if (!id.has(q)) { id.set(q, par.length); par.push(par.length); } vid.push(id.get(q)); }
+          const f = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
+          for (let i = 0; i < I.length; i += 3) { const a = f(vid[I[i]]); par[f(vid[I[i + 1]])] = a; par[f(vid[I[i + 2]])] = a; }
+          const G = new Map(); for (let i = 0; i < I.length; i += 3) { const r = f(vid[I[i]]); if (!G.has(r)) G.set(r, []); G.get(r).push(I[i], I[i + 1], I[i + 2]); }
+          const gs = [...G.values()].map(t => { let cx = 0, cz = 0; for (const v of t) { cx += P[v * 3]; cz += P[v * 3 + 2]; } return { t, a: Math.atan2(cz, cx) }; }).sort((a, b) => a.a - b.a);
+          I = new (I.constructor)(gs[comp].t);
+        }
         const mat = pr.material != null ? J.materials[pr.material] : {}, pbr = mat.pbrMetallicRoughness || {}, bc = pbr.baseColorFactor || [1, 1, 1, 1];
         const recolor = (k === 0 && !keepBody) || mat.name === 'kolor', es = Math.min(1, ((mat.extensions || {}).KHR_materials_emissive_strength || {}).emissiveStrength || 1) * 0.6;
         const em = (mat.emissiveFactor || [0, 0, 0]).map(c => srgb(c) * es), alpha = bc[3], blend = mat.alphaMode === 'BLEND' && alpha < 1;
-        if (k === 0 || frame === 'all') for (let i = 0; i < P.length; i += 3) { hw = Math.max(hw, Math.abs(P[i])); zmin = Math.min(zmin, P[i + 2]); zmax = Math.max(zmax, P[i + 2]); }
+        if (k === 0 || frame === 'all') for (let j = 0; j < I.length; j++) { const i = I[j] * 3; hw = Math.max(hw, Math.abs(P[i])); zmin = Math.min(zmin, P[i + 2]); zmax = Math.max(zmax, P[i + 2]); }
         if (!recolor && em.some(c => c > 0.05)) { let cx = 0, cy = 0, cz = 0; const n = P.length / 3; for (let i = 0; i < P.length; i += 3) { cx += P[i]; cy += P[i + 1]; cz += P[i + 2]; }
           glow = { c: [cx / n, cy / n, cz / n], col: em.map(c => Math.min(1, c / es)) }; }
         const buf = (d, t) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, d, gl.STATIC_DRAW); return b; };
@@ -2742,7 +2753,7 @@ const R3 = (() => {
       gl.attachShader(pg, sh(gl.FRAGMENT_SHADER, FS3));
       gl.linkProgram(pg); if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) throw 0; gl.useProgram(pg);
       for (const k of ['R', 'S', 'O', 'W', 'D', 'C', 'A', 'F', 'E', 'M', 'G', 'Q', 'PC']) U[k] = gl.getUniformLocation(pg, k);
-      MD.ship = parse(MODEL_SHIP); MD.gunner = parse(MODEL_GUNNER, 'Cube.001'); MD.split = parse(MODEL_SPLIT, 'Dwójkowy', MD.ship); MD.twin = parse(MODEL_TWIN, 'Dwójkowy.001'); MD.shield = parse(MODEL_SHIELD, 'Tarczownik'); MD.medic = parse(MODEL_MEDIC, ['Medyk', 'Krzyz'], null, true); MD.cluster = parse(MODEL_CLUSTER, ['Kasetownik', 'Kasetownik bomba'], 'all'); MD.cbomb = parse(MODEL_CLUSTER, 'Kasetownik bomba');   // v0.58.1: obrys z kadłuba i bomby (bez rozciągania); bomba osobno jako pocisk
+      MD.ship = parse(MODEL_SHIP); MD.gunner = parse(MODEL_GUNNER, 'Cube.001'); MD.split = parse(MODEL_SPLIT, 'Dwójkowy', MD.ship); MD.twin = parse(MODEL_TWIN, 'Dwójkowy.001'); MD.shield = parse(MODEL_SHIELD, 'Tarczownik'); MD.medic = parse(MODEL_MEDIC, ['Medyk', 'Krzyz'], null, true); MD.cluster = parse(MODEL_CLUSTER, ['Kasetownik', 'Kasetownik bomba'], 'all'); MD.cbomb = parse(MODEL_CLUSTER, 'Kasetownik bomba'); for (let i = 0; i < 5; i++) MD['cb' + i] = parse(MODEL_CLUSTER, 'Kasetownik bomba#' + i, MD.cbomb); MD.cfrag = parse(MODEL_CLUSTER, 'Kasetownik bomba#2');   // v0.58.2: 5 odłamków bomby (w miejscu i osobno)   // v0.58.1: obrys z kadłuba i bomby (bez rozciągania); bomba osobno jako pocisk
       gl.uniformMatrix3fv(U.Q, false, [1, 0, 0, 0, 1, 0, 0, 0, 1]); gl.uniform3f(U.PC, 0, 0, 0);
       gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); ok = true;
     } catch (e) { ok = false; }
@@ -2755,7 +2766,7 @@ const R3 = (() => {
     gl.viewport(0, cv.height - ph, pw, ph); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, cv.height - ph, pw, ph);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform2f(U.W, bw, bh); cur = null;
     const tilt = CFG.skin3dTiltDeg * Math.PI / 180, prep = items.map(it => {
-      const md = MD[it.m || 'ship'], m = mul(rx(-tilt), mul(BASIS, mul(rz(it.roll || 0), ry(it.down ? Math.PI : 0))));
+      const md = MD[it.m || 'ship'], m = mul(rx(-tilt), mul(BASIS, mul(rz(it.roll || 0), ry((it.down ? Math.PI : 0) + (it.rot || 0)))));
       return { it, md, m, sx: it.w / (2 * md.hw), sz: it.h / md.zl, c: toRgb(it.col).map(v => v / 255) };
     });
     for (const pass of [false, true]) {                           // najpierw bryły pełne, potem przezroczyste (bez zapisu głębi)
@@ -3660,12 +3671,22 @@ function drawTypeExtras() {
     }
   }
 }
+function frag3d(cx, cy, R, ang, col, a) {                    // v0.58.2: odłamek bomby z modelu – ostrze (środek bomby) w kierunku ang
+  if (!skin3d()) return false;
+  const hh = R * Math.cos(Math.PI / 5), half = R * Math.sin(Math.PI / 5);
+  return R3.render([{ m: 'cfrag', down: true, rot: FRAG_ROT * (ang + Math.PI / 2), x: cx + Math.cos(ang) * hh / 6, y: cy + Math.sin(ang) * hh / 6, w: 2 * half, h: hh, col, a }], cx - R, cy - R, 2 * R, 2 * R);
+}
+const FRAG_ROT = -1;
 function drawProjectile(s) {
   const [w, h] = shotSize(s);
   ctx.fillStyle = s.color; ctx.strokeStyle = s.color;
   if (s.kind === 'bomb') {                                   // v0.19.0: pięciokąt; w czasie uzbrajania pęka na 5 trójkątów (szczeliny od środka)
     const R = bombBaseD(s) / 2, cx = s.x, cy = s.y + h / 2, gap = bombGap(s);
-    if (!gap && skin3d() && R3.render([{ m: 'cbomb', down: true, x: cx, y: cy - 0.095 * R, w: 1.9 * R, h: 1.81 * R, roll: Math.sin((s.age || 0) * 4 + s.x * 0.01) * 0.5, col: s.color }], cx - 2 * R, cy - 2 * R, 4 * R, 4 * R)) return;   // v0.58.1: bomba z modelu 3D
+    if (gap && skin3d()) {                                   // v0.58.2: pękanie – 5 odłamków z modelu rozsuwa się od środka
+      const it = [1, 0, 2, 4, 3].map((m, k) => { const a = (-54 + 72 * k) * Math.PI / 180; return { m: 'cb' + m, down: true, x: cx + Math.cos(a) * gap, y: cy - 0.095 * R + Math.sin(a) * gap, w: 1.9 * R, h: 1.81 * R, col: s.color }; });
+      if (R3.render(it, cx - 2 * R - gap, cy - 2 * R - gap, 4 * R + 2 * gap, 4 * R + 2 * gap)) return;
+    }
+    if (!gap && skin3d() && R3.render([{ m: 'cbomb', down: true, x: cx, y: cy - 0.095 * R, w: 1.9 * R, h: 1.81 * R, col: s.color }], cx - 2 * R, cy - 2 * R, 4 * R, 4 * R)) return;   // v0.58.1: bomba z modelu 3D
     const V = k => { const a = (-90 + 72 * k) * Math.PI / 180; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; };
     if (!gap) { ctx.beginPath(); for (let k = 0; k < 5; k++) { const [px, py] = V(k); k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.closePath(); ctx.fill(); }   // jeszcze zwarta
     else for (let k = 0; k < 5; k++) {
@@ -3676,6 +3697,7 @@ function drawProjectile(s) {
   }
   if (s.kind === 'tfrag') {                                  // v0.19.0: odłamek = 1/5 pięciokąta, ostrze w kierunku s.ang
     const R = s.R, hh = R * Math.cos(Math.PI / 5), half = R * Math.sin(Math.PI / 5), cx = s.x, cy = s.y + h / 2;
+    if (frag3d(cx, cy, R, s.ang || 0, s.color, 1)) return;     // v0.58.2: odłamek z modelu 3D
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(s.ang || 0);
     ctx.beginPath(); ctx.moveTo(2 * hh / 3, 0); ctx.lineTo(-hh / 3, half); ctx.lineTo(-hh / 3, -half); ctx.closePath(); ctx.fill();
     ctx.restore(); return;
@@ -4312,7 +4334,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.58.1 · 2026-12-02", "items": ["Skin 3D – Kasetowy: poprawione proporcje (bryła nie jest już wyciągnięta w pionie – kadłub i bomba mieszczą się w polu myśliwca w proporcjach z Blendera).", "Skin 3D – bomba Kasetowego w locie z modelu 3D (pięciokąt z modelu, lekko się kołysze); w chwili pękania na 5 trójkątów i odłamki – jak dotąd, płasko."]}, {"v": "v0.58.0 · 2026-12-02", "items": ["Skin 3D: Kasetowy jako bryła 3D z modelu z Blendera – kadłub z bombą pod spodem, w kolorze z gry; po zestrzeleniu rozsypuje się na kawałki jak pozostałe jednostki 3D."]}, {"v": "v0.57.1 · 2026-12-02", "items": ["Menu i jego ekrany: tło (gwiazdy, planety, eskadry w tle) na całym ekranie, aż do krawędzi – bez pustych pasów u góry i na dole."]}, {"v": "v0.57.0 · 2026-12-02", "items": ["Prostsze menu – krok 1: menu główne i jego ekrany (Trening, Premium, Ustawienia, Wyniki, Statystyki, O grze) bez ramki; na dole menu nie ma już logo. W grze ramka zostaje."]}, {"v": "v0.56.1 · 2026-12-02", "items": ["Trening – miniatury eskadr: pancerność pokazana jak w grze – zwykły czerwony myśliwiec z kropkami nad nim (zamiast ciemnych „pancernych”)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.58.2 · 2026-12-02", "items": ["Skin 3D – bomba Kasetowego w całości z modelu 3D: przy uzbrajaniu pęka na 5 odłamków z modelu (rozsuwają się od środka), po wybuchu odłamki 3D lecą ostrzem naprzód; zestrzelona bomba też rozpada się na 5 odłamków 3D, które się obracają, szarzeją i gasną. Bomba w locie już się nie kołysze (pasuje do odłamków)."]}, {"v": "v0.58.1 · 2026-12-02", "items": ["Skin 3D – Kasetowy: poprawione proporcje (bryła nie jest już wyciągnięta w pionie – kadłub i bomba mieszczą się w polu myśliwca w proporcjach z Blendera).", "Skin 3D – bomba Kasetowego w locie z modelu 3D (pięciokąt z modelu, lekko się kołysze); w chwili pękania na 5 trójkątów i odłamki – jak dotąd, płasko."]}, {"v": "v0.58.0 · 2026-12-02", "items": ["Skin 3D: Kasetowy jako bryła 3D z modelu z Blendera – kadłub z bombą pod spodem, w kolorze z gry; po zestrzeleniu rozsypuje się na kawałki jak pozostałe jednostki 3D."]}, {"v": "v0.57.1 · 2026-12-02", "items": ["Menu i jego ekrany: tło (gwiazdy, planety, eskadry w tle) na całym ekranie, aż do krawędzi – bez pustych pasów u góry i na dole."]}, {"v": "v0.57.0 · 2026-12-02", "items": ["Prostsze menu – krok 1: menu główne i jego ekrany (Trening, Premium, Ustawienia, Wyniki, Statystyki, O grze) bez ramki; na dole menu nie ma już logo. W grze ramka zostaje."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
