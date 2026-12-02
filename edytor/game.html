@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.59.0
+//  GALAXY – prototyp v0.59.1
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.59.0',
+  version: 'v0.59.1',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -1646,7 +1646,7 @@ function fireFrom(f) {
       break;
     }
     case 'rocket': addEnemyShot({ x, y, vy: v * NT.rocketSpeed, kind: 'rocket', color: c, home: NT.rocketHome, shootable: true }); break;
-    case 'cluster': f.cLoad = 0; addEnemyShot({ x, y: f.y + g.fh * 0.33 - bombBaseD({}) / 2, vy: v * NT.clusterSpeed, kind: 'bomb', color: c, shootable: true }); break;   // v0.59.0: bomba spada sprzed dzioba, a dziób zaczyna się ładować
+    case 'cluster': if (clusterPieces(f) < 5) return; f.cLoad = 0; f.cPer = Math.max(0.6, f.gunT); addEnemyShot({ x, y: f.y + g.fh * 0.33 - bombBaseD({}) / 2, vy: v * NT.clusterSpeed, kind: 'bomb', color: c, shootable: true }); break;   // v0.59.0: bomba spada sprzed dzioba, a dziób zaczyna się ładować
     case 'miner': addEnemyShot({ x, y: f.y - g.fh * 0.1, vy: v * NT.mineSpeed, kind: 'mine', color: c, shootable: true, src: f, life: 0 }); break;
     case 'split': case 'slash': addEnemyShot({ x, y, vy: v, kind: 'line', color: c }); break;
     default: enemyShot(x, y); return;
@@ -1848,7 +1848,11 @@ function spawnMinis(f) {
 // Własne akcje nowych typów (w szyku): rytm strzałów, celownik snajpera, leczenie, przelot ukośnika, odbudowa osłony
 function updateTypeBehaviour(f, dt) {
   const T = f.type;
-  if (T === 'cluster') f.cLoad = (f.cLoad ?? Math.max(0, TYPE_CFG.cluster.every - f.gunT)) + dt;   // v0.59.0: ładowanie bomby (5 odłamków po kolei)
+  if (T === 'cluster') {                                     // v0.59.0: ładowanie bomby (5 odłamków po kolei); v0.59.1: dopiero po zajęciu miejsca w szyku
+    if (f.state !== 'formation') return;                       // w czasie wlotu: bez bomby, nie ładuje i nie zrzuca
+    if (f.cLoad == null) { f.cLoad = 0; f.cPer = Math.max(0.6, f.gunT); }   // pierwsze ładowanie trwa do pierwszego zrzutu (rytm bez zmian)
+    f.cLoad += dt;
+  }
   if (T === 'gunner' || T === 'twin' || T === 'rocket' || T === 'cluster' || T === 'miner') {
     f.gunT -= dt;
     if (f.gunT <= 0) {
@@ -3631,7 +3635,7 @@ function fighterLook(f) {
 let NOCROSS = false;
 let CLPIECES = 5;                                             // v0.59.0: ile odłamków bomby wisi pod Kasetowym (0–5)
 const CL_ORDER = [1, 0, 2, 4, 3];                             // odłamek k (2D: od prawego górnego zgodnie z zegarem) → część modelu
-const clusterPieces = f => f.type !== 'cluster' || f.cLoad == null ? 5 : Math.min(5, Math.floor(f.cLoad / (TYPE_CFG.cluster.every / 6)));   // czas między zrzutami / 6: 5 części – odłamki, 6. – pełna bomba
+const clusterPieces = f => f.type !== 'cluster' ? 5 : f.cLoad == null ? 0 : Math.min(5, Math.floor(f.cLoad / ((f.cPer || TYPE_CFG.cluster.every) / 6)));   // v0.59.1: przed zajęciem miejsca – bez bomby   // czas między zrzutami / 6: 5 części – odłamki, 6. – pełna bomba
 function drawTypeShape(type, x, y, w, h, color, alpha = 1, plain = false) {
   const t = y - h / 2, b = y + h / 2, X = k => x + k * w, Y = k => y + k * h;
   ctx.globalAlpha = alpha; ctx.fillStyle = color;
@@ -4346,7 +4350,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.59.0 · 2026-12-02", "items": ["Kasetowy: bomba naprawdę spada sprzed dzioba – po zrzucie znika spod kadłuba i ładuje się na nowo. Czas między zrzutami (6 s) jest podzielony na 6 części: w pierwszych pięciu pojawia się kolejno po jednym odłamku (od prawego górnego, zgodnie z ruchem wskazówek zegara), w szóstej wisi pełna bomba, a potem znów spada. Działa w 2D i w Skin 3D.", "Zrzucona bomba startuje z miejsca, w którym wisiała pod dziobem."]}, {"v": "v0.58.4 · 2026-12-02", "items": ["Skin 3D – Kasetowy: nowy model z Blendera – bomba wysunięta przed czubek kadłuba (nie chowa się już w kadłubie)."]}, {"v": "v0.58.3 · 2026-12-02", "items": ["Trening: po zestrzeleniu ostatniego wroga zegar poziomu staje – BONUS w tle nie odlicza już dalej w czasie przejścia do ekranu wyniku (wcześniej pokazywał o ok. 1,6 s mniej niż zmierzony czas)."]}, {"v": "v0.58.2 · 2026-12-02", "items": ["Skin 3D – bomba Kasetowego w całości z modelu 3D: przy uzbrajaniu pęka na 5 odłamków z modelu (rozsuwają się od środka), po wybuchu odłamki 3D lecą ostrzem naprzód; zestrzelona bomba też rozpada się na 5 odłamków 3D, które się obracają, szarzeją i gasną. Bomba w locie już się nie kołysze (pasuje do odłamków)."]}, {"v": "v0.58.1 · 2026-12-02", "items": ["Skin 3D – Kasetowy: poprawione proporcje (bryła nie jest już wyciągnięta w pionie – kadłub i bomba mieszczą się w polu myśliwca w proporcjach z Blendera).", "Skin 3D – bomba Kasetowego w locie z modelu 3D (pięciokąt z modelu, lekko się kołysze); w chwili pękania na 5 trójkątów i odłamki – jak dotąd, płasko."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.59.1 · 2026-12-02", "items": ["Kasetowy wlatuje bez bomby – ładuje ją dopiero po zajęciu miejsca w szyku (pierwsze ładowanie trwa do pierwszego zrzutu, potem jak dotąd: 5 odłamków po kolei i pełna bomba). Bez pełnej bomby nic nie zrzuca."]}, {"v": "v0.59.0 · 2026-12-02", "items": ["Kasetowy: bomba naprawdę spada sprzed dzioba – po zrzucie znika spod kadłuba i ładuje się na nowo. Czas między zrzutami (6 s) jest podzielony na 6 części: w pierwszych pięciu pojawia się kolejno po jednym odłamku (od prawego górnego, zgodnie z ruchem wskazówek zegara), w szóstej wisi pełna bomba, a potem znów spada. Działa w 2D i w Skin 3D.", "Zrzucona bomba startuje z miejsca, w którym wisiała pod dziobem."]}, {"v": "v0.58.4 · 2026-12-02", "items": ["Skin 3D – Kasetowy: nowy model z Blendera – bomba wysunięta przed czubek kadłuba (nie chowa się już w kadłubie)."]}, {"v": "v0.58.3 · 2026-12-02", "items": ["Trening: po zestrzeleniu ostatniego wroga zegar poziomu staje – BONUS w tle nie odlicza już dalej w czasie przejścia do ekranu wyniku (wcześniej pokazywał o ok. 1,6 s mniej niż zmierzony czas)."]}, {"v": "v0.58.2 · 2026-12-02", "items": ["Skin 3D – bomba Kasetowego w całości z modelu 3D: przy uzbrajaniu pęka na 5 odłamków z modelu (rozsuwają się od środka), po wybuchu odłamki 3D lecą ostrzem naprzód; zestrzelona bomba też rozpada się na 5 odłamków 3D, które się obracają, szarzeją i gasną. Bomba w locie już się nie kołysze (pasuje do odłamków)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
