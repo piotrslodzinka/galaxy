@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.63.1
+//  GALAXY – prototyp v0.64.0
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.63.1',
+  version: 'v0.64.0',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -4325,7 +4325,18 @@ function listItem(y, icon, label, o = {}) {                     // ikonka + napi
 const menu = { open: null, sub: null, page: null, scroll: 0, pos: {}, last: 0, ms: 0, msT: 0 };
 let aboutDrag = null, menuDrag = null;   // v0.46.1: menu przewijane
 function menuReset() { menu.open = null; menu.sub = null; menu.page = null; menu.scroll = 0; menu.pos = {}; menu.ms = menu.msT = 0; }
-const menuArea = () => { const by = L.fy + L.fh - 70; return { top: L.fy + 90, bottom: by - 105 }; };   // v0.46.1: menu nad logo, przewijane
+const MENU_RING = () => { const R = L.fw * 0.27, cy = L.fy + Math.max(R + 120, L.fh * 0.27); return { cx: L.fx + L.fw / 2, cy, R, s: L.fw * 0.085 }; };   // v0.64.0: okrąg typów myśliwców nad menu
+const menuArea = () => { const G = MENU_RING(); return { top: G.cy + G.R + G.s + 30, bottom: L.fy + L.fh - 40 }; };   // v0.64.0: menu pod okręgiem, przewijane gdy się nie mieści
+const MENU_TYPES = ['normal', 'gunner', 'twin', 'slash', 'rocket', 'cluster', 'split', 'medic', 'shield', 'bonus'];
+function drawMenuRing() {                                       // v0.64.0: typy myśliwców z kampanii w okręgu, co 36°, dziobem w dół; Skin 3D – bryły z gry
+  const G = MENU_RING(), n = MENU_TYPES.length, sk = skin3d();
+  MENU_TYPES.forEach((t, i) => {
+    const a = -Math.PI / 2 + 2 * Math.PI * i / n, x = G.cx + G.R * Math.cos(a), y = G.cy + G.R * Math.sin(a), w = G.s, h = G.s * 0.866;
+    const col = t === 'normal' ? CFG.colors.fighter : t === 'bonus' ? CFG.colors.bonus : typeColor(t), m = SKIN3D_TYPES[t];
+    if (sk && m) { const bx = SKIN3D_BOX[t] || [1, 1]; const it = { m, x, y, w: w * bx[0], h: h * bx[1], col, down: true, cl: t === 'cluster' ? 5 : null, rl: t === 'rocket' ? 1 : null }; R3.sprite(it, clExpand([it])); }
+    else drawTypeShape(t === 'bonus' ? 'normal' : t, x, y, w, h, col, 1);
+  });
+}
 const fmtPts = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 function menuIcon(name, x, y, s, c) {                           // x, y – środek ikonki; linie jak w mockupie
   ctx.save(); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = s * 0.11; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -4373,12 +4384,14 @@ function menuItems() {
     } else for (const [id, name] of ABOUT_SECTIONS) it.push({ key: 'page:' + id, lvl: 1, icon: 'dot', label: name, page: id });
   }
   // pozycje docelowe (od góry); po każdej rozwiniętej grupie odstęp
-  let y = menuArea().top + 60, prevLvl = 0;
+  const A0 = menuArea(); let y = 0, prevLvl = 0;                 // v0.64.0: niższe wiersze (mniejsze napisy), lista wyśrodkowana w pionie pod okręgiem
   for (const m of it) {
-    if (m.lvl === 0 && prevLvl > 0) y += 30;
-    m.h = m.lvl === 0 ? 113 : m.lvl === 1 ? 90 : 80; m.ty = y + m.h / 2 - (m.lvl ? 14 : 0); y += m.h; prevLvl = m.lvl;
+    if (m.lvl === 0 && prevLvl > 0) y += 16;
+    m.h = m.lvl === 0 ? 84 : m.lvl === 1 ? 66 : 60; m.ty = y + m.h / 2; y += m.h; prevLvl = m.lvl;
   }
-  it.contentH = y + 30 - menuArea().top;
+  const off = A0.top + Math.max(0, (A0.bottom - A0.top - y) / 2);
+  for (const m of it) m.ty += off;
+  it.contentH = y + (off - A0.top);
   return it;
 }
 function drawMenu(now) {
@@ -4394,13 +4407,10 @@ function drawMenu(now) {
     const x = x0 + m.lvl * 80, active = (m.lvl === 0 && menu.open === m.key) || (m.key === 'from' && menu.sub === 'from');
     const gold = m.key === 'premium';                         // v0.49.0: Premium wyróżnione złotem
     const dim = m.lvl === 0 && dimAll && !active, col = active ? CFG.colors.ship : dim ? '#4a5573' : gold ? PREM_GOLD : W, icol = active ? CFG.colors.ship : dim ? '#4a5573' : gold ? PREM_GOLD : CFG.colors.muted;
-    const fs = m.lvl === 0 ? 50 : m.lvl === 1 ? 43 : 40;
+    const fs = m.lvl === 0 ? 37.5 : m.lvl === 1 ? 32 : 30;    // v0.64.0: o 25% mniejsze, bez pogrubienia, bez ikonek, wyśrodkowane, małe litery
     ctx.globalAlpha = P.a;
-    menuIcon(m.icon, x + 23, m.y, m.lvl === 0 ? 46 : 40, icol);
-    text(m.label, x + 72, m.y, fs, col, m.lvl === 0 ? '700' : '600', 'left');
-    const rx = L.fx + L.fw - 70;
-    if (m.info) text(m.info, rx, m.y, 30, CFG.colors.muted, '500', 'right');
-    if (m.expand !== undefined) menuChevron(rx - 12, m.y, 40, icol, m.expand);
+    const lab = (m.label + (m.info ? ' · ' + m.info : '')).toLowerCase();
+    text(lab, L.fx + L.fw / 2, m.y, fs, m.lvl ? (active ? CFG.colors.ship : CFG.colors.muted) : col, '400', 'center');
     ctx.globalAlpha = 1;
   }
   ctx.restore();
@@ -4409,6 +4419,7 @@ function drawMenu(now) {
     const bh = viewH * viewH / items.contentH, byy = A.top + (viewH - bh) * (menu.ms / maxS); ctx.fillStyle = BTN.line; ctx.fillRect(L.fx + L.fw - 24, byy, 8, bh);
   }
   // v0.57.0: bez logo na dole (prostsze menu)
+  drawMenuRing();
 }
 function menuTap(p) {
   const items = menuItems(), A = menuArea(); if (p.y < A.top || p.y > A.bottom) return; p = { x: p.x, y: p.y + menu.ms };
@@ -4428,7 +4439,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.63.1 · 2026-12-04", "items": ["Poprawka (Skin 3D): nurkujące i wlatujące myśliwce znikały na czas lotu i wracały dopiero na swoim miejscu w szyku – błąd z v0.63.0."]}, {"v": "v0.63.0 · 2026-12-04", "items": ["Skin 3D szybszy na telefonach:", "Licznik płynności w czasie gry (pod ramką, po lewej): klatki na sekundę i aktualna rozdzielczość 3D – do sprawdzania na telefonach."]}, {"v": "v0.62.3 · 2026-12-03", "items": ["Skin 3D – Rakietowiec (korona) cały czas kręci się wokół własnej osi (ok. 1 obrót na 3 s; każdy w innej fazie). Pocisk w środku obraca się po swojemu."]}, {"v": "v0.62.2 · 2026-12-02", "items": ["Skin 3D – Rakietowiec odwrócony: zęby korony skierowane w dół (jak dziób pozostałych myśliwców); pocisk rośnie w dolnej części korony i stamtąd wylatuje."]}, {"v": "v0.62.1 · 2026-12-02", "items": ["Poprawka: gra zawieszała się (Skin 3D), gdy bomba Kasetowego zaczynała pękać – błąd z v0.62.0 (wersja dla testerów v0.59.1 go nie miała)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.64.0 · 2026-12-04", "items": ["Nowe menu główne: pozycje na środku ekranu, sam tekst (bez ikonek), czcionka bez pogrubienia, napisy o 25% mniejsze, tylko małe litery. Podmenu (kontynuuj, nowa gra, start od poziomu, działy „o grze”) pod swoją pozycją – mniejsze i przygaszone.", "Nad menu okrąg z 10 typami myśliwców z kampanii (myśliwiec, strzelec, dwójkowy, ukośnik, rakietowiec, kasetowy, rozdzielacz, medyk, tarczownik, zielony statek) w równych odstępach, dziobami w dół – ze Skin 3D jako bryły 3D z gry."]}, {"v": "v0.63.1 · 2026-12-04", "items": ["Poprawka (Skin 3D): nurkujące i wlatujące myśliwce znikały na czas lotu i wracały dopiero na swoim miejscu w szyku – błąd z v0.63.0."]}, {"v": "v0.63.0 · 2026-12-04", "items": ["Skin 3D szybszy na telefonach:", "Licznik płynności w czasie gry (pod ramką, po lewej): klatki na sekundę i aktualna rozdzielczość 3D – do sprawdzania na telefonach."]}, {"v": "v0.62.3 · 2026-12-03", "items": ["Skin 3D – Rakietowiec (korona) cały czas kręci się wokół własnej osi (ok. 1 obrót na 3 s; każdy w innej fazie). Pocisk w środku obraca się po swojemu."]}, {"v": "v0.62.2 · 2026-12-02", "items": ["Skin 3D – Rakietowiec odwrócony: zęby korony skierowane w dół (jak dziób pozostałych myśliwców); pocisk rośnie w dolnej części korony i stamtąd wylatuje."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
