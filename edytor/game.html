@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.64.6
+//  GALAXY – prototyp v0.64.7
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.64.6',
+  version: 'v0.64.7',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -3744,7 +3744,7 @@ function drawTypeExtras() {
 function clExpand(list) {                                     // v0.59.0: Kasetowy 3D = kadłub + tyle odłamków bomby, ile już się załadowało
   const out = [];
   for (const it of list) {
-    if (it.m === 'rocket') { out.push({ ...it, rot: Math.PI, roll: (it.roll || 0) + (it.shatter == null ? (performance.now() / 1000 * CFG.rocketSpin * 2 * Math.PI + (it.x || 0) * 0.05) : 0) }); const q = it.rl || 0;   // v0.62.2: korona obrócona (zęby w dół); v0.62.3: kręci się wokół własnej osi     // v0.62.0: pocisk rośnie i obraca się wokół własnej osi (3 obroty, zatrzymuje się w pełnym rozmiarze)
+    if (it.m === 'rocket') { out.push({ ...it, rot: Math.PI, roll: (it.roll || 0) + (it.shatter == null && !it.still ? (performance.now() / 1000 * CFG.rocketSpin * 2 * Math.PI + (it.x || 0) * 0.05) : 0) }); const q = it.rl || 0;   // v0.62.2: korona obrócona (zęby w dół); v0.62.3: kręci się wokół własnej osi     // v0.62.0: pocisk rośnie i obraca się wokół własnej osi (3 obroty, zatrzymuje się w pełnym rozmiarze)
       if (q > 0 && it.shatter == null) out.push({ ...it, m: 'rmis', rot: Math.PI, y: it.y + ROCK.dy * it.h, w: it.w * ROCK.w * q, h: it.h * ROCK.h * q, roll: (it.roll || 0) + 6 * Math.PI * (1 - (1 - q) * (1 - q)), a: it.a });
       continue; }
     if (it.m !== 'cluster' || it.cl == null) { out.push(it); continue; }
@@ -4342,7 +4342,7 @@ function drawMenuRing() {                                       // v0.64.0: typy
     // v0.64.5: z tyłu poziomo na kole (CFG.menuPitchBack°), z przodu – jak w eskadrze (CFG.menuPitchFront°); kąt patrzenia na bryłę, co 3° (gotowe obrazki)
     const ang = Math.round((CFG.menuPitchBack + (CFG.menuPitchFront - CFG.menuPitchBack) * f) / 3) * 3, pitch = (ang - CFG.skin3dTiltDeg) * Math.PI / 180;
     const w = G.s, h = G.s * 0.866, col = t === 'normal' ? CFG.colors.fighter : t === 'bonus' ? CFG.colors.bonus : typeColor(t), m = SKIN3D_TYPES[t];
-    if (sk && m) { const bx = SKIN3D_BOX[t] || [1, 1]; const it = { m, x, y, w: w * bx[0], h: h * bx[1], col, down: true, pitch, cl: t === 'cluster' ? 0 : null, rl: t === 'rocket' ? 0 : null }; R3.sprite(it, clExpand([it]), sc); }   // v0.64.6: bez bomby i pocisku
+    if (sk && m) { const bx = SKIN3D_BOX[t] || [1, 1]; const it = { m, x, y, w: w * bx[0], h: h * bx[1], col, down: true, pitch, still: true, cl: t === 'cluster' ? 0 : null, rl: t === 'rocket' ? 0 : null }; R3.sprite(it, clExpand([it]), sc); }   // v0.64.6: bez bomby i pocisku
     else { CLPIECES = 0; drawTypeShape(t === 'bonus' ? 'normal' : t, x, y, w * sc, h * sc, col, 1); CLPIECES = 5; }
   }
 }
@@ -4448,7 +4448,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.64.6 · 2026-12-04", "items": ["Menu: na okręgu Rakietowiec bez pocisku w środku, Kasetowy bez bomby pod dziobem."]}, {"v": "v0.64.5 · 2026-12-04", "items": ["Menu: myśliwce na okręgu zmieniają ustawienie w czasie obrotu – z tyłu (najdalej) leżą poziomo na kole, dziobem do patrzącego; zbliżając się do przodu obracają się do ustawienia jak w grze w eskadrze (i są większe)."]}, {"v": "v0.64.4 · 2026-12-04", "items": ["Menu: okrąg myśliwców pochylony mocniej (60°) – w widoku ma ok. połowę swojej wysokości, perspektywa wyraźniejsza (przód większy, tył mniejszy). Menu dosunięte pod spłaszczony okrąg."]}, {"v": "v0.64.3 · 2026-12-04", "items": ["Menu: okrąg myśliwców pochylony przodem do patrzącego o 30° i obraca się – jeden obrót na 10 s. Myśliwce z przodu są większe (do 25%) i przykrywają te z tyłu."]}, {"v": "v0.64.2 · 2026-12-04", "items": ["Menu: na okręgu zostaje 7 typów myśliwców (myśliwiec, strzelec, dwójkowy, rakietowiec, kasetowy, rozdzielacz, tarczownik) – bez zielonego statku, ukośnika i medyka; odstępy nadal równe."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.64.7 · 2026-12-04", "items": ["Menu: Rakietowiec na okręgu nie kręci się już wokół własnej osi (w grze kręci się jak dotąd)."]}, {"v": "v0.64.6 · 2026-12-04", "items": ["Menu: na okręgu Rakietowiec bez pocisku w środku, Kasetowy bez bomby pod dziobem."]}, {"v": "v0.64.5 · 2026-12-04", "items": ["Menu: myśliwce na okręgu zmieniają ustawienie w czasie obrotu – z tyłu (najdalej) leżą poziomo na kole, dziobem do patrzącego; zbliżając się do przodu obracają się do ustawienia jak w grze w eskadrze (i są większe)."]}, {"v": "v0.64.4 · 2026-12-04", "items": ["Menu: okrąg myśliwców pochylony mocniej (60°) – w widoku ma ok. połowę swojej wysokości, perspektywa wyraźniejsza (przód większy, tył mniejszy). Menu dosunięte pod spłaszczony okrąg."]}, {"v": "v0.64.3 · 2026-12-04", "items": ["Menu: okrąg myśliwców pochylony przodem do patrzącego o 30° i obraca się – jeden obrót na 10 s. Myśliwce z przodu są większe (do 25%) i przykrywają te z tyłu."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
