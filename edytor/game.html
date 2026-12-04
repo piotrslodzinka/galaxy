@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.62.3
+//  GALAXY – prototyp v0.63.0
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.62.3',
+  version: 'v0.63.0',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -272,6 +272,10 @@ const CFG = {
   skin3dAmbient: 0.10,
   skin3dFill: 0.22,                 // v0.53.3: Skin 3D – słabe światło z przeciwnej strony (bryła w cieniu nie znika na ciemnym tle)              // v0.53.2: Skin 3D – jasność strony w cieniu (v0.53.0: 0,45, v0.53.1: 0,22)
   skin3dDiffuse: 1.15,              // v0.53.2: Skin 3D – siła światła głównego (v0.53.0: 0,7, v0.53.1: 0,95)
+  skin3dMaxK: 2,                    // v0.63.0: najwyżej 2 piksele bryły na punkt ekranu (telefony mają 3)
+  skin3dMinQ: 0.5,                  // v0.63.0: najniższa rozdzielczość 3D przy dopasowaniu do płynności (× limit)
+  skin3dFpsLow: 50,                 // v0.63.0: [kl./s] poniżej – rozdzielczość 3D maleje o 15%
+  skin3dFpsHigh: 57,                // v0.63.0: [kl./s] powyżej przez 3 s – rośnie o 10%
   rocketSpin: 0.35,                 // v0.62.3: [obr./s] Rakietowiec 3D kręci się wokół własnej osi
   shatterPieces: 10,                // v0.53.4: Skin 3D – rozsypanie przy zniszczeniu: liczba kawałków bryły
   shatterTime: 1.6,                 // [s] czas życia kawałków (ostatnie 40% – gaśnięcie)
@@ -2772,9 +2776,18 @@ const R3 = (() => {
     } catch (e) { ok = false; }
   }
   // items: {x, y, w, h, roll, col:'#hex'/'rgb()', a, down}; prostokąt (bx, by, bw, bh) we współrzędnych bieżącego ctx
-  function render(items, bx, by, bw, bh) {
+  function render(items, bx, by, bw, bh, into) {
     if (ok === null) init(); if (!ok || !items.length) return false;
-    const k = Math.min(3, Math.abs(ctx.getTransform().a) || 1), pw = Math.max(1, Math.ceil(bw * k)), ph = Math.max(1, Math.ceil(bh * k));
+    const X2 = into || ctx;
+    if (!into && !items.some(it => it.shatter != null)) {      // v0.63.0: tylko obszar zajęty przez bryły (mniej pikseli)
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (const it of items) { const r = Math.max(it.w, it.h) * 0.9; x0 = Math.min(x0, it.x - r); x1 = Math.max(x1, it.x + r); y0 = Math.min(y0, it.y - r); y1 = Math.max(y1, it.y + r); }
+      x0 = Math.max(bx, x0); y0 = Math.max(by, y0); x1 = Math.min(bx + bw, x1); y1 = Math.min(by + bh, y1);
+      if (x1 <= x0 || y1 <= y0) return true;
+      bx = x0; by = y0; bw = x1 - x0; bh = y1 - y0;
+    }
+    const k = into ? Math.abs(X2.getTransform().a) || 1 : Math.min(CFG.skin3dMaxK, Math.abs(ctx.getTransform().a) || 1) * R3Q.q;   // v0.63.0: rozdzielczość 3D – limit i dopasowanie do płynności
+    const pw = Math.max(1, Math.ceil(bw * k)), ph = Math.max(1, Math.ceil(bh * k));
     if (cv.width < pw || cv.height < ph) { cv.width = Math.max(cv.width, pw); cv.height = Math.max(cv.height, ph); }
     gl.viewport(0, cv.height - ph, pw, ph); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, cv.height - ph, pw, ph);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform2f(U.W, bw, bh); cur = null;
@@ -2816,20 +2829,51 @@ const R3 = (() => {
     }
     gl.depthMask(true);
     gl.disable(gl.SCISSOR_TEST);
-    ctx.drawImage(cv, 0, 0, pw, ph, bx, by, bw, bh);
+    X2.drawImage(cv, 0, 0, pw, ph, bx, by, bw, bh);
     for (const q of prep) if (q.md.glow && q.it.shatter == null && q.it.parts !== 'body') {                       // v0.52.7: poświata części świecących (np. krzyż medyka)
       const G = q.md.glow, v = [(G.c[0]) * q.sx, G.c[1] * q.sx, (G.c[2] - q.md.z0) * q.sz], m = q.m;
       const X = q.it.x + m[0] * v[0] + m[1] * v[1] + m[2] * v[2], Y = q.it.y - (m[3] * v[0] + m[4] * v[1] + m[5] * v[2]), r = q.it.w * 0.5;
-      const col = G.col.map(c => Math.round(c * 255)).join(','), gr = ctx.createRadialGradient(X, Y, 0, X, Y, r);
+      const col = G.col.map(c => Math.round(c * 255)).join(','), gr = X2.createRadialGradient(X, Y, 0, X, Y, r);
       gr.addColorStop(0, `rgba(${col},${0.75 * (q.it.a ?? 1)})`); gr.addColorStop(1, `rgba(${col},0)`);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(X - r, Y - r, 2 * r, 2 * r); ctx.restore();
+      X2.save(); X2.globalCompositeOperation = 'lighter'; X2.fillStyle = gr; X2.fillRect(X - r, Y - r, 2 * r, 2 * r); X2.restore();
     }
     return true;
   }
   // gdzie na ekranie wypada punkt bryły (x w bok, z w dół ekranu) po przechyle – do kropek pancerza i mini aury skrzydłowych
   function proj(x, z, roll) { const m = mul(rx(-CFG.skin3dTiltDeg * Math.PI / 180), mul(BASIS, rz(roll))); return [m[0] * x + m[2] * z, -(m[3] * x + m[5] * z)]; }
-  return { render, proj, ok: () => { if (ok === null) init(); return ok; } };
+  // v0.63.0: gotowe obrazki brył stojących w szyku – render 3D raz, potem tylko kopiowanie (światło stałe, rzut prostokątny)
+  const SPR = new Map();
+  function sprite(it, list) {
+    const k = Math.min(CFG.skin3dMaxK, Math.abs(ctx.getTransform().a) || 1) * R3Q.q;
+    const key = [it.m, it.col, Math.round(it.w * k), Math.round(it.h * k), it.cl, it.parts, Math.round(k * 20)].join('|');
+    let S = SPR.get(key);
+    if (!S) {
+      if (SPR.size > 300) SPR.clear();
+      const pad = 1.0, W = it.w * (1 + 2 * pad), H = it.h * (1 + 2 * pad), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.ceil(W * k)); c.height = Math.max(1, Math.ceil(H * k));
+      const x2 = c.getContext('2d'); x2.setTransform(c.width / W, 0, 0, c.height / H, 0, 0);
+      render(list.map(q => ({ ...q, x: q.x - it.x + W / 2, y: q.y - it.y + H / 2, a: 1, lift: 0 })), 0, 0, W, H, x2);
+      S = { c, W, H }; SPR.set(key, S);
+    }
+    const a = it.a ?? 1; if (a < 1) { ctx.save(); ctx.globalAlpha *= a; }
+    ctx.drawImage(S.c, it.x - S.W / 2, it.y - S.H / 2, S.W, S.H);
+    if (a < 1) ctx.restore();
+  }
+  return { render, sprite, proj, clear: () => SPR.clear(), ok: () => { if (ok === null) init(); return ok; } };
 })();
+// v0.63.0: płynność – średni czas klatki; przy spóźnieniach rozdzielczość 3D maleje, przy płynnej grze wraca
+const R3Q = { q: 1, acc: 0, n: 0, t: 0, fps: 60, upT: 0,
+  tick(dt) {
+    this.acc += dt; this.n++; this.t += dt;
+    if (this.t < 1) return;
+    this.fps = this.n / this.acc; const was = this.q;
+    if (state === 'playing' && !paused && skin3d()) {
+      if (this.fps < CFG.skin3dFpsLow) { this.q = Math.max(CFG.skin3dMinQ, this.q * 0.85); this.upT = 0; }
+      else if (this.fps > CFG.skin3dFpsHigh && (this.upT += this.t) >= 3) { this.q = Math.min(1, this.q * 1.1); this.upT = 0; }
+    }
+    if (this.q !== was) R3.clear();
+    this.acc = 0; this.n = 0; this.t = 0;
+  } };
 const skin3d = () => upgOn('skin3d') && R3.ok();
 const SKIN3D_TYPES = { normal: 'ship', bonus: 'ship', gunner: 'gunner', split: 'split', mini: 'split', twin: 'twin', shield: 'shield', medic: 'medic', cluster: 'cluster', rocket: 'rocket' };
 // v0.53.6: w Skin 3D wszystkie jednostki 3D rozsypują się na kawałki zamiast białego błysku (statek i skrzydłowi – w dół, wrogowie – w górę)
@@ -3566,6 +3610,7 @@ function drawFrame() {
     ctx.lineWidth = CFG.frameLineDp * px; ctx.strokeStyle = CFG.colors.frame; ctx.stroke();
   }
   text(CFG.version, L.fx + L.fw - 4, L.fy + L.fh + L.bottom / 2, L.verFont, CFG.colors.bar, '500', 'right');
+  if (state === 'playing') text(`${Math.round(R3Q.fps)} kl./s` + (skin3d() ? ` · 3D ${Math.round(R3Q.q * 100)}%` : ''), L.fx + 4, L.fy + L.fh + L.bottom / 2, L.verFont, CFG.colors.bar, '500', 'left');   // v0.63.0: licznik płynności (wersja testowa)
 }
 function clipField() {
   roundRectPath(L.fx, L.fy, L.fw, L.fh, CFG.frameRadiusDp / scale);
@@ -3700,10 +3745,12 @@ function clExpand(list) {                                     // v0.59.0: Kaseto
     out.push({ ...it, m: 'chull' }); for (let k = 0; k < it.cl; k++) out.push({ ...it, m: 'cc' + CL_ORDER[k], seed: (it.seed || 1) + k + 1 }); }
   return out;
 }
+let SHOT3 = null;                                             // v0.63.0: pociski 3D z jednej klatki – rysowane razem jednym przebiegiem
+function R3B(items, bx, by, bw, bh) { if (SHOT3) { for (const i of items) SHOT3.push({ ...i, lift: -150 }); return true; } return R3.render(items, bx, by, bw, bh); }
 function frag3d(cx, cy, R, ang, col, a) {                    // v0.58.2: odłamek bomby z modelu – ostrze (środek bomby) w kierunku ang
   if (!skin3d()) return false;
   const hh = R * Math.cos(Math.PI / 5), half = R * Math.sin(Math.PI / 5);
-  return R3.render([{ m: 'cfrag', down: true, rot: FRAG_ROT * (ang + Math.PI / 2), x: cx + Math.cos(ang) * hh / 6, y: cy + Math.sin(ang) * hh / 6, w: 2 * half, h: hh, col, a }], cx - R, cy - R, 2 * R, 2 * R);
+  return R3B([{ m: 'cfrag', down: true, rot: FRAG_ROT * (ang + Math.PI / 2), x: cx + Math.cos(ang) * hh / 6, y: cy + Math.sin(ang) * hh / 6, w: 2 * half, h: hh, col, a }], cx - R, cy - R, 2 * R, 2 * R);
 }
 const FRAG_ROT = -1, ROCK_ROT = -1;
 function drawProjectile(s) {
@@ -3713,9 +3760,9 @@ function drawProjectile(s) {
     const R = bombBaseD(s) / 2, cx = s.x, cy = s.y + h / 2, gap = bombGap(s);
     if (gap && skin3d()) {                                   // v0.58.2: pękanie – 5 odłamków z modelu rozsuwa się od środka
       const it = CL_ORDER.map((m, k) => { const a = (-54 + 72 * k) * Math.PI / 180; return { m: 'cb' + m, down: true, x: cx + Math.cos(a) * gap, y: cy - 0.095 * R + Math.sin(a) * gap, w: 1.9 * R, h: 1.81 * R, col: s.color }; });
-      if (R3.render(it, cx - 2 * R - gap, cy - 2 * R - gap, 4 * R + 2 * gap, 4 * R + 2 * gap)) return;
+      if (R3B(it, cx - 2 * R - gap, cy - 2 * R - gap, 4 * R + 2 * gap, 4 * R + 2 * gap)) return;
     }
-    if (!gap && skin3d() && R3.render([{ m: 'cbomb', down: true, x: cx, y: cy - 0.095 * R, w: 1.9 * R, h: 1.81 * R, col: s.color }], cx - 2 * R, cy - 2 * R, 4 * R, 4 * R)) return;   // v0.58.1: bomba z modelu 3D
+    if (!gap && skin3d() && R3B([{ m: 'cbomb', down: true, x: cx, y: cy - 0.095 * R, w: 1.9 * R, h: 1.81 * R, col: s.color }], cx - 2 * R, cy - 2 * R, 4 * R, 4 * R)) return;   // v0.58.1: bomba z modelu 3D
     const V = k => { const a = (-90 + 72 * k) * Math.PI / 180; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; };
     if (!gap) { ctx.beginPath(); for (let k = 0; k < 5; k++) { const [px, py] = V(k); k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.closePath(); ctx.fill(); }   // jeszcze zwarta
     else for (let k = 0; k < 5; k++) {
@@ -3740,7 +3787,7 @@ function drawProjectile(s) {
   }
   const a = Math.atan2(s.vx || 0, s.vy);
   if (s.kind === 'rocket' && skin3d()) { const L = g.fh * 0.92 * ROCK.h, W = g.fw * ROCK.w, cx = s.x, cy = s.y + h / 2;   // v0.62.0: pocisk z modelu, dziobem w kierunku lotu
-    if (R3.render([{ m: 'rmis', down: true, rot: ROCK_ROT * a + Math.PI, roll: performance.now() / 125, x: cx, y: cy, w: W, h: L, col: s.color }], cx - L, cy - L, 2 * L, 2 * L)) return; }
+    if (R3B([{ m: 'rmis', down: true, rot: ROCK_ROT * a + Math.PI, roll: performance.now() / 125, x: cx, y: cy, w: W, h: L, col: s.color }], cx - L, cy - L, 2 * L, 2 * L)) return; }
   ctx.save(); ctx.translate(s.x, s.y + h / 2); ctx.rotate(-a);
   if (s.kind === 'rocket') { roundRectPath(-w / 2, -h / 2, w, h, w / 2); ctx.fill(); }
   else ctx.fillRect(-w / 2, -h / 2, w, h);
@@ -3786,9 +3833,11 @@ function drawGame() {
     for (const f of g.fighters) if (SKIN3D_TYPES[f.type] && f.state === 'dying' && !f.splash) { const bx3 = SKIN3D_BOX[f.type] || [1, 1];
       d3.push({ m: SKIN3D_TYPES[f.type], cl: f.type === 'cluster' ? clusterPieces(f) : null, x: f.x, y: f.y, w: g.fw * (f.scale || 1) * bx3[0], h: g.fh * (f.scale || 1) * bx3[1], roll: 0, col: baseColor(f), down: true, shatter: f.dt, seed: f.seed3 ||= 1 + Math.floor(Math.random() * 2e9), parts: f.crossLost ? 'body' : null, push: -hitZone(f.hitDx) }); }
     if (g.crossFx) for (const c of g.crossFx) d3.push({ m: 'medic', x: c.x, y: c.y, w: c.w, h: c.h, roll: 0, col: '#ffffff', down: true, shatter: c.t, seed: c.seed, parts: 'rest', push: c.push || 0 });
-    if (d3.length) R3.render(clExpand(d3), 0, 0, g.FW, g.FH);
-  }
-  drawShots(false);                                          // v0.60.0: pociski i bomby wroga pod eskadrą
+    SHOT3 = [];
+    drawShots(false);                                        // v0.60.0: pociski i bomby wroga pod eskadrą; v0.63.0: 3D zebrane i narysowane razem ze szczątkami
+    const under = clExpand(d3).concat(SHOT3); SHOT3 = null;
+    if (under.length) R3.render(under, 0, 0, g.FW, g.FH);
+  } else drawShots(false);
   // v0.60.0: lecące (wlot, nurkowanie, przelot) rysowane nad szykiem, każdy na własnej wysokości – bryły nie przenikają się
   const flyer = f => f.state === 'entering' || f.state === 'diving';
   const order = g.fighters.filter(f => !flyer(f)).concat(g.fighters.filter(f => f.state === 'entering'), g.fighters.filter(f => f.state === 'diving'));
@@ -3798,13 +3847,17 @@ function drawGame() {
     const lift = f.state === 'entering' ? 80 + 64 * rankE++ : f.state === 'diving' ? 3000 + 64 * rankD++ : 0;
     const { shape, color, alpha, narrow, raw } = fighterLook(f);
     if (sk && SKIN3D_TYPES[f.type] && f.state === 'dying' && !f.splash) continue;   // v0.54.1: odłamki już narysowane (pod spodem)
-    if (sk && SKIN3D_TYPES[f.type] && f.state !== 'dying') { const bx3 = SKIN3D_BOX[f.type] || [1, 1]; f3.push({ m: SKIN3D_TYPES[f.type], cl: f.type === 'cluster' ? clusterPieces(f) : null, lift, rl: f.type === 'rocket' ? rocketLoad(f) : null, x: f.x, y: f.y, w: g.fw * (f.scale || 1) * bx3[0], h: g.fh * (f.scale || 1) * bx3[1], roll: -diveTiltOf(f) * CFG.skin3dRollDeg * Math.PI / 180, col: raw || color, a: alpha ?? 1, down: true, parts: f.crossLost ? 'body' : null }); fl3.push([f, color, alpha]); continue; }
+    if (sk && SKIN3D_TYPES[f.type] && f.state !== 'dying') { const bx3 = SKIN3D_BOX[f.type] || [1, 1]; f3.push({ st: f.state, m: SKIN3D_TYPES[f.type], cl: f.type === 'cluster' ? clusterPieces(f) : null, lift, rl: f.type === 'rocket' ? rocketLoad(f) : null, x: f.x, y: f.y, w: g.fw * (f.scale || 1) * bx3[0], h: g.fh * (f.scale || 1) * bx3[1], roll: -diveTiltOf(f) * CFG.skin3dRollDeg * Math.PI / 180, col: raw || color, a: alpha ?? 1, down: true, parts: f.crossLost ? 'body' : null }); fl3.push([f, color, alpha]); continue; }
     if (f.state === 'dying') { if (!f.splash) drawFighterDying(f); }
     else if (TYPE_CFG[f.type]) { NOCROSS = !!f.crossLost; CLPIECES = clusterPieces(f); drawTypeShape(f.type, f.x, f.y, g.fw * (f.scale || 1) * (narrow || 1), g.fh * (f.scale || 1), color, alpha ?? 1); NOCROSS = false; CLPIECES = 5; }
     else drawPoly(shape, color, alpha ?? 1);
     if (f.hp > 1 && f.state !== 'dying') drawHitDots(f, color, alpha ?? 1);
   }
-  if (f3.length) { R3.render(clExpand(f3), 0, 0, g.FW, g.FH); for (const [f, c, a] of fl3) if (f.hp > 1 && f.state !== 'dying') drawHitDots(f, c, a ?? 1); }
+  if (f3.length) {                                          // v0.63.0: stojące w szyku – gotowe obrazki; w ruchu – render na żywo
+    const live = [];
+    for (const it of f3) { if (it.st === 'formation' && !it.roll && it.m !== 'rocket' && (it.m !== 'medic' || it.parts === 'body')) R3.sprite(it, clExpand([it])); else live.push(it); }
+    if (live.length) R3.render(clExpand(live), 0, 0, g.FW, g.FH);
+    for (const [f, c, a] of fl3) if (f.hp > 1 && f.state !== 'dying') drawHitDots(f, c, a ?? 1); }
   if (g.squad) drawSquadWarn(g.squad);                       // v0.41.0
   drawTypeExtras();
   if (g.shards && g.shards.length) for (const q of g.shards) {   // v0.42.0: odłamki płyt Tarczownika (jak u bossa)
@@ -4375,7 +4428,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.62.3 · 2026-12-03", "items": ["Skin 3D – Rakietowiec (korona) cały czas kręci się wokół własnej osi (ok. 1 obrót na 3 s; każdy w innej fazie). Pocisk w środku obraca się po swojemu."]}, {"v": "v0.62.2 · 2026-12-02", "items": ["Skin 3D – Rakietowiec odwrócony: zęby korony skierowane w dół (jak dziób pozostałych myśliwców); pocisk rośnie w dolnej części korony i stamtąd wylatuje."]}, {"v": "v0.62.1 · 2026-12-02", "items": ["Poprawka: gra zawieszała się (Skin 3D), gdy bomba Kasetowego zaczynała pękać – błąd z v0.62.0 (wersja dla testerów v0.59.1 go nie miała)."]}, {"v": "v0.62.0 · 2026-12-02", "items": ["Skin 3D: Rakietowiec jako bryła 3D z modelu z Blendera – przezroczysta „korona” w kolorze Rakietowca. Wlatuje bez pocisku; po zajęciu miejsca w szyku w jego wnętrzu pojawia się pocisk, który rośnie i obraca się wokół własnej osi, aż osiągnie pełny rozmiar – wtedy wylatuje z wnętrza (rytm i naprowadzanie jak dotąd).", "Skin 3D: pocisk Rakietowca w locie z modelu 3D, pełnym kolorem, dziobem w kierunku lotu, obraca się wokół własnej osi.", "Rakietowiec (także w 2D) strzela dopiero po zajęciu miejsca w szyku i gdy pocisk jest gotowy."]}, {"v": "v0.61.0 · 2026-12-02", "items": ["Rekordy poziomów zapisują się także w kampanii: czas przejścia każdego poziomu (od ustawienia się eskadry do ostatniego zestrzelenia) trafia do rekordów Classic / Basic / Premium – widać je w Treningu przy liście poziomów, na ekranie ustawień i jako „Poprzedni rekord” na ekranie wyniku.", "Kategoria w kampanii zależy od wyposażenia na tym poziomie: bez żadnych ulepszeń – Classic; skrzydłowi, przyspieszenie albo zmniejszenie – Basic; jakiekolwiek ulepszenie premium (działka rakietowe, pancerz skrzydłowych, ładunek bomby lub aury, gwarantowane przyspieszenie) – Premium."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.63.0 · 2026-12-04", "items": ["Skin 3D szybszy na telefonach:", "Licznik płynności w czasie gry (pod ramką, po lewej): klatki na sekundę i aktualna rozdzielczość 3D – do sprawdzania na telefonach."]}, {"v": "v0.62.3 · 2026-12-03", "items": ["Skin 3D – Rakietowiec (korona) cały czas kręci się wokół własnej osi (ok. 1 obrót na 3 s; każdy w innej fazie). Pocisk w środku obraca się po swojemu."]}, {"v": "v0.62.2 · 2026-12-02", "items": ["Skin 3D – Rakietowiec odwrócony: zęby korony skierowane w dół (jak dziób pozostałych myśliwców); pocisk rośnie w dolnej części korony i stamtąd wylatuje."]}, {"v": "v0.62.1 · 2026-12-02", "items": ["Poprawka: gra zawieszała się (Skin 3D), gdy bomba Kasetowego zaczynała pękać – błąd z v0.62.0 (wersja dla testerów v0.59.1 go nie miała)."]}, {"v": "v0.62.0 · 2026-12-02", "items": ["Skin 3D: Rakietowiec jako bryła 3D z modelu z Blendera – przezroczysta „korona” w kolorze Rakietowca. Wlatuje bez pocisku; po zajęciu miejsca w szyku w jego wnętrzu pojawia się pocisk, który rośnie i obraca się wokół własnej osi, aż osiągnie pełny rozmiar – wtedy wylatuje z wnętrza (rytm i naprowadzanie jak dotąd).", "Skin 3D: pocisk Rakietowca w locie z modelu 3D, pełnym kolorem, dziobem w kierunku lotu, obraca się wokół własnej osi.", "Rakietowiec (także w 2D) strzela dopiero po zajęciu miejsca w szyku i gdy pocisk jest gotowy."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -6206,6 +6259,7 @@ function frame(now) {
   last = now;
   if (state === 'playing' && !paused && !hint) g.startT = (g.startT || 0) + dt;
   if (g) g.realDt = dt;
+  R3Q.tick((now - last0) / 1000);                         // v0.63.0
   if (state === 'playing' && !paused && !hint && g && g.tl && !g.tl.sent) { g.tl.frames++; g.tl.rt += (now - last0) / 1000; }   // v0.45.1: średnie FPS poziomu
   if (state === 'loading') { loadT += dt; if (loadT >= CFG.loadingTime) { state = 'start'; startFadeT = CFG.loadingFade; if (TELE.undecided) openConsent(false); } }   // v0.40.0: ekran ładowania; v0.45.0: potem zgoda na dane testowe
   else if (startFadeT > 0) startFadeT = Math.max(0, startFadeT - dt);
