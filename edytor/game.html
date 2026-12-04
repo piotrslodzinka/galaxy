@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.64.0
+//  GALAXY – prototyp v0.64.1
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.64.0',
+  version: 'v0.64.1',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -276,6 +276,7 @@ const CFG = {
   skin3dMinQ: 0.5,                  // v0.63.0: najniższa rozdzielczość 3D przy dopasowaniu do płynności (× limit)
   skin3dFpsLow: 50,                 // v0.63.0: [kl./s] poniżej – rozdzielczość 3D maleje o 15%
   skin3dFpsHigh: 57,                // v0.63.0: [kl./s] powyżej przez 3 s – rośnie o 10%
+  menuPitchDeg: 30,                 // v0.64.1: [°] okrąg w menu – dzioby myśliwców uniesione w stronę patrzącego
   rocketSpin: 0.35,                 // v0.62.3: [obr./s] Rakietowiec 3D kręci się wokół własnej osi
   shatterPieces: 10,                // v0.53.4: Skin 3D – rozsypanie przy zniszczeniu: liczba kawałków bryły
   shatterTime: 1.6,                 // [s] czas życia kawałków (ostatnie 40% – gaśnięcie)
@@ -2792,7 +2793,7 @@ const R3 = (() => {
     gl.viewport(0, cv.height - ph, pw, ph); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, cv.height - ph, pw, ph);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform2f(U.W, bw, bh); gl.uniform1f(U.Z, Math.max(zd, 8000)); cur = null;
     const tilt = CFG.skin3dTiltDeg * Math.PI / 180, prep = items.map(it => {
-      const md = MD[it.m || 'ship'], m = mul(rx(-tilt), mul(BASIS, mul(rz(it.roll || 0), ry((it.down ? Math.PI : 0) + (it.rot || 0)))));
+      const md = MD[it.m || 'ship'], m = mul(rx(-tilt + PITCH_SGN * (it.pitch || 0)), mul(BASIS, mul(rz(it.roll || 0), ry((it.down ? Math.PI : 0) + (it.rot || 0)))));
       return { it, md, m, sx: it.w / (2 * md.hw), sz: it.h / md.zl, c: toRgb(it.col).map(v => v / 255) };
     });
     for (const pass of [false, true]) {                           // najpierw bryły pełne, potem przezroczyste (bez zapisu głębi)
@@ -2845,7 +2846,7 @@ const R3 = (() => {
   const SPR = new Map();
   function sprite(it, list) {
     const k = Math.min(CFG.skin3dMaxK, Math.abs(ctx.getTransform().a) || 1) * R3Q.q;
-    const key = [it.m, it.col, Math.round(it.w * k), Math.round(it.h * k), it.cl, it.parts, Math.round(k * 20)].join('|');
+    const key = [it.m, it.col, Math.round(it.w * k), Math.round(it.h * k), it.cl, it.parts, Math.round(k * 20), it.pitch || 0].join('|');
     let S = SPR.get(key);
     if (!S) {
       if (SPR.size > 300) SPR.clear();
@@ -3752,7 +3753,7 @@ function frag3d(cx, cy, R, ang, col, a) {                    // v0.58.2: odłame
   const hh = R * Math.cos(Math.PI / 5), half = R * Math.sin(Math.PI / 5);
   return R3B([{ m: 'cfrag', down: true, rot: FRAG_ROT * (ang + Math.PI / 2), x: cx + Math.cos(ang) * hh / 6, y: cy + Math.sin(ang) * hh / 6, w: 2 * half, h: hh, col, a }], cx - R, cy - R, 2 * R, 2 * R);
 }
-const FRAG_ROT = -1, ROCK_ROT = -1;
+const FRAG_ROT = -1, ROCK_ROT = -1, PITCH_SGN = -1;
 function drawProjectile(s) {
   const [w, h] = shotSize(s);
   ctx.fillStyle = s.color; ctx.strokeStyle = s.color;
@@ -4333,7 +4334,7 @@ function drawMenuRing() {                                       // v0.64.0: typy
   MENU_TYPES.forEach((t, i) => {
     const a = -Math.PI / 2 + 2 * Math.PI * i / n, x = G.cx + G.R * Math.cos(a), y = G.cy + G.R * Math.sin(a), w = G.s, h = G.s * 0.866;
     const col = t === 'normal' ? CFG.colors.fighter : t === 'bonus' ? CFG.colors.bonus : typeColor(t), m = SKIN3D_TYPES[t];
-    if (sk && m) { const bx = SKIN3D_BOX[t] || [1, 1]; const it = { m, x, y, w: w * bx[0], h: h * bx[1], col, down: true, cl: t === 'cluster' ? 5 : null, rl: t === 'rocket' ? 1 : null }; R3.sprite(it, clExpand([it])); }
+    if (sk && m) { const bx = SKIN3D_BOX[t] || [1, 1]; const it = { m, x, y, w: w * bx[0], h: h * bx[1], col, down: true, pitch: CFG.menuPitchDeg * Math.PI / 180, cl: t === 'cluster' ? 5 : null, rl: t === 'rocket' ? 1 : null }; R3.sprite(it, clExpand([it])); }
     else drawTypeShape(t === 'bonus' ? 'normal' : t, x, y, w, h, col, 1);
   });
 }
@@ -4439,7 +4440,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.64.0 · 2026-12-04", "items": ["Nowe menu główne: pozycje na środku ekranu, sam tekst (bez ikonek), czcionka bez pogrubienia, napisy o 25% mniejsze, tylko małe litery. Podmenu (kontynuuj, nowa gra, start od poziomu, działy „o grze”) pod swoją pozycją – mniejsze i przygaszone.", "Nad menu okrąg z 10 typami myśliwców z kampanii (myśliwiec, strzelec, dwójkowy, ukośnik, rakietowiec, kasetowy, rozdzielacz, medyk, tarczownik, zielony statek) w równych odstępach, dziobami w dół – ze Skin 3D jako bryły 3D z gry."]}, {"v": "v0.63.1 · 2026-12-04", "items": ["Poprawka (Skin 3D): nurkujące i wlatujące myśliwce znikały na czas lotu i wracały dopiero na swoim miejscu w szyku – błąd z v0.63.0."]}, {"v": "v0.63.0 · 2026-12-04", "items": ["Skin 3D szybszy na telefonach:", "Licznik płynności w czasie gry (pod ramką, po lewej): klatki na sekundę i aktualna rozdzielczość 3D – do sprawdzania na telefonach."]}, {"v": "v0.62.3 · 2026-12-03", "items": ["Skin 3D – Rakietowiec (korona) cały czas kręci się wokół własnej osi (ok. 1 obrót na 3 s; każdy w innej fazie). Pocisk w środku obraca się po swojemu."]}, {"v": "v0.62.2 · 2026-12-02", "items": ["Skin 3D – Rakietowiec odwrócony: zęby korony skierowane w dół (jak dziób pozostałych myśliwców); pocisk rośnie w dolnej części korony i stamtąd wylatuje."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.64.1 · 2026-12-04", "items": ["Menu: myśliwce na okręgu (Skin 3D) mają dzioby uniesione w stronę patrzącego o 30°."]}, {"v": "v0.64.0 · 2026-12-04", "items": ["Nowe menu główne: pozycje na środku ekranu, sam tekst (bez ikonek), czcionka bez pogrubienia, napisy o 25% mniejsze, tylko małe litery. Podmenu (kontynuuj, nowa gra, start od poziomu, działy „o grze”) pod swoją pozycją – mniejsze i przygaszone.", "Nad menu okrąg z 10 typami myśliwców z kampanii (myśliwiec, strzelec, dwójkowy, ukośnik, rakietowiec, kasetowy, rozdzielacz, medyk, tarczownik, zielony statek) w równych odstępach, dziobami w dół – ze Skin 3D jako bryły 3D z gry."]}, {"v": "v0.63.1 · 2026-12-04", "items": ["Poprawka (Skin 3D): nurkujące i wlatujące myśliwce znikały na czas lotu i wracały dopiero na swoim miejscu w szyku – błąd z v0.63.0."]}, {"v": "v0.63.0 · 2026-12-04", "items": ["Skin 3D szybszy na telefonach:", "Licznik płynności w czasie gry (pod ramką, po lewej): klatki na sekundę i aktualna rozdzielczość 3D – do sprawdzania na telefonach."]}, {"v": "v0.62.3 · 2026-12-03", "items": ["Skin 3D – Rakietowiec (korona) cały czas kręci się wokół własnej osi (ok. 1 obrót na 3 s; każdy w innej fazie). Pocisk w środku obraca się po swojemu."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
