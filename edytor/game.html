@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.64.9
+//  GALAXY – prototyp v0.64.10
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.64.9',
+  version: 'v0.64.10',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -281,6 +281,7 @@ const CFG = {
   menuPitchFront: 18,               // v0.64.5: [°] najbliżej – jak w grze w eskadrze (= skin3dTiltDeg)
   menuRingTiltDeg: 60,              // v0.64.4: [°] okrąg w menu pochylony przodem do patrzącego – w widoku ok. połowa wysokości (cos 60° = 0,5)
   menuRingTurn: 10,                 // v0.64.3: [s] jeden obrót okręgu
+  menuRingFarAlpha: 0.2,           // v0.64.10: widoczność myśliwca w najdalszym punkcie okręgu (z przodu 100%, liniowo)
   menuRingDepth: 0.25,              // v0.64.3: bliższe myśliwce do 25% większe, dalsze mniejsze                 // v0.64.1: [°] okrąg w menu – dzioby myśliwców uniesione w stronę patrzącego
   rocketSpin: 0.35,                 // v0.62.3: [obr./s] Rakietowiec 3D kręci się wokół własnej osi
   shatterPieces: 10,                // v0.53.4: Skin 3D – rozsypanie przy zniszczeniu: liczba kawałków bryły
@@ -4342,8 +4343,8 @@ function drawMenuRing() {                                       // v0.64.0: typy
     // v0.64.5: z tyłu poziomo na kole (CFG.menuPitchBack°), z przodu – jak w eskadrze (CFG.menuPitchFront°); kąt patrzenia na bryłę, co 3° (gotowe obrazki)
     const ang = Math.round((CFG.menuPitchBack + (CFG.menuPitchFront - CFG.menuPitchBack) * f) / 3) * 3, pitch = (ang - CFG.skin3dTiltDeg) * Math.PI / 180;
     const w = G.s, h = G.s * 0.866, col = t === 'normal' ? CFG.colors.fighter : t === 'bonus' ? CFG.colors.bonus : typeColor(t), m = SKIN3D_TYPES[t];
-    if (sk && m) { const bx = SKIN3D_BOX[t] || [1, 1]; const it = { m, x, y, w: w * bx[0], h: h * bx[1], col, down: true, pitch, still: true, cl: t === 'cluster' ? 0 : null, rl: t === 'rocket' ? 0 : null }; R3.sprite(it, clExpand([it]), sc); }   // v0.64.6: bez bomby i pocisku
-    else { CLPIECES = 0; drawTypeShape(t === 'bonus' ? 'normal' : t, x, y, w * sc, h * sc, col, 1); CLPIECES = 5; }
+    if (sk && m) { const bx = SKIN3D_BOX[t] || [1, 1]; const it = { m, x, y, w: w * bx[0], h: h * bx[1], col, down: true, pitch, still: true, a: CFG.menuRingFarAlpha + (1 - CFG.menuRingFarAlpha) * f, cl: t === 'cluster' ? 0 : null, rl: t === 'rocket' ? 0 : null }; R3.sprite(it, clExpand([it]), sc); }   // v0.64.6: bez bomby i pocisku
+    else { CLPIECES = 0; drawTypeShape(t === 'bonus' ? 'normal' : t, x, y, w * sc, h * sc, col, CFG.menuRingFarAlpha + (1 - CFG.menuRingFarAlpha) * f); ctx.globalAlpha = 1; CLPIECES = 5; }
   }
 }
 const fmtPts = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
@@ -4448,7 +4449,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.64.9 · 2026-12-04", "items": ["Menu: na okręgu zielony statek zamiast Medyka."]}, {"v": "v0.64.8 · 2026-12-04", "items": ["Menu: na okręgu Medyk zamiast Rakietowca."]}, {"v": "v0.64.7 · 2026-12-04", "items": ["Menu: Rakietowiec na okręgu nie kręci się już wokół własnej osi (w grze kręci się jak dotąd)."]}, {"v": "v0.64.6 · 2026-12-04", "items": ["Menu: na okręgu Rakietowiec bez pocisku w środku, Kasetowy bez bomby pod dziobem."]}, {"v": "v0.64.5 · 2026-12-04", "items": ["Menu: myśliwce na okręgu zmieniają ustawienie w czasie obrotu – z tyłu (najdalej) leżą poziomo na kole, dziobem do patrzącego; zbliżając się do przodu obracają się do ustawienia jak w grze w eskadrze (i są większe)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.64.10 · 2026-12-04", "items": ["Menu: im dalej myśliwiec na okręgu, tym bledszy – w najdalszym punkcie 20% widoczności."]}, {"v": "v0.64.9 · 2026-12-04", "items": ["Menu: na okręgu zielony statek zamiast Medyka."]}, {"v": "v0.64.8 · 2026-12-04", "items": ["Menu: na okręgu Medyk zamiast Rakietowca."]}, {"v": "v0.64.7 · 2026-12-04", "items": ["Menu: Rakietowiec na okręgu nie kręci się już wokół własnej osi (w grze kręci się jak dotąd)."]}, {"v": "v0.64.6 · 2026-12-04", "items": ["Menu: na okręgu Rakietowiec bez pocisku w środku, Kasetowy bez bomby pod dziobem."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
