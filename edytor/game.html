@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.68.3
+//  GALAXY – prototyp v0.68.4
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.68.3',
+  version: 'v0.68.4',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -231,7 +231,7 @@ const CFG = {
   podGapPct: 0.05,                  // szczelina między skrzydłem a elementem: 5% szerokości statku
   podCapsuleEvery: 100,             // kapsuła wypada z co 100. zniszczonego obiektu (licznik przez całą grę; po utracie statku liczy dalej, zeruje się w nowej grze)
   capsuleFallTime: 4.0,             // kapsuła spada wolno: cała wysokość ramki w 4 s
-  capsuleMagnetPct: 2.0,            // magnes: gdy statek jest bliżej niż 2 szerokości statku, kapsuła sama do niego leci
+  capsuleMagnetPct: 3.0,            // magnes: gdy statek jest bliżej niż 3 szerokości statku, kapsuła sama do niego leci (v0.68.4: było 2)
   capsuleMagnetSpeed: 6,            // jak szybko magnes przyciąga (większa liczba = szybciej)
   capsuleRadiusPct: 0.28,           // promień kapsuły: 28% szerokości statku
   capsuleSlideIn: 12,               // v0.48.5: tempo wsuwania kapsuły do ramki (wykładniczo; ~0,3 s do pełnego wsunięcia)
@@ -4533,7 +4533,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.68.3 · 2026-12-06", "items": ["Ranking świata pokazuje wszystkie gry – jeden gracz może zająć kilka miejsc (wszystkie jego wiersze podświetlone). W „Zawsze” są też rekordy przeniesione wcześniej z telefonów.", "Koniec gry: „Świat dziś” to miejsce tej gry wśród wszystkich dzisiejszych gier – zgodne z listą „Dziś”."]}, {"v": "v0.68.2 · 2026-12-05", "items": ["Przewijanie z rozpędu także w Premium, Statystykach, podmenu i O grze (jak lista Treningu); dotknięcie w trakcie zatrzymuje listę bez wyboru pozycji."]}, {"v": "v0.68.1 · 2026-12-05", "items": ["Trening: lista poziomów przewija się z rozpędu – po puszczeniu palca jedzie dalej i zwalnia; dotknięcie w trakcie zatrzymuje ją (bez wyboru poziomu)."]}, {"v": "v0.68.0 · 2026-12-05", "items": ["Trening – nowy widok poziomu: u góry numer i układ eskadry, pod nim tabela C / B / P: WORLD RECORD (czas i pełny nick autora; niebieski – Twój), Twój rekord i Twoje miejsce na świecie. Niedostępne poziomy zostają niskie."]}, {"v": "v0.67.5 · 2026-12-05", "items": ["Poziom 49: połowa dwójkowych zamieniona na zwykłe myśliwce (w szyku 10 dwójkowych zamiast 20, rozłożone równo po rzędach)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.68.4 · 2026-12-06", "items": ["Mocniejszy magnes kapsuł dla wszystkich: kapsuła sama leci do statku, gdy jest bliżej niż 3 szerokości statku (było 2) – ok. 27% szerokości planszy w każdą stronę."]}, {"v": "v0.68.3 · 2026-12-06", "items": ["Ranking świata pokazuje wszystkie gry – jeden gracz może zająć kilka miejsc (wszystkie jego wiersze podświetlone). W „Zawsze” są też rekordy przeniesione wcześniej z telefonów.", "Koniec gry: „Świat dziś” to miejsce tej gry wśród wszystkich dzisiejszych gier – zgodne z listą „Dziś”."]}, {"v": "v0.68.2 · 2026-12-05", "items": ["Przewijanie z rozpędu także w Premium, Statystykach, podmenu i O grze (jak lista Treningu); dotknięcie w trakcie zatrzymuje listę bez wyboru pozycji."]}, {"v": "v0.68.1 · 2026-12-05", "items": ["Trening: lista poziomów przewija się z rozpędu – po puszczeniu palca jedzie dalej i zwalnia; dotknięcie w trakcie zatrzymuje ją (bez wyboru poziomu)."]}, {"v": "v0.68.0 · 2026-12-05", "items": ["Trening – nowy widok poziomu: u góry numer i układ eskadry, pod nim tabela C / B / P: WORLD RECORD (czas i pełny nick autora; niebieski – Twój), Twój rekord i Twoje miejsce na świecie. Niedostępne poziomy zostają niskie."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
