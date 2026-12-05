@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.66.1
+//  GALAXY – prototyp v0.66.5
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.66.1',
+  version: 'v0.66.5',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -152,7 +152,7 @@ const CFG = {
   // Boss (co 10 poziomów)
   bossEvery: 10,
   firebase: { apiKey: 'AIzaSyBd02WW_iAQ3GA0YoXSsgZrahq0J3UphLw', projectId: 'galaxy-a8896' },   // v0.66.0: projekt Firebase (rankingi świata, dane testowe) – puste = bez Firebase
-  teleUrl: 'https://script.google.com/macros/s/AKfycbxfk3vTISyF0iF8fO1O8yCu3MQdsHM5n7s8Ubgj-yLRHGb4w-PKErbuJ5_0rFBQlBtu/exec',                      // v0.45.0: adres odbioru danych testowych (Google Apps Script, „…/exec”); pusty – nic nie wychodzi
+  teleUrl: '',                      // v0.66.2: arkusz Google wyłączony – dane testowe tylko do Firebase (dawny adres Apps Script: …/AKfycbxfk3vTISyF0iF8fO1O8yCu3MQdsHM5n7s8Ubgj-yLRHGb4w-PKErbuJ5_0rFBQlBtu/exec)
   // v0.44.0: finał kampanii – po Bossie 5 (L50) kapsuła „Pełne uzbrojenie”, zapowiedź i ostatnia fala 15 × 5
   finalLevel: 51,                   // numer poziomu ostatniej fali (w kampanii)
   finalPause: 3.0,                  // [s] napis „OSTATNIA FALA” z odliczaniem, potem wlot eskadry
@@ -1309,7 +1309,7 @@ function startGame(level, resume = null) {
   if (resume && START_LEVEL === 1) {                          // v0.46.0: kontynuacja – zapas i ulepszenia z początku przerwanego poziomu
     g.reserve = resume.reserve; g.pods = resume.pods ? { ...resume.pods } : g.pods; g.rapidSlots = resume.rapidSlots || g.rapidSlots;
     g.rapid = resume.rapid || 0; if (resume.shrunk) g.shrunk = true; if (resume.full) equipFull();
-    if (resume.rapidGuard != null) g.rapidGuard = resume.rapidGuard; if (resume.rockets) g.rockets = true; g.bombCharge = resume.bomb || 0; g.pAuraCharge = resume.aura || 0;   // v0.48.0; v0.50.0 bomba; v0.51.0 aura ochronna
+    if (resume.rapidGuard != null) g.rapidGuard = resume.rapidGuard; if (resume.rockets) g.rockets = true; if (resume.gp) g.gamePrem = true; g.bombCharge = resume.bomb || 0; g.pAuraCharge = resume.aura || 0;   // v0.48.0; v0.50.0 bomba; v0.51.0 aura ochronna
     if (g.tl) { g.tl.equip = teleEquip(); g.tl.ship = { t0: 0, eq: g.tl.equip }; g.tl.ships0 = g.reserve + 1; }
   }
   g.resumeLv = 0;
@@ -1325,7 +1325,8 @@ function endGame() {
   const newRecord = g.score > best;
   if (newRecord) { best = g.score; saveBest(best); }
   endInfo = { level: g.level, score: g.score, newRecord, complete: !!g.campaignDone };   // v0.44.0: kampania ukończona
-  if (!g.test) { recordScore(g.score, g.level); saveGameStats(); FB.game(g.score, g.level); }   // v0.30.0: tablica wyników – „Twoje”; v0.39.0: statystyki; v0.66.0: Firebase
+  const lvR = g.campaignDone ? 51 : Math.min(g.level, 50), gp = !!g.gamePrem || PREM_KEYS.some(k => k !== 'skin3d' && upgOn(k));   // v0.66.4: 51 = 50+ (finał ukończony), inaczej najwyżej 50
+  if (!g.test) { recordScore(g.score, lvR); saveGameStats(); FB.game(g.score, lvR, gp); }   // v0.30.0: tablica wyników – „Twoje”; v0.39.0: statystyki; v0.66.0: Firebase
   endInfo.rank = FB.on && !g.test && g.score > 0 ? { world: null } : null; { const E = endInfo; if (E.rank) FB.todayRank(g.score).then(r => { E.rank.world = r; E.rank.done = true; }); }   // v0.66.0: prawdziwe miejsce dziś
   state = 'end';
   endShownAt = performance.now();
@@ -2044,7 +2045,7 @@ function updateDive(f, dt) {
 function saveResume() {                                     // v0.46.0: zapis na starcie poziomu (do „Kontynuuj”)
   if (!g || g.test || g.train || START_LEVEL > 1) return;
   resumeSave = { level: g.level, score: g.score, reserve: g.reserve, ex: [g.extraLeft, g.extraNeed, g.extraGap], pods: g.pods ? { ...g.pods } : null, rapid: g.rapid || 0,
-    rapidSlots: g.rapidSlots || CFG.rapidSlotsBase, shrunk: !!g.shrunk, full: !!g.fullArm, rapidGuard: g.rapidGuard || 0, rockets: !!g.rockets, bomb: g.bombCharge || 0, aura: g.pAuraCharge || 0, mode: DIFF_MODE, v: CFG.version };
+    rapidSlots: g.rapidSlots || CFG.rapidSlotsBase, shrunk: !!g.shrunk, full: !!g.fullArm, rapidGuard: g.rapidGuard || 0, rockets: !!g.rockets, gp: !!g.gamePrem, bomb: g.bombCharge || 0, aura: g.pAuraCharge || 0, mode: DIFF_MODE, v: CFG.version };
   saveJSON('galaxy_resume', resumeSave);
 }
 function clearResume() { resumeSave = null; saveJSON('galaxy_resume', null); }
@@ -4515,7 +4516,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.66.1 · 2026-12-05", "items": ["Gra połączona z projektem Firebase „galaxy” – rankingi świata i dane testowe działają na stronie testerów."]}, {"v": "v0.66.0 · 2026-12-05", "items": ["Nick jest teraz obowiązkowy – pod nim wyniki trafiają do rankingów świata. Zgoda na dane testowe jest osobna i dobrowolna („Gram i wysyłam dane testowe” / „Gram bez danych testowych”).", "Rankingi świata (po podłączeniu serwera gry – Firebase): Wyniki → Kampania → Świat: najlepszy wynik i najdalszy poziom (zakładki Wynik / Level), dziś / tydzień / zawsze; Twój wiersz podświetlony, a gdy jesteś poza dziesiątką – Twoje miejsce pod listą. Przykładowe dane zniknęły.", "Koniec gry: „Świat dziś” – prawdziwe miejsce wśród graczy (bez wiersza „Znajomi”).", "Trening: przy każdym poziomie i trybie rekord świata (złoty; niebieski, gdy Twój); na ekranie trybu – rekord świata z nickiem.", "Czasy poziomów (kampania i trening) i dotychczasowe rekordy z telefonu trafiają do rankingów.", "Dane testowe wysyłane równolegle do arkusza i do Firebase."]}, {"v": "v0.65.4 · 2026-12-05", "items": ["Bomba Kasetowego: spada w wielkości, jaką ma pod dziobem; dopiero po zawiśnięciu rośnie do pełnej wielkości i pęka (0,25 s), potem jak dotąd: wiszenie, rozsunięcie, wybuch.", "Bomba i jej odłamki cieniowane światłem z prawej góry: prawe górne trójkąty w kolorze Kasetowego, lewe dolne ciemniejsze (do 45%) – także bomba ładowana pod dziobem."]}, {"v": "v0.65.3 · 2026-12-05", "items": ["Skin 3D: Rakietowiec znów płaski (jak w 2D); jego rakieta w locie zostaje bryłą 3D.", "Skin 3D: bomba Kasetowego – ładowana pod dziobem, spadająca, pękająca i jej odłamki – rysowana płasko (2D); kadłub Kasetowego zostaje 3D."]}, {"v": "v0.65.2 · 2026-12-05", "items": ["Menu: nazwy na okręgu znów małymi literami (ciemnienie bez zmian).", "Skin 3D: skrzydłowi przy statku nie są już przycięci po bokach."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.66.5 · 2026-12-05", "items": ["Poprawka rankingów: najlepszy wynik i najdalszy poziom nowego gracza oraz czasy poziomów (rekordy świata) nie zapisywały się – „Świat → Zawsze” pokazywał „Brak połączenia”. Po aktualizacji gra jeszcze raz wysyła dotychczasowe rekordy z telefonu."]}, {"v": "v0.66.4 · 2026-12-05", "items": ["Wyniki: poziom 51 (ostatnia fala) pokazywany jako „50+” – tylko gdy ostatnia fala zostanie ukończona; przegrana na ostatniej fali to 50.", "Wyniki → Kampania → Świat: nowy wybór gier – Wszystkie / Premium / Basic. Gra jest Premium, gdy było w niej aktywne jakiekolwiek ulepszenie premium (Skin 3D się nie liczy).", "Ranking świata pokazuje jeden – najlepszy – wynik każdego gracza (wszystkie swoje gry widzisz w „Twoje”)."]}, {"v": "v0.66.3 · 2026-12-05", "items": ["Rekordy poziomów w kampanii: Premium = w grze aktywne jakiekolwiek ulepszenie premium (rakiety, pancerz skrzydłowych, gwarantowane przyspieszenie, dodatkowe statki, bomba, aura) – także nieużyte. Skin 3D nie wpływa na kategorię. Poprawka: gwarantowane przyspieszenie bez wykupionej opcji nie zalicza już poziomu do Premium."]}, {"v": "v0.66.2 · 2026-12-05", "items": ["Dane testowe trafiają już tylko do Firebase – wysyłka do arkusza Google wyłączona."]}, {"v": "v0.66.1 · 2026-12-05", "items": ["Gra połączona z projektem Firebase „galaxy” – rankingi świata i dane testowe działają na stronie testerów."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -4639,7 +4640,7 @@ const TELE = (() => {
   };
   return {
     init() { },
-    get status() { return CFG.teleUrl ? 'on' : 'off'; },
+    get status() { return CFG.teleUrl || FB.on ? 'on' : 'off'; },   // v0.66.2: także Firebase
     get nick() { return st.nick || ''; },
     get on() { return st.consent === true && !!st.nick; },
     get undecided() { return st.consent === undefined || st.policy !== POLICY; },
@@ -4722,11 +4723,11 @@ const FB = (() => {
   async function req(method, path, body) {
     const t = await token();
     const r = await fetch(base() + path, { method, headers: { 'Authorization': 'Bearer ' + t, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
-    const j = await r.json().catch(() => ({})); if (!r.ok) { lastErr = (j.error && j.error.message) || String(r.status); throw new Error(lastErr); } return j;
+    const j = await r.json().catch(() => ({})); if (!r.ok) { lastErr = r.status + ' ' + ((j.error && j.error.message) || ''); const e = new Error(lastErr); e.status = r.status; throw e; } return j;   // v0.66.5: kod odpowiedzi w błędzie
   }
   const put = (path, data) => req('PATCH', '/' + path, { fields: encF(data) });
   const add = (coll, data) => req('POST', '/' + coll, { fields: encF(data) });
-  const get = path => req('GET', '/' + path).then(j => j.fields ? decF(j.fields) : null).catch(e => /NOT_FOUND|404/.test(e.message) ? null : Promise.reject(e));
+  const get = path => req('GET', '/' + path).then(j => j.fields ? decF(j.fields) : null).catch(e => e.status === 404 ? null : Promise.reject(e));   // v0.66.5: brak dokumentu = null (wcześniej błąd – rekordy się nie zapisywały)
   async function query(sq, parent = '') {
     const j = await req('POST', parent + ':runQuery', { structuredQuery: sq });
     return (Array.isArray(j) ? j : []).filter(x => x.document).map(x => ({ id: x.document.name.split('/').pop(), ...decF(x.document.fields || {}) }));
@@ -4752,14 +4753,16 @@ const FB = (() => {
   return {
     get on() { return on(); }, get uid() { return au.uid || null; }, get err() { return lastErr; },
     // koniec gry w kampanii: każda gra + najlepszy wynik + najdalszy poziom
-    game(score, level) {
+    game(score, level, prem) {
       if (!on() || !(score > 0)) return;
       bg((async () => {
-        await token(); const u = au.uid, ts = Date.now(), n = nick();
-        await add('games', { uid: u, nick: n, s: score, l: level, ts, v: CFG.version });
+        await token(); const u = au.uid, ts = Date.now(), n = nick(), sx = prem ? '_p' : '_b';
+        await add('games', { uid: u, nick: n, s: score, l: level, p: !!prem, ts, v: CFG.version });
         if (!(L.best >= score) || L.nickB !== n) { const cur = await get('best/' + u); if (!cur || cur.s < score || cur.nick !== n) await put('best/' + u, { uid: u, nick: n, s: Math.max(score, cur ? cur.s : 0), l: cur && cur.s > score ? cur.l : level, ts }); L.best = Math.max(score, cur ? cur.s : 0); L.nickB = n; saveL(); }
         if (!(L.far >= level) || L.nickF !== n) { const cur = await get('far/' + u); if (!cur || cur.l < level || cur.nick !== n) await put('far/' + u, { uid: u, nick: n, l: Math.max(level, cur ? cur.l : 0), s: cur && cur.l > level ? cur.s : score, ts }); L.far = Math.max(level, cur ? cur.l : 0); L.nickF = n; saveL(); }
-        for (const k in cache) if (/^(board|today)/.test(k)) delete cache[k];
+        try { for (const c of ['best' + sx, 'far' + sx]) { const far = c[0] === 'f', cur = await get(c + '/' + u), by = far ? 'l' : 's';   // v0.66.4: osobno Premium / Basic
+          if (!cur || cur[by] < (far ? level : score) || cur.nick !== n) await put(c + '/' + u, far ? { uid: u, nick: n, l: Math.max(level, cur ? cur.l : 0), s: cur && cur.l > level ? cur.s : score, ts } : { uid: u, nick: n, s: Math.max(score, cur ? cur.s : 0), l: cur && cur.s > score ? cur.l : level, ts }); } } catch (e) { lastErr = e.message; }   // (gdy reguły bez best_p/… – ranking „wszystkie” i tak się zapisał)
+        for (const k in cache) if (/^(board|today)/.test(k)) delete cache[k];   // odśwież rankingi
       })());
     },
     // czas przejścia poziomu (kampania i trening) → ranking poziomu i rekord świata
@@ -4768,7 +4771,7 @@ const FB = (() => {
       bg(ltSend(lv, cat, t));
     },
     syncLocal() {                                                 // raz: dotychczasowe rekordy z telefonu (wynik, poziom, czasy poziomów) do rankingów
-      if (!on() || L.synced || !TELE.nick) return; L.synced = 1; saveL();
+      if (!on() || L.synced5 || !TELE.nick) return; L.synced5 = 1; saveL();   // v0.66.5: ponownie – wcześniejsza wysyłka mogła się nie udać
       bg((async () => {
         await token(); const u = au.uid, n = nick(), ts = Date.now(), sc = loadScores().filter(e => e.s > 0);
         const b = sc.reduce((m, e) => !m || e.s > m.s ? e : m, null), f = sc.filter(e => e.l).reduce((m, e) => !m || e.l > m.l ? e : m, null);
@@ -4779,18 +4782,19 @@ const FB = (() => {
     },
     tele(rec) { if (on()) bg(token().then(() => add('tele', { ...rec, uid: au.uid }))); },
     // listy (z pamięcią podręczną): { v: dane | null, p: ładuje, err }
-    board(metric, period) {                                       // metric 0 wynik / 1 poziom; period 0 dziś / 1 tydzień / 2 zawsze
+    board(metric, period, cat = 0) {                              // metric 0 wynik / 1 poziom; period 0 dziś / 1 tydzień / 2 zawsze; cat 0 wszystkie / 1 premium / 2 basic
       if (!on()) return null;
-      const by = metric ? 'l' : 's', th = metric ? 's' : 'l';
-      if (period === 2) return cached('board' + metric, 60e3, async () => {
-        const top = await query({ from: [{ collectionId: metric ? 'far' : 'best' }], orderBy: [ord(by, 'DESCENDING')], limit: 10 });
+      const by = metric ? 'l' : 's', th = metric ? 's' : 'l', coll = (metric ? 'far' : 'best') + ['', '_p', '_b'][cat];
+      if (period === 2) return cached('board' + metric + 'c' + cat, 60e3, async () => {
+        const top = await query({ from: [{ collectionId: coll }], orderBy: [ord(by, 'DESCENDING')], limit: 10 });
         const rows = top.map(r => ({ uid: r.uid || r.id, name: r.nick, a: r[by], b: r[th] }));
-        let me = null; if (au.uid && !rows.some(r => r.uid === au.uid)) { const m = await get((metric ? 'far/' : 'best/') + au.uid); if (m) me = { uid: au.uid, name: m.nick, a: m[by], b: m[th], rank: 1 + await count({ from: [{ collectionId: metric ? 'far' : 'best' }], where: flt(by, 'GREATER_THAN', m[by]) }) }; }
+        let me = null; if (au.uid && !rows.some(r => r.uid === au.uid)) { const m = await get(coll + '/' + au.uid); if (m) me = { uid: au.uid, name: m.nick, a: m[by], b: m[th], rank: 1 + await count({ from: [{ collectionId: coll }], where: flt(by, 'GREATER_THAN', m[by]) }) }; }
         return { rows, me };
       });
-      return cached('board' + metric + '_' + period, 60e3, async () => {
+      return cached('board' + metric + '_' + period + 'c' + cat, 60e3, async () => {
         const cut = Date.now() - (period === 0 ? 864e5 : 7 * 864e5);
-        const g = await query({ from: [{ collectionId: 'games' }], where: flt('ts', 'GREATER_THAN_OR_EQUAL', cut), orderBy: [ord('ts', 'DESCENDING')], limit: 400 });
+        let g = await query({ from: [{ collectionId: 'games' }], where: flt('ts', 'GREATER_THAN_OR_EQUAL', cut), orderBy: [ord('ts', 'DESCENDING')], limit: 400 });
+        if (cat) g = g.filter(r => cat === 1 ? r.p === true : r.p !== true);   // gry sprzed v0.66.4 (bez znacznika) liczą się jako Basic
         const per = {}; for (const r of g) { const k = r.uid, c = per[k]; if (!c || r[by] > c[by] || (r[by] === c[by] && r[th] > c[th])) per[k] = r; }
         const all = Object.values(per).sort((x, y) => y[by] - x[by] || y[th] - x[th]).map((r, i) => ({ uid: r.uid, name: r.nick, a: r[by], b: r[th], rank: i + 1 }));
         const rows = all.slice(0, 10), mi = all.find(r => r.uid === au.uid); return { rows, me: mi && mi.rank > 10 ? mi : null };
@@ -5128,11 +5132,12 @@ function trainStart() {
   g.resumeLv = g.level;
   state = 'playing';
 }
-function campCatSample() {                                    // v0.61.0: Premium – jakiekolwiek ulepszenie premium; Basic – skrzydłowi, przyspieszenie, zmniejszenie
+function campCatSample() {                                    // v0.61.0: Basic – skrzydłowi, przyspieszenie, zmniejszenie
   if (!g || g.test || g.train || g.lvCat >= 2) return;
-  const pd = g.pods || {}, prem = (g.rockets && upgOn('rockets')) || (pd.left || 0) > 1 || (pd.right || 0) > 1 || (upgOn('bomb') && g.bombCharge > 0) || (upgOn('aura') && (g.pAuraCharge > 0 || (g.pAuraT || 0) > 0)) || (g.rapidGuard || 0) > 0;
+  // v0.66.3 (decyzja 242): Premium = w grze aktywne jakiekolwiek ulepszenie premium (włączone w menu Premium), także nieużyte; Skin 3D (wygląd) się nie liczy
+  const pd = g.pods || {}, prem = PREM_KEYS.some(k => k !== 'skin3d' && upgOn(k));
   const basic = pd.left || pd.right || (g.rapid || 0) > 0 || g.shrunk;
-  g.lvCat = Math.max(g.lvCat || 0, prem ? 2 : basic ? 1 : 0);
+  g.lvCat = Math.max(g.lvCat || 0, prem ? 2 : basic ? 1 : 0); if (prem) g.gamePrem = true;   // v0.66.4: gra Premium (rankingi)
 }
 function campRecord() {                                       // v0.61.0: czas przejścia poziomu w kampanii → rekord kategorii (wspólny z treningiem)
   if (g.test || g.train || START_LEVEL > 1 || g.level > TRAIN_MAX || !g.levelTimerOn) return;
@@ -6207,7 +6212,8 @@ function recordScore(score, level) {
   try { localStorage.setItem(SCORES_KEY, JSON.stringify(a.slice(0, SCORES_MAX))); } catch (e) { }
 }
 let boardOpen = false;
-const board = { mode: 0, scope: 0, metric: 0, period: 2 };     // mode: 0 Kampania / 1 Infiniti; scope: 0 Świat / 1 Znajomi / 2 Twoje; metric: 0 wynik / 1 level; period: 0 dziś / 1 tydzień / 2 zawsze
+const board = { mode: 0, scope: 0, metric: 0, period: 2, cat: 0 };   // v0.66.4: cat – 0 wszystkie / 1 premium / 2 basic
+//     // mode: 0 Kampania / 1 Infiniti; scope: 0 Świat / 1 Znajomi / 2 Twoje; metric: 0 wynik / 1 level; period: 0 dziś / 1 tydzień / 2 zawsze
 const BOARD = (() => {
   const WORLD = ['NovaPilot', 'Kasia_77', 'Orbiter', 'ZeroG', 'tomek.pl', 'StarHawk', 'Lumi', 'DeltaWing', 'Marta', 'Q-Ray'];
   const FRIENDS = ['Bartek', 'Ola.K', 'Michał', 'Zuza', 'Kuba', 'Ania'];
@@ -6222,7 +6228,7 @@ const BOARD = (() => {
       return loadScores().map((e, i) => ({ rank: i + 1, name: e.t ? fmtDate(e.t) : '—', a: e.s, b: e.l, me: false, date: true }));
     }
     if (mode === 0 && scope === 0) {                             // v0.66.0: Kampania – świat z Firebase
-      const D = FB.board(metric, period); if (!D) return { msg: 'Ranking świata ruszy po podłączeniu serwera gry' };
+      const D = FB.board(metric, period, board.cat); if (!D) return { msg: 'Ranking świata ruszy po podłączeniu serwera gry' };
       if (!D.v) return { msg: D.err ? 'Brak połączenia z rankingiem – spróbuj za chwilę' : 'Wczytuję ranking…' };
       const rows = D.v.rows.map((r, i) => ({ rank: i + 1, name: r.name, a: r.a, b: r.b, me: r.uid === FB.uid }));
       if (D.v.me) rows.push({ gap: true }, { rank: D.v.me.rank, name: D.v.me.name, a: D.v.me.a, b: D.v.me.b, me: true });
@@ -6262,6 +6268,7 @@ const BOARD = (() => {
 })();
 const fmtDate = t => { const d = new Date(t), z = v => String(v).padStart(2, '0'); return `${z(d.getDate())}.${z(d.getMonth() + 1)} · ${z(d.getHours())}:${z(d.getMinutes())}`; };
 const fmtNum = v => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const fmtLv = l => l == null ? '—' : l >= 51 ? '50+' : String(l);   // v0.66.4: ukończona ostatnia fala
 // przycisk „Wyniki”: prawy górny róg ramki (symetrycznie do koła zębatego), podium z 3 słupków
 function boardRect() { const r = pauseRect(); return { x: L.fx + L.fw - (r.x - L.fx) - r.w, y: r.y, w: r.w, h: r.h }; }
 function drawBoardButton() {
@@ -6274,8 +6281,9 @@ const boardLayout = () => {                                      // v0.47.0: sty
   const L2 = textTabs(y, ['Świat', 'Znajomi', 'Twoje']); y += 72;
   const metric = inf ? textTabs(y, ['Wynik', 'Level']) : null; if (inf) y += 72;
   const period = twoje ? null : textTabs(y, ['Dziś', 'Tydzień', 'Zawsze']); if (!twoje) y += 72;
+  const cat = board.scope === 0 && board.mode === 0 ? textTabs(y, ['Wszystkie', 'Premium', 'Basic']) : null; if (cat) y += 72;   // v0.66.4
   const head = y + 10, list = head + 40, rowH = Math.min(L.fh * 0.0385, (L.fy + L.fh - 110 - list) / 11);
-  return { x0, w, L1, L2, metric, period, head, list, rowH, bottom: L.fy + L.fh - 50 };
+  return { x0, w, L1, L2, metric, period, cat, head, list, rowH, bottom: L.fy + L.fh - 50 };
 };
 function drawSeg(rs, labels, act, size = 30) {
   const a = rs[0], b = rs[rs.length - 1], x = a.x, y = a.y, w = b.x + b.w - a.x, h = a.h;
@@ -6291,6 +6299,7 @@ function drawBoard() {
   drawTextTabs(B.L1, board.mode); drawTextTabs(B.L2, board.scope);
   if (B.metric) drawTextTabs(B.metric, board.metric);
   if (B.period) drawTextTabs(B.period, board.period);
+  if (B.cat) drawTextTabs(B.cat, board.cat);
   let rows = BOARD.list(); const twoje = board.scope === 2, byLevel = board.scope !== 2 && board.metric === 1;   // v0.66.0
   const msg = rows && !Array.isArray(rows) ? rows.msg : null; if (msg) rows = [];
   const xr = B.x0 + 14, xn = B.x0 + 130, xa = B.x0 + B.w - 150, xb = B.x0 + B.w - 14, dark = '#5d6a86';
@@ -6310,8 +6319,8 @@ function drawBoard() {
       const main = r.me ? CFG.colors.ship : CFG.colors.text;
       text(fmtNum(r.rank), xr, cy, 32, r.rank === 1 ? CFG.colors.gunner : (r.me ? CFG.colors.ship : M), '700', 'left');
       text(r.name, xn, cy, 32, main, r.me ? '700' : '500', 'left');
-      text(byLevel ? String(r.a) : (twoje ? pad6(r.a) : fmtNum(r.a)), xa, cy, 32, main, '700', 'right');   // v0.39.2: bez „L”
-      text(r.b == null ? '—' : (byLevel ? fmtNum(r.b) : String(r.b)), xb, cy, 26, M, '500', 'right');
+      text(byLevel ? fmtLv(r.a) : (twoje ? pad6(r.a) : fmtNum(r.a)), xa, cy, 32, main, '700', 'right');   // v0.39.2: bez „L”
+      text(r.b == null ? '—' : (byLevel ? fmtNum(r.b) : fmtLv(r.b)), xb, cy, 26, M, '500', 'right');
     });
   }
   const note = twoje ? (board.mode === 1 ? '' : `${SCORES_MAX} najlepszych gier na tym urządzeniu`) : board.scope === 0 && board.mode === 0 && FB.on ? `ranking świata · Twój nick: ${TELE.nick || '—'}` : '';
@@ -6324,6 +6333,7 @@ function boardTap(p) {
   if ((i = hit(B.L2)) >= 0) { board.scope = i; SFX.play('menu'); return; }
   if ((i = hit(B.metric)) >= 0) { board.metric = i; SFX.play('menu'); return; }
   if ((i = hit(B.period)) >= 0) { board.period = i; SFX.play('menu'); return; }
+  if ((i = hit(B.cat)) >= 0) { board.cat = i; SFX.play('menu'); return; }
   if (backHit(p)) { boardOpen = false; SFX.play('menu'); }   // v0.47.0: strzałka wstecz
 }
 
@@ -6594,7 +6604,7 @@ function buildDevPanel() {
 buildDevPanel();
 
 // Hak testowy
-window.__galaxy = { FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
+window.__galaxy = { campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
   setDiffMode(m) { DIFF_MODE = m; }, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, ring, ringPoints, ringTap, ringBand, ringGo, ringUpdate, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
   trainStart, openTrain, trainTap: p => trainTap(p), trainOpt, trainEff, trainMaxLv, get trainOpen() { return trainOpen; }, set trainOpen(v) { trainOpen = v; }, get trainRec() { return trainRec; }, get endInfo() { return endInfo; }, trainSetupLayout, trainList, trainGridTap: p => trainGridTap(p), get trainScroll() { return trainScroll; }, set trainScroll(v) { trainScroll = v; }, trainShrinkOk, trainPrepare, trainEndTap: p => trainEndTap(p),
   startGame, newGame, update, render, addScore, destroyPlayer, destroyFighter, setupLevel, bossDie, openStats, statsRows, get statsOpen() { return statsOpen; }, set statsScroll(v) { statsScroll = v; }, get lastStats() { return lastStats; },
