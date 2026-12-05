@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.67.0
+//  GALAXY – prototyp v0.67.1
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.67.0',
+  version: 'v0.67.1',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -4516,7 +4516,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.67.0 · 2026-12-05", "items": ["Nick jest niepowtarzalny: gra sprawdza go na serwerze; zajęty → komunikat i propozycja z kolejną liczbą (np. Piotr → Piotr1, Piotr2…) wpisana w pole. Zmiana nicku zwalnia poprzedni.", "Gracz z nickiem sprzed tej wersji: przy starcie gra rezerwuje jego nick; jeśli ma go już ktoś inny – pokazuje ekran nicku z propozycją.", "Bez internetu nick zostaje przyjęty i sprawdzony przy następnym uruchomieniu z siecią."]}, {"v": "v0.66.5 · 2026-12-05", "items": ["Poprawka rankingów: najlepszy wynik i najdalszy poziom nowego gracza oraz czasy poziomów (rekordy świata) nie zapisywały się – „Świat → Zawsze” pokazywał „Brak połączenia”. Po aktualizacji gra jeszcze raz wysyła dotychczasowe rekordy z telefonu."]}, {"v": "v0.66.4 · 2026-12-05", "items": ["Wyniki: poziom 51 (ostatnia fala) pokazywany jako „50+” – tylko gdy ostatnia fala zostanie ukończona; przegrana na ostatniej fali to 50.", "Wyniki → Kampania → Świat: nowy wybór gier – Wszystkie / Premium / Basic. Gra jest Premium, gdy było w niej aktywne jakiekolwiek ulepszenie premium (Skin 3D się nie liczy).", "Ranking świata pokazuje jeden – najlepszy – wynik każdego gracza (wszystkie swoje gry widzisz w „Twoje”)."]}, {"v": "v0.66.3 · 2026-12-05", "items": ["Rekordy poziomów w kampanii: Premium = w grze aktywne jakiekolwiek ulepszenie premium (rakiety, pancerz skrzydłowych, gwarantowane przyspieszenie, dodatkowe statki, bomba, aura) – także nieużyte. Skin 3D nie wpływa na kategorię. Poprawka: gwarantowane przyspieszenie bez wykupionej opcji nie zalicza już poziomu do Premium."]}, {"v": "v0.66.2 · 2026-12-05", "items": ["Dane testowe trafiają już tylko do Firebase – wysyłka do arkusza Google wyłączona."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.67.1 · 2026-12-05", "items": ["Nick używany już w rankingu przez innego gracza (sprzed rezerwacji nicków) też jest zajęty – gra proponuje wersję z liczbą (np. „Marcus Aurelius1”)."]}, {"v": "v0.67.0 · 2026-12-05", "items": ["Nick jest niepowtarzalny: gra sprawdza go na serwerze; zajęty → komunikat i propozycja z kolejną liczbą (np. Piotr → Piotr1, Piotr2…) wpisana w pole. Zmiana nicku zwalnia poprzedni.", "Gracz z nickiem sprzed tej wersji: przy starcie gra rezerwuje jego nick; jeśli ma go już ktoś inny – pokazuje ekran nicku z propozycją.", "Bez internetu nick zostaje przyjęty i sprawdzony przy następnym uruchomieniu z siecią."]}, {"v": "v0.66.5 · 2026-12-05", "items": ["Poprawka rankingów: najlepszy wynik i najdalszy poziom nowego gracza oraz czasy poziomów (rekordy świata) nie zapisywały się – „Świat → Zawsze” pokazywał „Brak połączenia”. Po aktualizacji gra jeszcze raz wysyła dotychczasowe rekordy z telefonu."]}, {"v": "v0.66.4 · 2026-12-05", "items": ["Wyniki: poziom 51 (ostatnia fala) pokazywany jako „50+” – tylko gdy ostatnia fala zostanie ukończona; przegrana na ostatniej fali to 50.", "Wyniki → Kampania → Świat: nowy wybór gier – Wszystkie / Premium / Basic. Gra jest Premium, gdy było w niej aktywne jakiekolwiek ulepszenie premium (Skin 3D się nie liczy).", "Ranking świata pokazuje jeden – najlepszy – wynik każdego gracza (wszystkie swoje gry widzisz w „Twoje”)."]}, {"v": "v0.66.3 · 2026-12-05", "items": ["Rekordy poziomów w kampanii: Premium = w grze aktywne jakiekolwiek ulepszenie premium (rakiety, pancerz skrzydłowych, gwarantowane przyspieszenie, dodatkowe statki, bomba, aura) – także nieużyte. Skin 3D nie wpływa na kategorię. Poprawka: gwarantowane przyspieszenie bez wykupionej opcji nie zalicza już poziomu do Premium."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -4788,10 +4788,11 @@ const FB = (() => {
       try {
         await token(); const u = au.uid, k = key(n), cur = await get('nicks/' + k);
         let mine = cur && cur.uid === u;
-        if (!cur) { try { await req('PATCH', '/nicks/' + k + '?currentDocument.exists=false', { fields: encF({ uid: u, nick: n, ts: Date.now() }) }); mine = true; } catch (e) { if (e.status !== 400 && e.status !== 409 && e.status !== 403) throw e; } }
+        const usedElse = async c => { for (const coll of ['best', 'games']) { const r = await query({ from: [{ collectionId: coll }], where: flt('nick', 'EQUAL', c), limit: 20 }); if (r.some(x => x.uid && x.uid !== u)) return true; } return false; };   // v0.67.1: nick w rankingu sprzed rezerwacji też jest zajęty
+        if (!cur && await usedElse(n)) mine = false; else if (!cur) { try { await req('PATCH', '/nicks/' + k + '?currentDocument.exists=false', { fields: encF({ uid: u, nick: n, ts: Date.now() }) }); mine = true; } catch (e) { if (e.status !== 400 && e.status !== 409 && e.status !== 403) throw e; } }
         if (!mine) {
           const base = n.replace(/\d+$/, '') || n;
-          for (let i = 1; i < 1000; i++) { const c = base.slice(0, 16 - String(i).length) + i; if (c.toLowerCase() === n.toLowerCase()) continue; const q = await get('nicks/' + key(c)); if (!q || q.uid === u) return { taken: true, suggest: c }; }
+          for (let i = 1; i < 1000; i++) { const c = base.slice(0, 16 - String(i).length) + i; if (c.toLowerCase() === n.toLowerCase()) continue; const q = await get('nicks/' + key(c)); if ((!q && !(await usedElse(c))) || (q && q.uid === u)) return { taken: true, suggest: c }; }
           return { taken: true, suggest: '' };
         }
         if (L.nick && key(L.nick) !== k) { const old = L.nick; req('DELETE', '/nicks/' + key(old)).catch(() => { }); }   // zwolnij poprzedni nick
