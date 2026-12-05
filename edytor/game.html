@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.67.4
+//  GALAXY – prototyp v0.67.5
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.67.4',
+  version: 'v0.67.5',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -488,7 +488,7 @@ const CAMPAIGN = {
   46: {"role": "chal", "shape": "Romb", "rows": ["....u.t.u.t.m", "..t.g.t.u.t.u", "s.t.t.u.t.g.t", "..s.o.s.t.s.s"], "label": "Elita · bez zwykłych"},
   47: {"role": "mix", "shape": "Klin V", "rows": ["r.2.k.2.t.m.t.g", "..u.2.k........", "....s.2.g......", "......s.2.k....", "........o.2.s.."]},
   48: {"role": "mix", "shape": "Ramka", "rows": ["k.u.r.t.g.t.m.t", "2.k............", "2.s...........m", "2.u............", "o.s.f.f.s.f.f.o"]},
-  49: {"role": "chal", "shape": "Prostokąt", "rows": ["r.k.r.t.r.k.m.k", "t.t.m.t.t.t.m.t", "k.t.k.t.k.t.k.t", "t.r.t.k.t.r.t.k", "o.t.t.o.t.t.t.o"], "label": "Wyzwanie · ostatni przed finałem"},
+  49: {"role": "chal", "shape": "Prostokąt", "rows": ["r.k.r.t.r.k.m.k", "t.f.m.t.f.t.m.f", "k.f.k.t.k.f.k.t", "f.r.t.k.f.r.t.k", "o.t.f.o.f.t.f.o"], "label": "Wyzwanie · ostatni przed finałem"},
 };
 const CAMP_CH = { g: 'gunner', m: 'medic', t: 'twin', s: 'split', u: 'slash', o: 'shield', k: 'cluster', r: 'rocket' };
 const CAMP_SIZES = [[5, 1.00, 1], [7, 0.80, 3], [9, 0.65, 5], [11, 0.57, 7], [13, 0.50, 9], [15, 0.44, 11]];   // W1–W6: [maks. kolumn, wielkość, etap STAGES]
@@ -4517,7 +4517,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.67.4 · 2026-12-05", "items": ["Trening: przy Twoim czasie poziomu Twoje miejsce na świecie w tym trybie (np. „3.”; 1. – złote)."]}, {"v": "v0.67.3 · 2026-12-05", "items": ["Trening: nad kolumną rekordów świata nagłówek „WORLD RECORD”; przy każdym rekordzie świata nick autora (złoty – inny gracz, niebieski – Ty)."]}, {"v": "v0.67.2 · 2026-12-05", "items": ["Skin 3D: poprawka cienkiej poziomej kreski, która czasem pojawiała się na myśliwcach (resztka poprzedniego rysowania na krawędzi obszaru 3D)."]}, {"v": "v0.67.1 · 2026-12-05", "items": ["Nick używany już w rankingu przez innego gracza (sprzed rezerwacji nicków) też jest zajęty – gra proponuje wersję z liczbą (np. „Marcus Aurelius1”)."]}, {"v": "v0.67.0 · 2026-12-05", "items": ["Nick jest niepowtarzalny: gra sprawdza go na serwerze; zajęty → komunikat i propozycja z kolejną liczbą (np. Piotr → Piotr1, Piotr2…) wpisana w pole. Zmiana nicku zwalnia poprzedni.", "Gracz z nickiem sprzed tej wersji: przy starcie gra rezerwuje jego nick; jeśli ma go już ktoś inny – pokazuje ekran nicku z propozycją.", "Bez internetu nick zostaje przyjęty i sprawdzony przy następnym uruchomieniu z siecią."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.67.5 · 2026-12-05", "items": ["Poziom 49: połowa dwójkowych zamieniona na zwykłe myśliwce (w szyku 10 dwójkowych zamiast 20, rozłożone równo po rzędach)."]}, {"v": "v0.67.4 · 2026-12-05", "items": ["Trening: przy Twoim czasie poziomu Twoje miejsce na świecie w tym trybie (np. „3.”; 1. – złote)."]}, {"v": "v0.67.3 · 2026-12-05", "items": ["Trening: nad kolumną rekordów świata nagłówek „WORLD RECORD”; przy każdym rekordzie świata nick autora (złoty – inny gracz, niebieski – Ty)."]}, {"v": "v0.67.2 · 2026-12-05", "items": ["Skin 3D: poprawka cienkiej poziomej kreski, która czasem pojawiała się na myśliwcach (resztka poprzedniego rysowania na krawędzi obszaru 3D)."]}, {"v": "v0.67.1 · 2026-12-05", "items": ["Nick używany już w rankingu przez innego gracza (sprzed rezerwacji nicków) też jest zajęty – gra proponuje wersję z liczbą (np. „Marcus Aurelius1”)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
