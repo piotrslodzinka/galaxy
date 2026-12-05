@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.65.0
+//  GALAXY – prototyp v0.65.1
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.65.0',
+  version: 'v0.65.1',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -282,7 +282,8 @@ const CFG = {
   menuRingTiltDeg: 60,              // v0.64.4: [°] okrąg w menu pochylony przodem do patrzącego – w widoku ok. połowa wysokości (cos 60° = 0,5)
   menuRingFriction: 1.4,           // v0.65.0: [1/s] wytracanie obrotu okręgu po puszczeniu palca (im więcej, tym szybciej staje)
   menuRingSnapVel: 1.6,            // v0.65.0: [rad/s] poniżej tej prędkości okrąg dojeżdża do najbliższej pozycji
-  menuRingBand: 1.2,               // v0.65.0: pas przeciągania – cała szerokość, wysokość = 120% wysokości okręgu
+  menuRingBand: 1.2,
+  menuLabelFade: 3,                // v0.65.1: napisy na okręgu ciemnieją szybciej niż myśliwce – jasność = 20% + 80% × f^3 (f: 1 z przodu, 0 z tyłu)               // v0.65.0: pas przeciągania – cała szerokość, wysokość = 120% wysokości okręgu
   menuRingTurn: 10,                 // v0.64.3: [s] jeden obrót okręgu
   menuRingFarLight: 0.2,           // v0.64.12: jasność myśliwca w najdalszym punkcie okręgu – wpada w cień (z przodu 100%, liniowo)
   menuRingDepth: 0.25,              // v0.64.3: bliższe myśliwce do 25% większe, dalsze mniejsze                 // v0.64.1: [°] okrąg w menu – dzioby myśliwców uniesione w stronę patrzącego
@@ -4396,7 +4397,7 @@ function drawMenuRing() {                                       // v0.64.0: typy
     if (sk && m) { const bx = SKIN3D_BOX[t] || [1, 1]; const it = { m, x, y, w: w * bx[0], h: h * bx[1], col, down: true, pitch, still: true, shade: (1 - CFG.menuRingFarLight) * (1 - f), cl: t === 'cluster' ? 0 : null, rl: t === 'rocket' ? 0 : null }; R3.sprite(it, clExpand([it]), sc); }   // v0.64.6: bez bomby i pocisku
     else { CLPIECES = 0; drawTypeShape(t === 'bonus' ? 'normal' : t, x, y, w * sc, h * sc, mixColor(col, '#000000', (1 - CFG.menuRingFarLight) * (1 - f)), 1); CLPIECES = 5; }
     const lc = i === sel ? CFG.colors.ship : key === 'premium' ? PREM_GOLD : CFG.colors.text;
-    text(MENU_LABEL[key], x, ly, 30 * sc, mixColor(lc, '#000000', (1 - CFG.menuRingFarLight) * (1 - f)), '400', 'center');
+    text(MENU_LABEL[key].toUpperCase(), x, ly, 30 * sc, mixColor(lc, '#000000', (1 - CFG.menuRingFarLight) * (1 - Math.pow(f, CFG.menuLabelFade))), '400', 'center');   // v0.65.1: wielkie litery
   }
 }
 const fmtPts = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
@@ -4509,7 +4510,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.65.0 · 2026-12-05", "items": ["Menu: pozycje menu są teraz na okręgu – pod każdym myśliwcem jego nazwa (graj – czerwony, premium – strzelec, trening – zielony, wyniki – dwójkowy, statystyki – kasetowy, ustawienia – rozdzielny, o grze – tarczowy).", "Okrąg kręci się palcem: przeciągnij w lewo lub w prawo w pasie okręgu – przód podąża za palcem; po puszczeniu kręci się dalej, zwalnia i staje na najbliższej pozycji.", "Gdy okrąg stanie, spod wybranej pozycji wysuwa się podmenu (np. graj: kontynuuj, nowa gra, start od poziomu); dotknięcie pozycji podmenu działa jak dotąd.", "Dotknięcie innego myśliwca obraca do niego okrąg; strzałki ← → na klawiaturze też obracają."]}, {"v": "v0.64.12 · 2026-12-04", "items": ["Menu: oddalające się myśliwce na okręgu wpadają w cień (ciemnieją do 20% jasności) zamiast stawać się przezroczyste."]}, {"v": "v0.64.11 · 2026-12-04", "items": ["Menu: zielony statek i Dwójkowy zamienione miejscami na okręgu."]}, {"v": "v0.64.10 · 2026-12-04", "items": ["Menu: im dalej myśliwiec na okręgu, tym bledszy – w najdalszym punkcie 20% widoczności."]}, {"v": "v0.64.9 · 2026-12-04", "items": ["Menu: na okręgu zielony statek zamiast Medyka."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.65.1 · 2026-12-05", "items": ["Menu: nazwy na okręgu wielkimi literami; oddalając się ciemnieją szybciej niż myśliwce (nadal widoczne)."]}, {"v": "v0.65.0 · 2026-12-05", "items": ["Menu: pozycje menu są teraz na okręgu – pod każdym myśliwcem jego nazwa (graj – czerwony, premium – strzelec, trening – zielony, wyniki – dwójkowy, statystyki – kasetowy, ustawienia – rozdzielny, o grze – tarczowy).", "Okrąg kręci się palcem: przeciągnij w lewo lub w prawo w pasie okręgu – przód podąża za palcem; po puszczeniu kręci się dalej, zwalnia i staje na najbliższej pozycji.", "Gdy okrąg stanie, spod wybranej pozycji wysuwa się podmenu (np. graj: kontynuuj, nowa gra, start od poziomu); dotknięcie pozycji podmenu działa jak dotąd.", "Dotknięcie innego myśliwca obraca do niego okrąg; strzałki ← → na klawiaturze też obracają."]}, {"v": "v0.64.12 · 2026-12-04", "items": ["Menu: oddalające się myśliwce na okręgu wpadają w cień (ciemnieją do 20% jasności) zamiast stawać się przezroczyste."]}, {"v": "v0.64.11 · 2026-12-04", "items": ["Menu: zielony statek i Dwójkowy zamienione miejscami na okręgu."]}, {"v": "v0.64.10 · 2026-12-04", "items": ["Menu: im dalej myśliwiec na okręgu, tym bledszy – w najdalszym punkcie 20% widoczności."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
