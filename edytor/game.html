@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.68.1
+//  GALAXY – prototyp v0.68.2
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.68.1',
+  version: 'v0.68.2',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -284,7 +284,7 @@ const CFG = {
   menuRingFriction: 1.4,           // v0.65.0: [1/s] wytracanie obrotu okręgu po puszczeniu palca (im więcej, tym szybciej staje)
   menuRingSnapVel: 1.6,            // v0.65.0: [rad/s] poniżej tej prędkości okrąg dojeżdża do najbliższej pozycji
   menuRingBand: 1.2,
-  listFriction: 3.2,               // v0.68.1: [1/s] wytracanie rozpędu przewijanej listy (Trening)
+  listFriction: 3.2,               // v0.68.1: [1/s] wytracanie rozpędu przewijanych list (Trening, Premium, Statystyki, menu, O grze)
   menuLabelFade: 3,                // v0.65.1: napisy na okręgu ciemnieją szybciej niż myśliwce – jasność = 20% + 80% × f^3 (f: 1 z przodu, 0 z tyłu)               // v0.65.0: pas przeciągania – cała szerokość, wysokość = 120% wysokości okręgu
   menuRingTurn: 10,                 // v0.64.3: [s] jeden obrót okręgu
   menuRingFarLight: 0.2,           // v0.64.12: jasność myśliwca w najdalszym punkcie okręgu – wpada w cień (z przodu 100%, liniowo)
@@ -4351,6 +4351,21 @@ function listItem(y, icon, label, o = {}) {                     // ikonka + napi
 // Ikonka + napis, menu u góry do lewej, logo na dole; pozycje z opcjami rozwijają się w miejscu; klik – cichy dźwięk.
 const menu = { open: null, sub: null, page: null, scroll: 0, pos: {}, last: 0, ms: 0, msT: 0 };
 let aboutDrag = null, menuDrag = null;   // v0.46.1: menu przewijane
+// v0.68.2: przewijanie z rozpędu – Premium, Statystyki, podmenu, O grze (jak lista Treningu)
+const FL = {
+  prem: { g: () => premiumScroll, s: v => { premiumScroll = premiumClamp(v); }, v: 0, prev: null },
+  stats: { g: () => statsScroll, s: v => { statsScroll = v; }, v: 0, prev: null },
+  menu: { g: () => menu.msT, s: v => { menu.msT = v; }, v: 0, prev: null },
+  about: { g: () => menu.scroll, s: v => { menu.scroll = v; }, v: 0, prev: null },
+};
+function flingDown(k, d) { const F = FL[k]; d.ly = d.y0; d.lt = performance.now(); if (Math.abs(F.v) > 60) d.moved = true; F.v = 0; F.prev = null; F.drag = true; d.fk = k; }   // dotknięcie zatrzymuje rozpęd (bez wyboru)
+function flingMove(d, qy) { const F = FL[d.fk], now = performance.now(), dtm = (now - d.lt) / 1000; if (F && dtm > 0.004) { F.v = 0.6 * (-(qy - d.ly) / dtm) + 0.4 * F.v; d.ly = qy; d.lt = now; } }
+function flingUp(d) { const F = FL[d.fk]; if (!F) return; F.drag = false; if (!d.moved || performance.now() - d.lt > 90) F.v = 0; F.prev = null; }
+function flingStep(dt) {
+  for (const k in FL) { const F = FL[k]; if (!F.v || F.drag) continue;
+    const g = F.g(); if (F.prev != null && Math.abs(g - F.prev) > 0.5) { F.v = 0; F.prev = null; continue; }   // ekran przyciął przewinięcie – koniec listy
+    F.s(g + F.v * Math.min(0.05, dt)); F.prev = F.g(); F.v *= Math.exp(-CFG.listFriction * Math.min(0.05, dt)); if (Math.abs(F.v) < 20) { F.v = 0; F.prev = null; } }
+}
 function menuReset() { menu.open = null; menu.sub = null; menu.page = null; menu.scroll = 0; menu.pos = {}; menu.ms = menu.msT = 0; }
 const MENU_RING = () => { const R = L.fw * 0.27, cy = L.fy + Math.max(R + 120, L.fh * 0.27); return { cx: L.fx + L.fw / 2, cy, R, s: L.fw * 0.085 }; };   // v0.64.0: okrąg typów myśliwców nad menu
 const menuArea = () => { const G = MENU_RING(); return { top: G.cy + G.R * Math.cos(CFG.menuRingTiltDeg * Math.PI / 180) + G.s * 1.4 + 50, bottom: L.fy + L.fh - 40 }; };   // v0.64.4: pod spłaszczonym okręgiem   // v0.64.0: menu pod okręgiem, przewijane gdy się nie mieści
@@ -4518,7 +4533,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.68.1 · 2026-12-05", "items": ["Trening: lista poziomów przewija się z rozpędu – po puszczeniu palca jedzie dalej i zwalnia; dotknięcie w trakcie zatrzymuje ją (bez wyboru poziomu)."]}, {"v": "v0.68.0 · 2026-12-05", "items": ["Trening – nowy widok poziomu: u góry numer i układ eskadry, pod nim tabela C / B / P: WORLD RECORD (czas i pełny nick autora; niebieski – Twój), Twój rekord i Twoje miejsce na świecie. Niedostępne poziomy zostają niskie."]}, {"v": "v0.67.5 · 2026-12-05", "items": ["Poziom 49: połowa dwójkowych zamieniona na zwykłe myśliwce (w szyku 10 dwójkowych zamiast 20, rozłożone równo po rzędach)."]}, {"v": "v0.67.4 · 2026-12-05", "items": ["Trening: przy Twoim czasie poziomu Twoje miejsce na świecie w tym trybie (np. „3.”; 1. – złote)."]}, {"v": "v0.67.3 · 2026-12-05", "items": ["Trening: nad kolumną rekordów świata nagłówek „WORLD RECORD”; przy każdym rekordzie świata nick autora (złoty – inny gracz, niebieski – Ty)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.68.2 · 2026-12-05", "items": ["Przewijanie z rozpędu także w Premium, Statystykach, podmenu i O grze (jak lista Treningu); dotknięcie w trakcie zatrzymuje listę bez wyboru pozycji."]}, {"v": "v0.68.1 · 2026-12-05", "items": ["Trening: lista poziomów przewija się z rozpędu – po puszczeniu palca jedzie dalej i zwalnia; dotknięcie w trakcie zatrzymuje ją (bez wyboru poziomu)."]}, {"v": "v0.68.0 · 2026-12-05", "items": ["Trening – nowy widok poziomu: u góry numer i układ eskadry, pod nim tabela C / B / P: WORLD RECORD (czas i pełny nick autora; niebieski – Twój), Twój rekord i Twoje miejsce na świecie. Niedostępne poziomy zostają niskie."]}, {"v": "v0.67.5 · 2026-12-05", "items": ["Poziom 49: połowa dwójkowych zamieniona na zwykłe myśliwce (w szyku 10 dwójkowych zamiast 20, rozłożone równo po rzędach)."]}, {"v": "v0.67.4 · 2026-12-05", "items": ["Trening: przy Twoim czasie poziomu Twoje miejsce na świecie w tym trybie (np. „3.”; 1. – złote)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -6463,14 +6478,14 @@ canvas.addEventListener('pointerdown', e => {
   if (state === 'start' && hint && hint.menu) { hintTap(p); pointerDown = false; return; }   // v0.49.0
   if (state === 'start' && trainOpen === 'grid') { const fl = Math.abs(trainVel) > 60; trainVel = 0; trainDrag = { p0: p, y0: p.y, s0: trainScroll, moved: fl, ly: p.y, lt: performance.now() }; return; }   // v0.68.1: dotknięcie zatrzymuje rozpęd (bez wyboru poziomu)   // v0.56.0: lista poziomów – przewijanie albo dotknięcie
   if (state === 'start' && trainOpen) { trainTap(p); pointerDown = false; return; }   // v0.55.0
-  if (state === 'start' && premiumOpen) { premiumDrag = { p0: p, y0: p.y, s0: premiumScroll, moved: false }; return; }   // v0.49.0: przewijanie albo dotknięcie (przy puszczeniu)
+  if (state === 'start' && premiumOpen) { premiumDrag = { p0: p, y0: p.y, s0: premiumScroll, moved: false }; flingDown('prem', premiumDrag); return; }   // v0.49.0: przewijanie albo dotknięcie (przy puszczeniu)
   if (settingsOpen) { settingsTap(p); pointerDown = false; return; }   // (suwaki przeciągane w pointermove)
-  if (statsOpen) { statsDrag = { p0: p, y0: p.y, s0: statsScroll, moved: false }; return; }   // v0.39.0: statystyki – przewijanie albo dotknięcie (przy puszczeniu)
+  if (statsOpen) { statsDrag = { p0: p, y0: p.y, s0: statsScroll, moved: false }; flingDown('stats', statsDrag); return; }   // v0.39.0: statystyki – przewijanie albo dotknięcie (przy puszczeniu)
   if (boardOpen) { boardTap(p); pointerDown = false; return; }         // v0.30.0: tablica wyników
   if (state === 'start') {                                   // v0.46.0: menu (pozycje rozwijane w miejscu) i działy „O grze”
-    if (menu.page) { aboutDrag = { y0: p.y, s0: menu.scroll, moved: false, p0: p }; return; }
+    if (menu.page) { aboutDrag = { y0: p.y, s0: menu.scroll, moved: false, p0: p }; flingDown('about', aboutDrag); return; }
     const RB = ringBand(); if (p.y >= RB.top && p.y <= RB.bottom) { ring.drag = { x0: p.x, a0: ring.ang, lx: p.x, lt: performance.now(), moved: false, p0: p }; return; }   // v0.65.0: pas okręgu
-    menuDrag = { y0: p.y, s0: menu.msT, moved: false, p0: p }; return;   // v0.46.1: przeciągnięcie przewija, dotknięcie wybiera
+    menuDrag = { y0: p.y, s0: menu.msT, moved: false, p0: p }; flingDown('menu', menuDrag); return;   // v0.46.1: przeciągnięcie przewija, dotknięcie wybiera
   }
 
   else if (state === 'playing') {
@@ -6496,17 +6511,17 @@ canvas.addEventListener('pointermove', e => {
     if (!d.moved && Math.abs(q.x - d.x0) > 10) { d.moved = true; ring.tgt = null; d.a0 = ring.ang + (q.x - d.x0) / G.R; }
     if (d.moved) { ring.ang = d.a0 - (q.x - d.x0) / G.R; const dtm = (now - d.lt) / 1000; if (dtm > 0.004) { const v = -(q.x - d.lx) / G.R / dtm; ring.vel = clamp(0.6 * v + 0.4 * ring.vel, -30, 30); d.lx = q.x; d.lt = now; } }
     return; }
-  if (menuDrag) { const q = toLogical(e), dy = q.y - menuDrag.y0; if (Math.abs(dy) > 12) menuDrag.moved = true; if (menuDrag.moved) menu.msT = menuDrag.s0 - dy; return; }
-  if (aboutDrag) { const q = toLogical(e), dy = q.y - aboutDrag.y0; if (Math.abs(dy) > 12) aboutDrag.moved = true; if (aboutDrag.moved) menu.scroll = aboutDrag.s0 - dy; return; }   // v0.46.0
+  if (menuDrag) { const q = toLogical(e), dy = q.y - menuDrag.y0; if (Math.abs(dy) > 12) menuDrag.moved = true; if (menuDrag.moved) menu.msT = menuDrag.s0 - dy; flingMove(menuDrag, q.y); return; }
+  if (aboutDrag) { const q = toLogical(e), dy = q.y - aboutDrag.y0; if (Math.abs(dy) > 12) aboutDrag.moved = true; if (aboutDrag.moved) menu.scroll = aboutDrag.s0 - dy; flingMove(aboutDrag, q.y); return; }   // v0.46.0
   if (settingsOpen && settingsDrag) { sliderSet(settingsDrag, toLogical(e)); return; }
   if (trainDrag) { const d = trainDrag, q = toLogical(e), dy = q.y - d.y0, now = performance.now(); if (Math.abs(dy) > 12) d.moved = true; if (d.moved) trainScroll = trainClamp(d.s0 - dy);
     const dtm = (now - d.lt) / 1000; if (dtm > 0.004) { const v = -(q.y - d.ly) / dtm; trainVel = 0.6 * v + 0.4 * trainVel; d.ly = q.y; d.lt = now; } return; }
-  if (premiumDrag) { const q = toLogical(e), dy = q.y - premiumDrag.y0; if (Math.abs(dy) > 12) premiumDrag.moved = true; if (premiumDrag.moved) premiumScroll = premiumClamp(premiumDrag.s0 - dy); return; }
-  if (statsOpen) { if (statsDrag) { const q = toLogical(e), dy = q.y - statsDrag.y0; if (Math.abs(dy) > 12) statsDrag.moved = true; if (statsDrag.moved) statsScroll = statsDrag.s0 - dy; } return; }
+  if (premiumDrag) { const q = toLogical(e), dy = q.y - premiumDrag.y0; if (Math.abs(dy) > 12) premiumDrag.moved = true; if (premiumDrag.moved) premiumScroll = premiumClamp(premiumDrag.s0 - dy); flingMove(premiumDrag, q.y); return; }
+  if (statsOpen) { if (statsDrag) { const q = toLogical(e), dy = q.y - statsDrag.y0; if (Math.abs(dy) > 12) statsDrag.moved = true; if (statsDrag.moved) statsScroll = statsDrag.s0 - dy; flingMove(statsDrag, q.y); } return; }
   if (state === 'playing' && !paused && !hint && (pointerDown || e.pointerType === 'mouse')) g.targetX = toField(toLogical(e));   // v0.31.0: przy podpowiedzi statek stoi
 });
-window.addEventListener('pointerup', () => { if (ring.drag) { const d = ring.drag; ring.drag = null; pointerDown = false; if (!d.moved) ringTap(d.p0); else { if (performance.now() - d.lt > 90) ring.vel = 0; ring.tgt = null; } return; } if (trainDrag) { const d = trainDrag; trainDrag = null; pointerDown = false; if (!d.moved && trainOpen === 'grid') trainGridTap(d.p0); if (!d.moved || performance.now() - d.lt > 90) trainVel = 0; trainVelT = performance.now(); return; } if (premiumDrag) { const d = premiumDrag; premiumDrag = null; pointerDown = false; if (!d.moved) premiumTap(d.p0); return; } if (menuDrag) { const d = menuDrag; menuDrag = null; pointerDown = false; if (!d.moved) menuTap(d.p0); return; } if (aboutDrag) { const d = aboutDrag; aboutDrag = null; if (!d.moved) aboutTap(d.p0); } if (statsDrag) { const d = statsDrag; statsDrag = null; if (!d.moved && statsOpen) statsTap(d.p0); } pointerDown = false; if (settingsDrag === 'sfx') SFX.preview('capsule'); settingsDrag = null; });
-window.addEventListener('pointercancel', () => { if (ring.drag) { ring.drag = null; ring.tgt = null; } pointerDown = false; trainDrag = null; premiumDrag = null; statsDrag = null; menuDrag = null; aboutDrag = null; });
+window.addEventListener('pointerup', () => { if (ring.drag) { const d = ring.drag; ring.drag = null; pointerDown = false; if (!d.moved) ringTap(d.p0); else { if (performance.now() - d.lt > 90) ring.vel = 0; ring.tgt = null; } return; } if (trainDrag) { const d = trainDrag; trainDrag = null; pointerDown = false; if (!d.moved && trainOpen === 'grid') trainGridTap(d.p0); if (!d.moved || performance.now() - d.lt > 90) trainVel = 0; trainVelT = performance.now(); return; } if (premiumDrag) { const d = premiumDrag; premiumDrag = null; pointerDown = false; flingUp(d); if (!d.moved) premiumTap(d.p0); return; } if (menuDrag) { const d = menuDrag; menuDrag = null; pointerDown = false; flingUp(d); if (!d.moved) menuTap(d.p0); return; } if (aboutDrag) { const d = aboutDrag; aboutDrag = null; flingUp(d); if (!d.moved) aboutTap(d.p0); } if (statsDrag) { const d = statsDrag; statsDrag = null; flingUp(d); if (!d.moved && statsOpen) statsTap(d.p0); } pointerDown = false; if (settingsDrag === 'sfx') SFX.preview('capsule'); settingsDrag = null; });
+window.addEventListener('pointercancel', () => { for (const k in FL) { FL[k].drag = false; FL[k].v = 0; } if (ring.drag) { ring.drag = null; ring.tgt = null; } pointerDown = false; trainDrag = null; premiumDrag = null; statsDrag = null; menuDrag = null; aboutDrag = null; });
 canvas.addEventListener('wheel', e => { if (state === 'start' && trainOpen === 'grid') { trainScroll = trainClamp(trainScroll + e.deltaY); e.preventDefault(); return; } if (state === 'start' && premiumOpen && !hint) { premiumScroll = premiumClamp(premiumScroll + e.deltaY); e.preventDefault(); return; } if (state === 'start' && !trainOpen && !menu.page && !statsOpen && !boardOpen && !settingsOpen) { menu.msT += e.deltaY; e.preventDefault(); return; } if (state === 'start' && menu.page && !statsOpen) { menu.scroll += e.deltaY * 1.5; e.preventDefault(); return; } if (statsOpen) { statsScroll += e.deltaY * 1.5; e.preventDefault(); } }, { passive: false });   // v0.39.0: przewijanie statystyk kółkiem
 // Pauza automatycznie, gdy aplikacja/karta przechodzi w tło
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') paused = true; });
@@ -6557,6 +6572,7 @@ function frame(now) {
   if (state === 'playing' && !paused && !hint) g.startT = (g.startT || 0) + dt;
   if (g) g.realDt = dt;
   R3Q.tick((now - last0) / 1000);                         // v0.63.0
+  flingStep((now - last0) / 1000);                        // v0.68.2: rozpęd list
   if (state === 'playing' && !paused && !hint && g && g.tl && !g.tl.sent) { g.tl.frames++; g.tl.rt += (now - last0) / 1000; }   // v0.45.1: średnie FPS poziomu
   if (state === 'loading') { loadT += dt; if (loadT >= CFG.loadingTime) { state = 'start'; startFadeT = CFG.loadingFade; if (TELE.undecided || !TELE.nick) openConsent(false); else nickCheckStart(); } }   // v0.40.0: ekran ładowania; v0.45.0: potem zgoda na dane testowe
   else if (startFadeT > 0) startFadeT = Math.max(0, startFadeT - dt);
@@ -6660,7 +6676,7 @@ function buildDevPanel() {
 buildDevPanel();
 
 // Hak testowy
-window.__galaxy = { get trainScroll() { return trainScroll; }, campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
+window.__galaxy = { FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
   setDiffMode(m) { DIFF_MODE = m; }, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, ring, ringPoints, ringTap, ringBand, ringGo, ringUpdate, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
   trainStart, openTrain, trainTap: p => trainTap(p), trainOpt, trainEff, trainMaxLv, get trainOpen() { return trainOpen; }, set trainOpen(v) { trainOpen = v; }, get trainRec() { return trainRec; }, get endInfo() { return endInfo; }, trainSetupLayout, trainList, trainGridTap: p => trainGridTap(p), get trainScroll() { return trainScroll; }, set trainScroll(v) { trainScroll = v; }, trainShrinkOk, trainPrepare, trainEndTap: p => trainEndTap(p),
   startGame, newGame, update, render, addScore, destroyPlayer, destroyFighter, setupLevel, bossDie, openStats, statsRows, get statsOpen() { return statsOpen; }, set statsScroll(v) { statsScroll = v; }, get lastStats() { return lastStats; },
