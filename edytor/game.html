@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.68.0
+//  GALAXY – prototyp v0.68.1
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.68.0',
+  version: 'v0.68.1',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -284,6 +284,7 @@ const CFG = {
   menuRingFriction: 1.4,           // v0.65.0: [1/s] wytracanie obrotu okręgu po puszczeniu palca (im więcej, tym szybciej staje)
   menuRingSnapVel: 1.6,            // v0.65.0: [rad/s] poniżej tej prędkości okrąg dojeżdża do najbliższej pozycji
   menuRingBand: 1.2,
+  listFriction: 3.2,               // v0.68.1: [1/s] wytracanie rozpędu przewijanej listy (Trening)
   menuLabelFade: 3,                // v0.65.1: napisy na okręgu ciemnieją szybciej niż myśliwce – jasność = 20% + 80% × f^3 (f: 1 z przodu, 0 z tyłu)               // v0.65.0: pas przeciągania – cała szerokość, wysokość = 120% wysokości okręgu
   menuRingTurn: 10,                 // v0.64.3: [s] jeden obrót okręgu
   menuRingFarLight: 0.2,           // v0.64.12: jasność myśliwca w najdalszym punkcie okręgu – wpada w cień (z przodu 100%, liniowo)
@@ -4517,7 +4518,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.68.0 · 2026-12-05", "items": ["Trening – nowy widok poziomu: u góry numer i układ eskadry, pod nim tabela C / B / P: WORLD RECORD (czas i pełny nick autora; niebieski – Twój), Twój rekord i Twoje miejsce na świecie. Niedostępne poziomy zostają niskie."]}, {"v": "v0.67.5 · 2026-12-05", "items": ["Poziom 49: połowa dwójkowych zamieniona na zwykłe myśliwce (w szyku 10 dwójkowych zamiast 20, rozłożone równo po rzędach)."]}, {"v": "v0.67.4 · 2026-12-05", "items": ["Trening: przy Twoim czasie poziomu Twoje miejsce na świecie w tym trybie (np. „3.”; 1. – złote)."]}, {"v": "v0.67.3 · 2026-12-05", "items": ["Trening: nad kolumną rekordów świata nagłówek „WORLD RECORD”; przy każdym rekordzie świata nick autora (złoty – inny gracz, niebieski – Ty)."]}, {"v": "v0.67.2 · 2026-12-05", "items": ["Skin 3D: poprawka cienkiej poziomej kreski, która czasem pojawiała się na myśliwcach (resztka poprzedniego rysowania na krawędzi obszaru 3D)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.68.1 · 2026-12-05", "items": ["Trening: lista poziomów przewija się z rozpędu – po puszczeniu palca jedzie dalej i zwalnia; dotknięcie w trakcie zatrzymuje ją (bez wyboru poziomu)."]}, {"v": "v0.68.0 · 2026-12-05", "items": ["Trening – nowy widok poziomu: u góry numer i układ eskadry, pod nim tabela C / B / P: WORLD RECORD (czas i pełny nick autora; niebieski – Twój), Twój rekord i Twoje miejsce na świecie. Niedostępne poziomy zostają niskie."]}, {"v": "v0.67.5 · 2026-12-05", "items": ["Poziom 49: połowa dwójkowych zamieniona na zwykłe myśliwce (w szyku 10 dwójkowych zamiast 20, rozłożone równo po rzędach)."]}, {"v": "v0.67.4 · 2026-12-05", "items": ["Trening: przy Twoim czasie poziomu Twoje miejsce na świecie w tym trybie (np. „3.”; 1. – złote)."]}, {"v": "v0.67.3 · 2026-12-05", "items": ["Trening: nad kolumną rekordów świata nagłówek „WORLD RECORD”; przy każdym rekordzie świata nick autora (złoty – inny gracz, niebieski – Ty)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -4944,7 +4945,7 @@ function openTrain() { trainMaxLv(); if (trainOpt.lv > trainMaxLv()) trainOpt.lv
 
 // --- wybór poziomu (v0.56.0): lista jeden pod drugim, przewijana; miniatura układu eskadry i rekordy przy każdym poziomie ---
 const TRAIN_CAMPAIGN = 'Pierwsza inwazja';
-let trainScroll = 0, trainDrag = null;
+let trainScroll = 0, trainDrag = null, trainVel = 0, trainVelT = 0;   // v0.68.1: bezwładność przewijania (px/s)
 const TRAIN_ROW = 190, TRAIN_ROW_ON = 370;   // v0.68.0: dostępny poziom – układ eskadry, a pod nim tabela rekordów (świat / Twój / miejsce)
 function trainList() {
   const top = L.fy + 230, bot = L.fy + L.fh - 30, rows = [];
@@ -4981,6 +4982,11 @@ function drawTrainMini(lv, bx, by, bw, bh, a) {                // miniatura – 
 }
 function drawTrainGrid() {
   drawScreenBg(); const mx = trainMaxLv(), T = trainList(), cc = TRAIN_CAT_COL(), xr = L.fx + L.fw - 70, x0 = SX(), WRc = FB.wr(), WR = WRc && WRc.v || {};   // v0.66.0: rekordy świata
+  if (!trainDrag && trainVel) {                                // v0.68.1: przewijanie z rozpędu – wytraca prędkość, staje na końcach listy
+    const now = performance.now(), dt = Math.min(0.05, (now - trainVelT) / 1000); trainVelT = now;
+    const s0 = trainScroll; trainScroll = trainClamp(trainScroll + trainVel * dt); trainVel *= Math.exp(-CFG.listFriction * dt);
+    if (trainScroll === s0 || Math.abs(trainVel) < 20) trainVel = 0;
+  }
   trainScroll = trainClamp(trainScroll);
   ctx.save(); ctx.beginPath(); ctx.rect(L.fx, T.top, L.fw, T.bot - T.top); ctx.clip();
   for (const r of T.rows) {
@@ -6455,7 +6461,7 @@ canvas.addEventListener('pointerdown', e => {
   if (state === 'bgtest') { state = 'start'; BG.setOnly(null); pointerDown = false; return; }   // v0.28.0: koniec testu tła
   if (consentOpen) { consentTap(p); pointerDown = false; return; }   // v0.45.0
   if (state === 'start' && hint && hint.menu) { hintTap(p); pointerDown = false; return; }   // v0.49.0
-  if (state === 'start' && trainOpen === 'grid') { trainDrag = { p0: p, y0: p.y, s0: trainScroll, moved: false }; return; }   // v0.56.0: lista poziomów – przewijanie albo dotknięcie
+  if (state === 'start' && trainOpen === 'grid') { const fl = Math.abs(trainVel) > 60; trainVel = 0; trainDrag = { p0: p, y0: p.y, s0: trainScroll, moved: fl, ly: p.y, lt: performance.now() }; return; }   // v0.68.1: dotknięcie zatrzymuje rozpęd (bez wyboru poziomu)   // v0.56.0: lista poziomów – przewijanie albo dotknięcie
   if (state === 'start' && trainOpen) { trainTap(p); pointerDown = false; return; }   // v0.55.0
   if (state === 'start' && premiumOpen) { premiumDrag = { p0: p, y0: p.y, s0: premiumScroll, moved: false }; return; }   // v0.49.0: przewijanie albo dotknięcie (przy puszczeniu)
   if (settingsOpen) { settingsTap(p); pointerDown = false; return; }   // (suwaki przeciągane w pointermove)
@@ -6493,12 +6499,13 @@ canvas.addEventListener('pointermove', e => {
   if (menuDrag) { const q = toLogical(e), dy = q.y - menuDrag.y0; if (Math.abs(dy) > 12) menuDrag.moved = true; if (menuDrag.moved) menu.msT = menuDrag.s0 - dy; return; }
   if (aboutDrag) { const q = toLogical(e), dy = q.y - aboutDrag.y0; if (Math.abs(dy) > 12) aboutDrag.moved = true; if (aboutDrag.moved) menu.scroll = aboutDrag.s0 - dy; return; }   // v0.46.0
   if (settingsOpen && settingsDrag) { sliderSet(settingsDrag, toLogical(e)); return; }
-  if (trainDrag) { const q = toLogical(e), dy = q.y - trainDrag.y0; if (Math.abs(dy) > 12) trainDrag.moved = true; if (trainDrag.moved) trainScroll = trainClamp(trainDrag.s0 - dy); return; }
+  if (trainDrag) { const d = trainDrag, q = toLogical(e), dy = q.y - d.y0, now = performance.now(); if (Math.abs(dy) > 12) d.moved = true; if (d.moved) trainScroll = trainClamp(d.s0 - dy);
+    const dtm = (now - d.lt) / 1000; if (dtm > 0.004) { const v = -(q.y - d.ly) / dtm; trainVel = 0.6 * v + 0.4 * trainVel; d.ly = q.y; d.lt = now; } return; }
   if (premiumDrag) { const q = toLogical(e), dy = q.y - premiumDrag.y0; if (Math.abs(dy) > 12) premiumDrag.moved = true; if (premiumDrag.moved) premiumScroll = premiumClamp(premiumDrag.s0 - dy); return; }
   if (statsOpen) { if (statsDrag) { const q = toLogical(e), dy = q.y - statsDrag.y0; if (Math.abs(dy) > 12) statsDrag.moved = true; if (statsDrag.moved) statsScroll = statsDrag.s0 - dy; } return; }
   if (state === 'playing' && !paused && !hint && (pointerDown || e.pointerType === 'mouse')) g.targetX = toField(toLogical(e));   // v0.31.0: przy podpowiedzi statek stoi
 });
-window.addEventListener('pointerup', () => { if (ring.drag) { const d = ring.drag; ring.drag = null; pointerDown = false; if (!d.moved) ringTap(d.p0); else { if (performance.now() - d.lt > 90) ring.vel = 0; ring.tgt = null; } return; } if (trainDrag) { const d = trainDrag; trainDrag = null; pointerDown = false; if (!d.moved && trainOpen === 'grid') trainGridTap(d.p0); return; } if (premiumDrag) { const d = premiumDrag; premiumDrag = null; pointerDown = false; if (!d.moved) premiumTap(d.p0); return; } if (menuDrag) { const d = menuDrag; menuDrag = null; pointerDown = false; if (!d.moved) menuTap(d.p0); return; } if (aboutDrag) { const d = aboutDrag; aboutDrag = null; if (!d.moved) aboutTap(d.p0); } if (statsDrag) { const d = statsDrag; statsDrag = null; if (!d.moved && statsOpen) statsTap(d.p0); } pointerDown = false; if (settingsDrag === 'sfx') SFX.preview('capsule'); settingsDrag = null; });
+window.addEventListener('pointerup', () => { if (ring.drag) { const d = ring.drag; ring.drag = null; pointerDown = false; if (!d.moved) ringTap(d.p0); else { if (performance.now() - d.lt > 90) ring.vel = 0; ring.tgt = null; } return; } if (trainDrag) { const d = trainDrag; trainDrag = null; pointerDown = false; if (!d.moved && trainOpen === 'grid') trainGridTap(d.p0); if (!d.moved || performance.now() - d.lt > 90) trainVel = 0; trainVelT = performance.now(); return; } if (premiumDrag) { const d = premiumDrag; premiumDrag = null; pointerDown = false; if (!d.moved) premiumTap(d.p0); return; } if (menuDrag) { const d = menuDrag; menuDrag = null; pointerDown = false; if (!d.moved) menuTap(d.p0); return; } if (aboutDrag) { const d = aboutDrag; aboutDrag = null; if (!d.moved) aboutTap(d.p0); } if (statsDrag) { const d = statsDrag; statsDrag = null; if (!d.moved && statsOpen) statsTap(d.p0); } pointerDown = false; if (settingsDrag === 'sfx') SFX.preview('capsule'); settingsDrag = null; });
 window.addEventListener('pointercancel', () => { if (ring.drag) { ring.drag = null; ring.tgt = null; } pointerDown = false; trainDrag = null; premiumDrag = null; statsDrag = null; menuDrag = null; aboutDrag = null; });
 canvas.addEventListener('wheel', e => { if (state === 'start' && trainOpen === 'grid') { trainScroll = trainClamp(trainScroll + e.deltaY); e.preventDefault(); return; } if (state === 'start' && premiumOpen && !hint) { premiumScroll = premiumClamp(premiumScroll + e.deltaY); e.preventDefault(); return; } if (state === 'start' && !trainOpen && !menu.page && !statsOpen && !boardOpen && !settingsOpen) { menu.msT += e.deltaY; e.preventDefault(); return; } if (state === 'start' && menu.page && !statsOpen) { menu.scroll += e.deltaY * 1.5; e.preventDefault(); return; } if (statsOpen) { statsScroll += e.deltaY * 1.5; e.preventDefault(); } }, { passive: false });   // v0.39.0: przewijanie statystyk kółkiem
 // Pauza automatycznie, gdy aplikacja/karta przechodzi w tło
@@ -6511,7 +6518,7 @@ window.addEventListener('keydown', e => {
   if (state === 'bgtest' && e.code === 'Escape') { state = 'start'; BG.setOnly(null); return; }
   if (state === 'start' && hint && hint.menu) { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') hint = null; return; }   // v0.49.0
   if (state === 'start' && premiumOpen) { if (e.code === 'Escape') premiumOpen = false; return; }
-  if (state === 'start' && trainOpen) { if (e.code === 'Escape') { trainOpen = trainOpen === 'setup' ? 'grid' : null; if (trainOpen) trainScrollTo(trainOpt.lv); } else if (trainOpen === 'grid' && (e.code === 'ArrowDown' || e.code === 'ArrowUp')) trainScroll = trainClamp(trainScroll + (e.code === 'ArrowDown' ? 1 : -1) * TRAIN_ROW); else if (e.code === 'Enter' || e.code === 'Space') { if (trainOpen === 'grid') { trainPrepare(false); trainOpen = 'setup'; } else if (trainEff().ok) trainStart(); } return; }   // v0.55.0
+  if (state === 'start' && trainOpen) { if (e.code === 'Escape') { trainOpen = trainOpen === 'setup' ? 'grid' : null; trainVel = 0; if (trainOpen) trainScrollTo(trainOpt.lv); } else if (trainOpen === 'grid' && (e.code === 'ArrowDown' || e.code === 'ArrowUp')) trainScroll = trainClamp(trainScroll + (e.code === 'ArrowDown' ? 1 : -1) * TRAIN_ROW); else if (e.code === 'Enter' || e.code === 'Space') { if (trainOpen === 'grid') { trainPrepare(false); trainOpen = 'setup'; } else if (trainEff().ok) trainStart(); } return; }   // v0.55.0
   if (settingsOpen && e.code === 'Escape') { if (hintsAsk) hintsAsk = false; else settingsOpen = false; return; }
   if (hint && state === 'playing' && !paused) { if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { hint.i = clamp(hint.i + (e.code === 'ArrowLeft' ? -1 : 1), 0, hint.list.length - 1); hint.t0 = performance.now(); } else if (e.code === 'Space' || e.code === 'Enter') hint = null; if (e.code !== 'KeyP' && e.code !== 'Escape') return; }
   if (statsOpen) { if (e.code === 'Escape') statsOpen = false; else if (e.code === 'ArrowDown') statsScroll += 120; else if (e.code === 'ArrowUp') statsScroll -= 120; return; }   // v0.39.0
@@ -6653,7 +6660,7 @@ function buildDevPanel() {
 buildDevPanel();
 
 // Hak testowy
-window.__galaxy = { campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
+window.__galaxy = { get trainScroll() { return trainScroll; }, campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
   setDiffMode(m) { DIFF_MODE = m; }, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, ring, ringPoints, ringTap, ringBand, ringGo, ringUpdate, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
   trainStart, openTrain, trainTap: p => trainTap(p), trainOpt, trainEff, trainMaxLv, get trainOpen() { return trainOpen; }, set trainOpen(v) { trainOpen = v; }, get trainRec() { return trainRec; }, get endInfo() { return endInfo; }, trainSetupLayout, trainList, trainGridTap: p => trainGridTap(p), get trainScroll() { return trainScroll; }, set trainScroll(v) { trainScroll = v; }, trainShrinkOk, trainPrepare, trainEndTap: p => trainEndTap(p),
   startGame, newGame, update, render, addScore, destroyPlayer, destroyFighter, setupLevel, bossDie, openStats, statsRows, get statsOpen() { return statsOpen; }, set statsScroll(v) { statsScroll = v; }, get lastStats() { return lastStats; },
