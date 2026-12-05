@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.65.2
+//  GALAXY – prototyp v0.65.3
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.65.2',
+  version: 'v0.65.3',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -2894,7 +2894,7 @@ const R3Q = { q: 1, acc: 0, n: 0, t: 0, fps: 60, upT: 0,
     this.acc = 0; this.n = 0; this.t = 0;
   } };
 const skin3d = () => upgOn('skin3d') && R3.ok();
-const SKIN3D_TYPES = { normal: 'ship', bonus: 'ship', gunner: 'gunner', split: 'split', mini: 'split', twin: 'twin', shield: 'shield', medic: 'medic', cluster: 'cluster', rocket: 'rocket' };
+const SKIN3D_TYPES = { normal: 'ship', bonus: 'ship', gunner: 'gunner', split: 'split', mini: 'split', twin: 'twin', shield: 'shield', medic: 'medic', cluster: 'cluster' };   // v0.65.3: Rakietowiec w Skin 3D rysowany jak w 2D (pocisk w locie zostaje 3D)
 // v0.53.6: w Skin 3D wszystkie jednostki 3D rozsypują się na kawałki zamiast białego błysku (statek i skrzydłowi – w dół, wrogowie – w górę)
 // v0.54.3: 5 stref trafienia → boczny odrzut odłamków w przeciwną stronę: skrajnie lewo / lewo / środek / prawo / skrajnie prawo
 const hitZone = dx => dx == null ? 0 : dx < -0.6 ? -2 : dx < -0.2 ? -1 : dx > 0.6 ? 2 : dx > 0.2 ? 1 : 0;
@@ -3704,7 +3704,7 @@ function fighterLook(f) {
 
 // ---------- nowe typy myśliwców (od v0.15.0): kształty, łuk osłony, celownik, leczenie, pociski ----------
 let NOCROSS = false;
-let CLPIECES = 5;                                             // v0.59.0: ile odłamków bomby wisi pod Kasetowym (0–5)
+let CLPIECES = 5, CLNOHULL = false;                           // v0.65.3: CLNOHULL – sama bomba (pod kadłubem 3D)
 const CL_ORDER = [1, 0, 2, 4, 3];                             // odłamek k (2D: od prawego górnego zgodnie z zegarem) → część modelu
 const ROCK = { w: 0.81 / 1.249, h: 2.48 / 2.0, dy: 0.455 / 2.0 };   // v0.62.0: pocisk w rakietowcu – wymiary i położenie względem bryły (z modelu)
 const rocketLoad = f => f.cLoad == null ? 0 : clamp((f.cLoad / (f.cPer || TYPE_CFG.rocket.every) - 1 / 6) / (0.9 - 1 / 6), 0, 1);   // pojawia się po 1/6 czasu, pełny rozmiar przy 90%
@@ -3718,7 +3718,7 @@ function drawTypeShape(type, x, y, w, h, color, alpha = 1, plain = false) {
     case 'slash': poly([[X(-0.5), t], [X(0.5), t], [X(0.42), b]]); break;
     case 'sniper': poly([[X(-0.5), t], [X(0.5), t], [X(0.5), Y(-0.3)], [X(0.13), Y(-0.3)], [x, b], [X(-0.13), Y(-0.3)], [X(-0.5), Y(-0.3)]]); break;
     case 'rocket': poly([[X(-0.3), t], [X(0.3), t], [X(0.3), Y(-0.05)], [X(0.5), Y(0.25)], [X(0.18), Y(0.1)], [x, b], [X(-0.18), Y(0.1)], [X(-0.5), Y(0.25)], [X(-0.3), Y(-0.05)]]); break;
-    case 'cluster': { poly([[X(-0.5), t], [X(0.5), t], [X(0.22), Y(0.18)], [X(-0.22), Y(0.18)]]);   // v0.19.0: bomba = pięciokąt foremny
+    case 'cluster': { if (!CLNOHULL) poly([[X(-0.5), t], [X(0.5), t], [X(0.22), Y(0.18)], [X(-0.22), Y(0.18)]]);   // v0.19.0: bomba = pięciokąt foremny
       const r = w * 0.15, cy = Y(0.34), V = k => [x + r * Math.cos((-90 + 72 * k) * Math.PI / 180), cy + r * Math.sin((-90 + 72 * k) * Math.PI / 180)];
       if (CLPIECES >= 5) poly([0, 1, 2, 3, 4].map(V)); else for (let k = 0; k < CLPIECES; k++) poly([[x, cy], V(k), V(k + 1)]); break; }   // v0.59.0: bomba ładuje się po odłamku
     case 'split': case 'mini': { const gp = w * 0.06; poly([[X(-0.5), t], [x - gp, t], [x - gp, Y(0.38)]]); poly([[x + gp, t], [X(0.5), t], [x + gp, Y(0.38)]]); break; }
@@ -3761,12 +3761,13 @@ function clExpand(list) {                                     // v0.59.0: Kaseto
       if (q > 0 && it.shatter == null) out.push({ ...it, m: 'rmis', rot: Math.PI, y: it.y + ROCK.dy * it.h, w: it.w * ROCK.w * q, h: it.h * ROCK.h * q, roll: (it.roll || 0) + 6 * Math.PI * (1 - (1 - q) * (1 - q)), a: it.a });
       continue; }
     if (it.m !== 'cluster' || it.cl == null) { out.push(it); continue; }
-    out.push({ ...it, m: 'chull' }); for (let k = 0; k < it.cl; k++) out.push({ ...it, m: 'cc' + CL_ORDER[k], seed: (it.seed || 1) + k + 1 }); }
+    out.push({ ...it, m: 'chull' }); }   // v0.65.3: bomba pod dziobem rysowana w 2D (clusterBomb2D)
   return out;
 }
 let SHOT3 = null;                                             // v0.63.0: pociski 3D z jednej klatki – rysowane razem jednym przebiegiem
 function R3B(items, bx, by, bw, bh) { if (SHOT3) { for (const i of items) SHOT3.push({ ...i, lift: -150 }); return true; } return R3.render(items, bx, by, bw, bh); }
 function frag3d(cx, cy, R, ang, col, a) {                    // v0.58.2: odłamek bomby z modelu – ostrze (środek bomby) w kierunku ang
+  return false;                                                 // v0.65.3: odłamki bomby zawsze 2D
   if (!skin3d()) return false;
   const hh = R * Math.cos(Math.PI / 5), half = R * Math.sin(Math.PI / 5);
   return R3B([{ m: 'cfrag', down: true, rot: FRAG_ROT * (ang + Math.PI / 2), x: cx + Math.cos(ang) * hh / 6, y: cy + Math.sin(ang) * hh / 6, w: 2 * half, h: hh, col, a }], cx - R, cy - R, 2 * R, 2 * R);
@@ -3777,11 +3778,11 @@ function drawProjectile(s) {
   ctx.fillStyle = s.color; ctx.strokeStyle = s.color;
   if (s.kind === 'bomb') {                                   // v0.19.0: pięciokąt; w czasie uzbrajania pęka na 5 trójkątów (szczeliny od środka)
     const R = bombBaseD(s) / 2, cx = s.x, cy = s.y + h / 2, gap = bombGap(s);
-    if (gap && skin3d()) {                                   // v0.58.2: pękanie – 5 odłamków z modelu rozsuwa się od środka
+    if (false && gap && skin3d()) {                          // v0.65.3: bomba i odłamki zawsze 2D   // v0.58.2: pękanie – 5 odłamków z modelu rozsuwa się od środka
       const it = CL_ORDER.map((m, k) => { const a = (-54 + 72 * k) * Math.PI / 180; return { m: 'cb' + m, down: true, x: cx + Math.cos(a) * gap, y: cy - 0.095 * R + Math.sin(a) * gap, w: 1.9 * R, h: 1.81 * R, col: s.color }; });
       if (R3B(it, cx - 2 * R - gap, cy - 2 * R - gap, 4 * R + 2 * gap, 4 * R + 2 * gap)) return;
     }
-    if (!gap && skin3d() && R3B([{ m: 'cbomb', down: true, x: cx, y: cy - 0.095 * R, w: 1.9 * R, h: 1.81 * R, col: s.color }], cx - 2 * R, cy - 2 * R, 4 * R, 4 * R)) return;   // v0.58.1: bomba z modelu 3D
+    if (false && !gap && skin3d() && R3B([{ m: 'cbomb', down: true, x: cx, y: cy - 0.095 * R, w: 1.9 * R, h: 1.81 * R, col: s.color }], cx - 2 * R, cy - 2 * R, 4 * R, 4 * R)) return;   // v0.58.1: bomba z modelu 3D
     const V = k => { const a = (-90 + 72 * k) * Math.PI / 180; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; };
     if (!gap) { ctx.beginPath(); for (let k = 0; k < 5; k++) { const [px, py] = V(k); k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.closePath(); ctx.fill(); }   // jeszcze zwarta
     else for (let k = 0; k < 5; k++) {
@@ -3866,7 +3867,7 @@ function drawGame() {
     const lift = f.state === 'entering' ? 80 + 64 * rankE++ : f.state === 'diving' ? 3000 + 64 * rankD++ : 0;
     const { shape, color, alpha, narrow, raw } = fighterLook(f);
     if (sk && SKIN3D_TYPES[f.type] && f.state === 'dying' && !f.splash) continue;   // v0.54.1: odłamki już narysowane (pod spodem)
-    if (sk && SKIN3D_TYPES[f.type] && f.state !== 'dying') { const bx3 = SKIN3D_BOX[f.type] || [1, 1]; f3.push({ st: f.state, m: SKIN3D_TYPES[f.type], cl: f.type === 'cluster' ? clusterPieces(f) : null, lift, rl: f.type === 'rocket' ? rocketLoad(f) : null, x: f.x, y: f.y, w: g.fw * (f.scale || 1) * bx3[0], h: g.fh * (f.scale || 1) * bx3[1], roll: -diveTiltOf(f) * CFG.skin3dRollDeg * Math.PI / 180, col: raw || color, a: alpha ?? 1, down: true, parts: f.crossLost ? 'body' : null }); fl3.push([f, color, alpha]); continue; }
+    if (sk && SKIN3D_TYPES[f.type] && f.state !== 'dying') { const bx3 = SKIN3D_BOX[f.type] || [1, 1]; f3.push({ st: f.state, m: SKIN3D_TYPES[f.type], cl: f.type === 'cluster' ? clusterPieces(f) : null, lift, rl: f.type === 'rocket' ? rocketLoad(f) : null, x: f.x, y: f.y, w: g.fw * (f.scale || 1) * bx3[0], h: g.fh * (f.scale || 1) * bx3[1], roll: -diveTiltOf(f) * CFG.skin3dRollDeg * Math.PI / 180, col: raw || color, a: alpha ?? 1, down: true, parts: f.crossLost ? 'body' : null, w2: g.fw * (f.scale || 1), h2: g.fh * (f.scale || 1) }); fl3.push([f, color, alpha]); continue; }
     if (f.state === 'dying') { if (!f.splash) drawFighterDying(f); }
     else if (TYPE_CFG[f.type]) { NOCROSS = !!f.crossLost; CLPIECES = clusterPieces(f); drawTypeShape(f.type, f.x, f.y, g.fw * (f.scale || 1) * (narrow || 1), g.fh * (f.scale || 1), color, alpha ?? 1); NOCROSS = false; CLPIECES = 5; }
     else drawPoly(shape, color, alpha ?? 1);
@@ -3876,6 +3877,7 @@ function drawGame() {
     const live = [];
     for (const it of f3) { if (it.st === 'formation' && !it.roll && it.m !== 'rocket' && (it.m !== 'medic' || it.parts === 'body')) R3.sprite(it, clExpand([it])); else live.push(it); }
     if (live.length) R3.render(clExpand(live), 0, 0, g.FW, g.FH);
+    for (const it of f3) if (it.m === 'cluster' && it.cl > 0) { CLNOHULL = true; CLPIECES = it.cl; drawTypeShape('cluster', it.x, it.y, it.w2, it.h2, it.col, it.a ?? 1); CLNOHULL = false; CLPIECES = 5; ctx.globalAlpha = 1; }   // v0.65.3: bomba Kasetowego w 2D
     for (const [f, c, a] of fl3) if (f.hp > 1 && f.state !== 'dying') drawHitDots(f, c, a ?? 1); }
   if (g.squad) drawSquadWarn(g.squad);                       // v0.41.0
   drawTypeExtras();
@@ -4510,7 +4512,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.65.2 · 2026-12-05", "items": ["Menu: nazwy na okręgu znów małymi literami (ciemnienie bez zmian).", "Skin 3D: skrzydłowi przy statku nie są już przycięci po bokach."]}, {"v": "v0.65.1 · 2026-12-05", "items": ["Menu: nazwy na okręgu wielkimi literami; oddalając się ciemnieją szybciej niż myśliwce (nadal widoczne)."]}, {"v": "v0.65.0 · 2026-12-05", "items": ["Menu: pozycje menu są teraz na okręgu – pod każdym myśliwcem jego nazwa (graj – czerwony, premium – strzelec, trening – zielony, wyniki – dwójkowy, statystyki – kasetowy, ustawienia – rozdzielny, o grze – tarczowy).", "Okrąg kręci się palcem: przeciągnij w lewo lub w prawo w pasie okręgu – przód podąża za palcem; po puszczeniu kręci się dalej, zwalnia i staje na najbliższej pozycji.", "Gdy okrąg stanie, spod wybranej pozycji wysuwa się podmenu (np. graj: kontynuuj, nowa gra, start od poziomu); dotknięcie pozycji podmenu działa jak dotąd.", "Dotknięcie innego myśliwca obraca do niego okrąg; strzałki ← → na klawiaturze też obracają."]}, {"v": "v0.64.12 · 2026-12-04", "items": ["Menu: oddalające się myśliwce na okręgu wpadają w cień (ciemnieją do 20% jasności) zamiast stawać się przezroczyste."]}, {"v": "v0.64.11 · 2026-12-04", "items": ["Menu: zielony statek i Dwójkowy zamienione miejscami na okręgu."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.65.3 · 2026-12-05", "items": ["Skin 3D: Rakietowiec znów płaski (jak w 2D); jego rakieta w locie zostaje bryłą 3D.", "Skin 3D: bomba Kasetowego – ładowana pod dziobem, spadająca, pękająca i jej odłamki – rysowana płasko (2D); kadłub Kasetowego zostaje 3D."]}, {"v": "v0.65.2 · 2026-12-05", "items": ["Menu: nazwy na okręgu znów małymi literami (ciemnienie bez zmian).", "Skin 3D: skrzydłowi przy statku nie są już przycięci po bokach."]}, {"v": "v0.65.1 · 2026-12-05", "items": ["Menu: nazwy na okręgu wielkimi literami; oddalając się ciemnieją szybciej niż myśliwce (nadal widoczne)."]}, {"v": "v0.65.0 · 2026-12-05", "items": ["Menu: pozycje menu są teraz na okręgu – pod każdym myśliwcem jego nazwa (graj – czerwony, premium – strzelec, trening – zielony, wyniki – dwójkowy, statystyki – kasetowy, ustawienia – rozdzielny, o grze – tarczowy).", "Okrąg kręci się palcem: przeciągnij w lewo lub w prawo w pasie okręgu – przód podąża za palcem; po puszczeniu kręci się dalej, zwalnia i staje na najbliższej pozycji.", "Gdy okrąg stanie, spod wybranej pozycji wysuwa się podmenu (np. graj: kontynuuj, nowa gra, start od poziomu); dotknięcie pozycji podmenu działa jak dotąd.", "Dotknięcie innego myśliwca obraca do niego okrąg; strzałki ← → na klawiaturze też obracają."]}, {"v": "v0.64.12 · 2026-12-04", "items": ["Menu: oddalające się myśliwce na okręgu wpadają w cień (ciemnieją do 20% jasności) zamiast stawać się przezroczyste."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
