@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.64.12
+//  GALAXY – prototyp v0.65.0
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.64.12',
+  version: 'v0.65.0',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -280,6 +280,9 @@ const CFG = {
   menuPitchBack: 60,                // v0.64.5: [°] okrąg w menu – najdalej: myśliwiec leży poziomo na kole, dziobem do patrzącego (kąt widzenia = pochylenie koła)
   menuPitchFront: 18,               // v0.64.5: [°] najbliżej – jak w grze w eskadrze (= skin3dTiltDeg)
   menuRingTiltDeg: 60,              // v0.64.4: [°] okrąg w menu pochylony przodem do patrzącego – w widoku ok. połowa wysokości (cos 60° = 0,5)
+  menuRingFriction: 1.4,           // v0.65.0: [1/s] wytracanie obrotu okręgu po puszczeniu palca (im więcej, tym szybciej staje)
+  menuRingSnapVel: 1.6,            // v0.65.0: [rad/s] poniżej tej prędkości okrąg dojeżdża do najbliższej pozycji
+  menuRingBand: 1.2,               // v0.65.0: pas przeciągania – cała szerokość, wysokość = 120% wysokości okręgu
   menuRingTurn: 10,                 // v0.64.3: [s] jeden obrót okręgu
   menuRingFarLight: 0.2,           // v0.64.12: jasność myśliwca w najdalszym punkcie okręgu – wpada w cień (z przodu 100%, liniowo)
   menuRingDepth: 0.25,              // v0.64.3: bliższe myśliwce do 25% większe, dalsze mniejsze                 // v0.64.1: [°] okrąg w menu – dzioby myśliwców uniesione w stronę patrzącego
@@ -4341,18 +4344,59 @@ const menu = { open: null, sub: null, page: null, scroll: 0, pos: {}, last: 0, m
 let aboutDrag = null, menuDrag = null;   // v0.46.1: menu przewijane
 function menuReset() { menu.open = null; menu.sub = null; menu.page = null; menu.scroll = 0; menu.pos = {}; menu.ms = menu.msT = 0; }
 const MENU_RING = () => { const R = L.fw * 0.27, cy = L.fy + Math.max(R + 120, L.fh * 0.27); return { cx: L.fx + L.fw / 2, cy, R, s: L.fw * 0.085 }; };   // v0.64.0: okrąg typów myśliwców nad menu
-const menuArea = () => { const G = MENU_RING(); return { top: G.cy + G.R * Math.cos(CFG.menuRingTiltDeg * Math.PI / 180) + G.s * 1.4 + 30, bottom: L.fy + L.fh - 40 }; };   // v0.64.4: pod spłaszczonym okręgiem   // v0.64.0: menu pod okręgiem, przewijane gdy się nie mieści
+const menuArea = () => { const G = MENU_RING(); return { top: G.cy + G.R * Math.cos(CFG.menuRingTiltDeg * Math.PI / 180) + G.s * 1.4 + 50, bottom: L.fy + L.fh - 40 }; };   // v0.64.4: pod spłaszczonym okręgiem   // v0.64.0: menu pod okręgiem, przewijane gdy się nie mieści
 const MENU_TYPES = ['normal', 'gunner', 'bonus', 'twin', 'cluster', 'split', 'shield'];   // v0.64.11: zielony statek i dwójkowy zamienione; bez ukośnika
+// v0.65.0: każdy myśliwiec niesie pozycję menu; okrąg kręci się palcem (przeciąganie w lewo/prawo), po puszczeniu wytraca prędkość i staje na pozycji
+const MENU_KEYS = ['graj', 'premium', 'trening', 'wyniki', 'stats', 'settings', 'about'];
+const MENU_LABEL = { graj: 'graj', premium: 'premium', trening: 'trening', wyniki: 'wyniki', stats: 'statystyki', settings: 'ustawienia', about: 'o grze' };
+const MENU_SINGLE = { premium: 'otwórz premium', trening: 'wybierz poziom', wyniki: 'tablica wyników', stats: 'pokaż statystyki', settings: 'otwórz ustawienia' };
+const ring = { ang: 0, vel: 0, tgt: 0, drag: null };
+const RING_SLOT = () => 2 * Math.PI / MENU_TYPES.length;
+const ringFront = () => ((Math.round(-ring.ang / RING_SLOT()) % MENU_TYPES.length) + MENU_TYPES.length) % MENU_TYPES.length;
+const ringSettled = () => !ring.drag && ring.tgt !== null && ring.vel === 0 && ring.ang === ring.tgt;
+function ringBand() { const G = MENU_RING(), tl = CFG.menuRingTiltDeg * Math.PI / 180, hh = (G.R * Math.cos(tl) + G.s) * CFG.menuRingBand; return { top: G.cy - hh, bottom: G.cy + hh }; }
+function ringUpdate(dt) {
+  if (ring.drag || dt <= 0) return;
+  const S = RING_SLOT();
+  if (ring.tgt === null) {                                     // swobodny obrót po puszczeniu palca – zwalnia
+    ring.ang += ring.vel * dt; ring.vel *= Math.exp(-CFG.menuRingFriction * dt);
+    if (Math.abs(ring.vel) < CFG.menuRingSnapVel) ring.tgt = Math.round((ring.ang + ring.vel * 0.15) / S) * S;
+  }
+  if (ring.tgt !== null && !(ring.vel === 0 && ring.ang === ring.tgt)) {   // dojazd do pozycji (sprężyna bez przeskoku)
+    const K = 60, C = 2 * Math.sqrt(K), st = Math.max(1, Math.ceil(dt / 0.008)), h = dt / st;
+    for (let i = 0; i < st; i++) { ring.vel += (K * (ring.tgt - ring.ang) - C * ring.vel) * h; ring.ang += ring.vel * h; }
+    if (Math.abs(ring.tgt - ring.ang) < 0.0015 && Math.abs(ring.vel) < 0.02) { ring.ang = ring.tgt; ring.vel = 0; }
+  }
+  if (ringSettled()) { const k = MENU_KEYS[ringFront()]; if (menu.open !== k) { menu.open = k; menu.sub = null; menu.ms = menu.msT = 0; menu.pos = {}; } }
+  else if (menu.open) { menu.open = null; menu.sub = null; }
+}
+function ringPoints() {
+  const G = MENU_RING(), n = MENU_TYPES.length, tl = CFG.menuRingTiltDeg * Math.PI / 180;
+  return MENU_TYPES.map((t, i) => { const a = Math.PI / 2 + 2 * Math.PI * i / n + ring.ang, z = Math.sin(a) * Math.sin(tl), sc = 1 + CFG.menuRingDepth * z, x = G.cx + G.R * Math.cos(a), y = G.cy + G.R * Math.sin(a) * Math.cos(tl);
+    return { t, i, key: MENU_KEYS[i], x, y, z, sc, f: (Math.sin(a) + 1) / 2, ly: y + G.s * 0.866 * sc * 0.5 + 30 * sc }; });
+}
+function ringGo(i) {                                           // obróć okrąg najkrótszą drogą tak, by pozycja i była z przodu
+  const S = RING_SLOT(), base = ring.tgt !== null ? ring.tgt : Math.round(ring.ang / S) * S, n = MENU_TYPES.length;
+  const cur = ((Math.round(-base / S) % n) + n) % n; let d = ((i - cur) % n + n) % n; if (d > n / 2) d -= n;
+  ring.tgt = base - d * S;
+}
+function ringTap(p) {
+  const G = MENU_RING(); let best = null, bd = 1e9;
+  for (const q of ringPoints()) { const d = Math.min(Math.hypot(p.x - q.x, p.y - q.y), Math.hypot(p.x - q.x, p.y - q.ly)); if (d < G.s * 0.9 * q.sc && d - q.z * 40 < bd) { bd = d - q.z * 40; best = q; } }
+  if (best && best.i !== ringFront()) { SFX.play('menu'); ringGo(best.i); }
+}
 function drawMenuRing() {                                       // v0.64.0: typy myśliwców w okręgu, dziobem w dół; Skin 3D – bryły z gry
   // v0.64.3: okrąg pochylony przodem do patrzącego (CFG.menuRingTiltDeg) i obraca się (CFG.menuRingTurn s na obrót); bliższe większe i na wierzchu
-  const G = MENU_RING(), n = MENU_TYPES.length, sk = skin3d(), tl = CFG.menuRingTiltDeg * Math.PI / 180, rot = performance.now() / 1000 / CFG.menuRingTurn * 2 * Math.PI;
-  const P = MENU_TYPES.map((t, i) => { const a = -Math.PI / 2 + 2 * Math.PI * i / n + rot, z = Math.sin(a) * Math.sin(tl); return { t, x: G.cx + G.R * Math.cos(a), y: G.cy + G.R * Math.sin(a) * Math.cos(tl), z, sc: 1 + CFG.menuRingDepth * z, f: (Math.sin(a) + 1) / 2 }; }).sort((p, q) => p.z - q.z);
-  for (const { t, x, y, sc, f } of P) {
+  // v0.65.0: obrót tylko palcem (ring.ang), pod każdym myśliwcem nazwa pozycji menu
+  const G = MENU_RING(), sk = skin3d(), P = ringPoints().sort((p, q) => p.z - q.z), sel = ringSettled() ? ringFront() : -1;
+  for (const { t, i, key, x, y, sc, f, ly } of P) {
     // v0.64.5: z tyłu poziomo na kole (CFG.menuPitchBack°), z przodu – jak w eskadrze (CFG.menuPitchFront°); kąt patrzenia na bryłę, co 3° (gotowe obrazki)
     const ang = Math.round((CFG.menuPitchBack + (CFG.menuPitchFront - CFG.menuPitchBack) * f) / 3) * 3, pitch = (ang - CFG.skin3dTiltDeg) * Math.PI / 180;
     const w = G.s, h = G.s * 0.866, col = t === 'normal' ? CFG.colors.fighter : t === 'bonus' ? CFG.colors.bonus : typeColor(t), m = SKIN3D_TYPES[t];
     if (sk && m) { const bx = SKIN3D_BOX[t] || [1, 1]; const it = { m, x, y, w: w * bx[0], h: h * bx[1], col, down: true, pitch, still: true, shade: (1 - CFG.menuRingFarLight) * (1 - f), cl: t === 'cluster' ? 0 : null, rl: t === 'rocket' ? 0 : null }; R3.sprite(it, clExpand([it]), sc); }   // v0.64.6: bez bomby i pocisku
     else { CLPIECES = 0; drawTypeShape(t === 'bonus' ? 'normal' : t, x, y, w * sc, h * sc, mixColor(col, '#000000', (1 - CFG.menuRingFarLight) * (1 - f)), 1); CLPIECES = 5; }
+    const lc = i === sel ? CFG.colors.ship : key === 'premium' ? PREM_GOLD : CFG.colors.text;
+    text(MENU_LABEL[key], x, ly, 30 * sc, mixColor(lc, '#000000', (1 - CFG.menuRingFarLight) * (1 - f)), '400', 'center');
   }
 }
 const fmtPts = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
@@ -4388,9 +4432,9 @@ function menuChevron(x, y, s, c, open) {
 const ABOUT_SECTIONS = [['play', 'Jak grać'], ['ship', 'Statek i ulepszenia'], ['caps', 'Kapsuły'], ['enemies', 'Wrogowie'], ['boss', 'Bossowie'], ['camp', 'Kampania'], ['score', 'Punktacja'], ['news', 'Co nowego']];
 function menuItems() {
   const it = [], M = [['play', 'Graj', 'graj'], ['target', 'Trening', 'trening'], ['premium', 'Premium', 'premium'], ['cup', 'Wyniki', 'wyniki'], ['chart', 'Statystyki', 'stats'], ['gear', 'Ustawienia', 'settings'], ['info', 'O grze', 'about']];
-  for (const [icon, label, key] of M) {
-    it.push({ key, lvl: 0, icon, label, expand: key === 'graj' || key === 'about' ? menu.open === key : undefined });
+  for (const [icon, label, key] of M) {                         // v0.65.0: pozycje główne są na okręgu – tu tylko podmenu wybranej
     if (menu.open !== key) continue;
+    if (MENU_SINGLE[key]) { it.push({ key: 'go:' + key, lvl: 1, icon, label: MENU_SINGLE[key] }); continue; }
     if (key === 'graj') {
       if (resumeSave && START_LEVEL === 1) it.push({ key: 'cont', lvl: 1, icon: 'resume', label: 'Kontynuuj', info: `L${resumeSave.level} · ${fmtPts(resumeSave.score)} pkt` });
       it.push({ key: 'new', lvl: 1, icon: 'new', label: 'Nowa gra' });
@@ -4404,23 +4448,23 @@ function menuItems() {
   // pozycje docelowe (od góry); po każdej rozwiniętej grupie odstęp
   const A0 = menuArea(); let y = 0, prevLvl = 0;                 // v0.64.0: niższe wiersze (mniejsze napisy), lista wyśrodkowana w pionie pod okręgiem
   for (const m of it) {
-    if (m.lvl === 0 && prevLvl > 0) y += 16;
     m.h = m.lvl === 0 ? 84 : m.lvl === 1 ? 66 : 60; m.ty = y + m.h / 2; y += m.h; prevLvl = m.lvl;
   }
-  const off = A0.top + Math.max(0, (A0.bottom - A0.top - y) / 2);
+  const off = A0.top;                                          // v0.65.0: podmenu wysuwa się tuż pod okręgiem
   for (const m of it) m.ty += off;
   it.contentH = y + (off - A0.top);
   return it;
 }
 function drawMenu(now) {
   const dt = Math.min(0.05, menu.last ? (now - menu.last) / 1000 : 0); menu.last = now;
-  const items = menuItems(), x0 = L.fx + 92, W = CFG.colors.text, dimAll = !!menu.open, A = menuArea(), viewH = A.bottom - A.top;
+  ringUpdate(dt);
+  const items = menuItems(), x0 = L.fx + 92, W = CFG.colors.text, dimAll = false, A = menuArea(), viewH = A.bottom - A.top;
   const maxS = Math.max(0, items.contentH - viewH);
   if (!menuDrag) menu.msT = clamp(menu.msT, 0, maxS); menu.ms += (menu.msT - menu.ms) * Math.min(1, dt * 14); if (menuDrag) menu.ms = menu.msT;
   ctx.save(); ctx.beginPath(); ctx.rect(L.fx, A.top, L.fw, viewH); ctx.clip();
   ctx.translate(0, -menu.ms);
   for (const m of items) {
-    const P = menu.pos[m.key] || (menu.pos[m.key] = { y: m.lvl ? m.ty - 30 : m.ty, a: m.lvl ? 0 : 1 });
+    const P = menu.pos[m.key] || (menu.pos[m.key] = { y: m.ty - 60, a: 0 });   // v0.65.0: podmenu wysuwa się spod nazwy
     P.y += (m.ty - P.y) * Math.min(1, dt * 16); P.a = Math.min(1, P.a + dt * 6); m.y = P.y;
     const x = x0 + m.lvl * 80, active = (m.lvl === 0 && menu.open === m.key) || (m.key === 'from' && menu.sub === 'from');
     const gold = m.key === 'premium';                         // v0.49.0: Premium wyróżnione złotem
@@ -4428,7 +4472,7 @@ function drawMenu(now) {
     const fs = m.lvl === 0 ? 37.5 : m.lvl === 1 ? 32 : 30;    // v0.64.0: o 25% mniejsze, bez pogrubienia, bez ikonek, wyśrodkowane, małe litery
     ctx.globalAlpha = P.a;
     const lab = (m.label + (m.info ? ' · ' + m.info : '')).toLowerCase();
-    text(lab, L.fx + L.fw / 2, m.y, fs, m.lvl ? (active ? CFG.colors.ship : CFG.colors.muted) : col, '400', 'center');
+    text(lab, L.fx + L.fw / 2, m.y, fs, active ? CFG.colors.ship : m.lvl === 1 ? W : CFG.colors.muted, '400', 'center');
     ctx.globalAlpha = 1;
   }
   ctx.restore();
@@ -4439,11 +4483,19 @@ function drawMenu(now) {
   // v0.57.0: bez logo na dole (prostsze menu)
   drawMenuRing();
 }
+function menuGo(k) {
+  if (k === 'premium') { premiumOpen = true; premiumScroll = 0; return; }
+  if (k === 'trening') { openTrain(); return; }
+  if (k === 'wyniki') { boardOpen = true; return; }
+  if (k === 'stats') { openStats(1); return; }
+  if (k === 'settings') { settingsOpen = true; return; }
+}
 function menuTap(p) {
   const items = menuItems(), A = menuArea(); if (p.y < A.top || p.y > A.bottom) return; p = { x: p.x, y: p.y + menu.ms };
   const m = items.find(q => p.y >= q.ty - q.h / 2 && p.y <= q.ty + q.h / 2 && p.x >= L.fx && p.x <= L.fx + L.fw);
   if (!m) return;
   SFX.play('menu');
+  if (m.key.startsWith('go:')) return menuGo(m.key.slice(3));
   if (m.key === 'graj' || m.key === 'about') { menu.open = menu.open === m.key ? null : m.key; menu.sub = null; if (menu.open) menu.msT = Math.max(0, m.ty - m.h / 2 - A.top - 20); else menu.msT = 0; return; }   // v0.46.1: rozwinięta grupa przewija się do góry
   if (m.key === 'premium') { premiumOpen = true; premiumScroll = 0; return; }   // v0.49.0
   if (m.key === 'trening') { openTrain(); return; }   // v0.55.0
@@ -4457,7 +4509,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.64.12 · 2026-12-04", "items": ["Menu: oddalające się myśliwce na okręgu wpadają w cień (ciemnieją do 20% jasności) zamiast stawać się przezroczyste."]}, {"v": "v0.64.11 · 2026-12-04", "items": ["Menu: zielony statek i Dwójkowy zamienione miejscami na okręgu."]}, {"v": "v0.64.10 · 2026-12-04", "items": ["Menu: im dalej myśliwiec na okręgu, tym bledszy – w najdalszym punkcie 20% widoczności."]}, {"v": "v0.64.9 · 2026-12-04", "items": ["Menu: na okręgu zielony statek zamiast Medyka."]}, {"v": "v0.64.8 · 2026-12-04", "items": ["Menu: na okręgu Medyk zamiast Rakietowca."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.65.0 · 2026-12-05", "items": ["Menu: pozycje menu są teraz na okręgu – pod każdym myśliwcem jego nazwa (graj – czerwony, premium – strzelec, trening – zielony, wyniki – dwójkowy, statystyki – kasetowy, ustawienia – rozdzielny, o grze – tarczowy).", "Okrąg kręci się palcem: przeciągnij w lewo lub w prawo w pasie okręgu – przód podąża za palcem; po puszczeniu kręci się dalej, zwalnia i staje na najbliższej pozycji.", "Gdy okrąg stanie, spod wybranej pozycji wysuwa się podmenu (np. graj: kontynuuj, nowa gra, start od poziomu); dotknięcie pozycji podmenu działa jak dotąd.", "Dotknięcie innego myśliwca obraca do niego okrąg; strzałki ← → na klawiaturze też obracają."]}, {"v": "v0.64.12 · 2026-12-04", "items": ["Menu: oddalające się myśliwce na okręgu wpadają w cień (ciemnieją do 20% jasności) zamiast stawać się przezroczyste."]}, {"v": "v0.64.11 · 2026-12-04", "items": ["Menu: zielony statek i Dwójkowy zamienione miejscami na okręgu."]}, {"v": "v0.64.10 · 2026-12-04", "items": ["Menu: im dalej myśliwiec na okręgu, tym bledszy – w najdalszym punkcie 20% widoczności."]}, {"v": "v0.64.9 · 2026-12-04", "items": ["Menu: na okręgu zielony statek zamiast Medyka."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -6208,6 +6260,7 @@ canvas.addEventListener('pointerdown', e => {
   if (boardOpen) { boardTap(p); pointerDown = false; return; }         // v0.30.0: tablica wyników
   if (state === 'start') {                                   // v0.46.0: menu (pozycje rozwijane w miejscu) i działy „O grze”
     if (menu.page) { aboutDrag = { y0: p.y, s0: menu.scroll, moved: false, p0: p }; return; }
+    const RB = ringBand(); if (p.y >= RB.top && p.y <= RB.bottom) { ring.drag = { x0: p.x, a0: ring.ang, lx: p.x, lt: performance.now(), moved: false, p0: p }; return; }   // v0.65.0: pas okręgu
     menuDrag = { y0: p.y, s0: menu.msT, moved: false, p0: p }; return;   // v0.46.1: przeciągnięcie przewija, dotknięcie wybiera
   }
 
@@ -6230,6 +6283,10 @@ canvas.addEventListener('pointerdown', e => {
   }
 });
 canvas.addEventListener('pointermove', e => {
+  if (ring.drag) { const d = ring.drag, q = toLogical(e), G = MENU_RING(), now = performance.now();   // v0.65.0: okrąg za palcem – przód porusza się z prędkością palca
+    if (!d.moved && Math.abs(q.x - d.x0) > 10) { d.moved = true; ring.tgt = null; d.a0 = ring.ang + (q.x - d.x0) / G.R; }
+    if (d.moved) { ring.ang = d.a0 - (q.x - d.x0) / G.R; const dtm = (now - d.lt) / 1000; if (dtm > 0.004) { const v = -(q.x - d.lx) / G.R / dtm; ring.vel = clamp(0.6 * v + 0.4 * ring.vel, -30, 30); d.lx = q.x; d.lt = now; } }
+    return; }
   if (menuDrag) { const q = toLogical(e), dy = q.y - menuDrag.y0; if (Math.abs(dy) > 12) menuDrag.moved = true; if (menuDrag.moved) menu.msT = menuDrag.s0 - dy; return; }
   if (aboutDrag) { const q = toLogical(e), dy = q.y - aboutDrag.y0; if (Math.abs(dy) > 12) aboutDrag.moved = true; if (aboutDrag.moved) menu.scroll = aboutDrag.s0 - dy; return; }   // v0.46.0
   if (settingsOpen && settingsDrag) { sliderSet(settingsDrag, toLogical(e)); return; }
@@ -6238,8 +6295,8 @@ canvas.addEventListener('pointermove', e => {
   if (statsOpen) { if (statsDrag) { const q = toLogical(e), dy = q.y - statsDrag.y0; if (Math.abs(dy) > 12) statsDrag.moved = true; if (statsDrag.moved) statsScroll = statsDrag.s0 - dy; } return; }
   if (state === 'playing' && !paused && !hint && (pointerDown || e.pointerType === 'mouse')) g.targetX = toField(toLogical(e));   // v0.31.0: przy podpowiedzi statek stoi
 });
-window.addEventListener('pointerup', () => { if (trainDrag) { const d = trainDrag; trainDrag = null; pointerDown = false; if (!d.moved && trainOpen === 'grid') trainGridTap(d.p0); return; } if (premiumDrag) { const d = premiumDrag; premiumDrag = null; pointerDown = false; if (!d.moved) premiumTap(d.p0); return; } if (menuDrag) { const d = menuDrag; menuDrag = null; pointerDown = false; if (!d.moved) menuTap(d.p0); return; } if (aboutDrag) { const d = aboutDrag; aboutDrag = null; if (!d.moved) aboutTap(d.p0); } if (statsDrag) { const d = statsDrag; statsDrag = null; if (!d.moved && statsOpen) statsTap(d.p0); } pointerDown = false; if (settingsDrag === 'sfx') SFX.preview('capsule'); settingsDrag = null; });
-window.addEventListener('pointercancel', () => { pointerDown = false; trainDrag = null; premiumDrag = null; statsDrag = null; menuDrag = null; aboutDrag = null; });
+window.addEventListener('pointerup', () => { if (ring.drag) { const d = ring.drag; ring.drag = null; pointerDown = false; if (!d.moved) ringTap(d.p0); else { if (performance.now() - d.lt > 90) ring.vel = 0; ring.tgt = null; } return; } if (trainDrag) { const d = trainDrag; trainDrag = null; pointerDown = false; if (!d.moved && trainOpen === 'grid') trainGridTap(d.p0); return; } if (premiumDrag) { const d = premiumDrag; premiumDrag = null; pointerDown = false; if (!d.moved) premiumTap(d.p0); return; } if (menuDrag) { const d = menuDrag; menuDrag = null; pointerDown = false; if (!d.moved) menuTap(d.p0); return; } if (aboutDrag) { const d = aboutDrag; aboutDrag = null; if (!d.moved) aboutTap(d.p0); } if (statsDrag) { const d = statsDrag; statsDrag = null; if (!d.moved && statsOpen) statsTap(d.p0); } pointerDown = false; if (settingsDrag === 'sfx') SFX.preview('capsule'); settingsDrag = null; });
+window.addEventListener('pointercancel', () => { if (ring.drag) { ring.drag = null; ring.tgt = null; } pointerDown = false; trainDrag = null; premiumDrag = null; statsDrag = null; menuDrag = null; aboutDrag = null; });
 canvas.addEventListener('wheel', e => { if (state === 'start' && trainOpen === 'grid') { trainScroll = trainClamp(trainScroll + e.deltaY); e.preventDefault(); return; } if (state === 'start' && premiumOpen && !hint) { premiumScroll = premiumClamp(premiumScroll + e.deltaY); e.preventDefault(); return; } if (state === 'start' && !trainOpen && !menu.page && !statsOpen && !boardOpen && !settingsOpen) { menu.msT += e.deltaY; e.preventDefault(); return; } if (state === 'start' && menu.page && !statsOpen) { menu.scroll += e.deltaY * 1.5; e.preventDefault(); return; } if (statsOpen) { statsScroll += e.deltaY * 1.5; e.preventDefault(); } }, { passive: false });   // v0.39.0: przewijanie statystyk kółkiem
 // Pauza automatycznie, gdy aplikacja/karta przechodzi w tło
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') paused = true; });
@@ -6257,6 +6314,7 @@ window.addEventListener('keydown', e => {
   if (statsOpen) { if (e.code === 'Escape') statsOpen = false; else if (e.code === 'ArrowDown') statsScroll += 120; else if (e.code === 'ArrowUp') statsScroll -= 120; return; }   // v0.39.0
   if (boardOpen) { if (e.code === 'Escape') boardOpen = false; return; }
   if (state === 'start' && menu.page) { if (e.code === 'Escape') menu.page = null; else if (e.code === 'ArrowDown') menu.scroll += 120; else if (e.code === 'ArrowUp') menu.scroll -= 120; return; }   // v0.46.0
+  if (state === 'start' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { ringGo((ringFront() + (e.code === 'ArrowRight' ? 1 : -1) + MENU_TYPES.length) % MENU_TYPES.length); return; }   // v0.65.0
   if (state === 'start' && (e.code === 'Space' || e.code === 'Enter')) { if (resumeSave && START_LEVEL === 1) startGame(resumeSave.level, resumeSave); else startGame(1); return; }
   if (e.code === 'KeyB' && state === 'playing' && !paused && !hint) { bombLaunch(); return; }
   if (e.code === 'KeyA' && state === 'playing' && !paused && !hint) { pAuraLaunch(); return; }   // v0.51.0: aura ochronna z klawiatury   // v0.50.0: bomba z klawiatury
@@ -6393,7 +6451,7 @@ buildDevPanel();
 
 // Hak testowy
 window.__galaxy = { CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
-  setDiffMode(m) { DIFF_MODE = m; }, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
+  setDiffMode(m) { DIFF_MODE = m; }, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, ring, ringPoints, ringTap, ringBand, ringGo, ringUpdate, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
   trainStart, openTrain, trainTap: p => trainTap(p), trainOpt, trainEff, trainMaxLv, get trainOpen() { return trainOpen; }, set trainOpen(v) { trainOpen = v; }, get trainRec() { return trainRec; }, get endInfo() { return endInfo; }, trainSetupLayout, trainList, trainGridTap: p => trainGridTap(p), get trainScroll() { return trainScroll; }, set trainScroll(v) { trainScroll = v; }, trainShrinkOk, trainPrepare, trainEndTap: p => trainEndTap(p),
   startGame, newGame, update, render, addScore, destroyPlayer, destroyFighter, setupLevel, bossDie, openStats, statsRows, get statsOpen() { return statsOpen; }, set statsScroll(v) { statsScroll = v; }, get lastStats() { return lastStats; },
   allocation, drawDifficulty, emptyDiff, diffParams, startDive, BG, HINTS, get hint() { return hint; }, set hint(v) { hint = v; }, drawShip, shipHitPoly, podGeom, losePod, SFX, relaunch: (l, m) => launchFighters(l, true, m), get killsTotal() { return g.killsTotal || 0; } };
