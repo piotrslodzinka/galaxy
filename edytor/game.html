@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.68.2
+//  GALAXY – prototyp v0.68.3
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.68.2',
+  version: 'v0.68.3',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -4533,7 +4533,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.68.2 · 2026-12-05", "items": ["Przewijanie z rozpędu także w Premium, Statystykach, podmenu i O grze (jak lista Treningu); dotknięcie w trakcie zatrzymuje listę bez wyboru pozycji."]}, {"v": "v0.68.1 · 2026-12-05", "items": ["Trening: lista poziomów przewija się z rozpędu – po puszczeniu palca jedzie dalej i zwalnia; dotknięcie w trakcie zatrzymuje ją (bez wyboru poziomu)."]}, {"v": "v0.68.0 · 2026-12-05", "items": ["Trening – nowy widok poziomu: u góry numer i układ eskadry, pod nim tabela C / B / P: WORLD RECORD (czas i pełny nick autora; niebieski – Twój), Twój rekord i Twoje miejsce na świecie. Niedostępne poziomy zostają niskie."]}, {"v": "v0.67.5 · 2026-12-05", "items": ["Poziom 49: połowa dwójkowych zamieniona na zwykłe myśliwce (w szyku 10 dwójkowych zamiast 20, rozłożone równo po rzędach)."]}, {"v": "v0.67.4 · 2026-12-05", "items": ["Trening: przy Twoim czasie poziomu Twoje miejsce na świecie w tym trybie (np. „3.”; 1. – złote)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.68.3 · 2026-12-06", "items": ["Ranking świata pokazuje wszystkie gry – jeden gracz może zająć kilka miejsc (wszystkie jego wiersze podświetlone). W „Zawsze” są też rekordy przeniesione wcześniej z telefonów.", "Koniec gry: „Świat dziś” to miejsce tej gry wśród wszystkich dzisiejszych gier – zgodne z listą „Dziś”."]}, {"v": "v0.68.2 · 2026-12-05", "items": ["Przewijanie z rozpędu także w Premium, Statystykach, podmenu i O grze (jak lista Treningu); dotknięcie w trakcie zatrzymuje listę bez wyboru pozycji."]}, {"v": "v0.68.1 · 2026-12-05", "items": ["Trening: lista poziomów przewija się z rozpędu – po puszczeniu palca jedzie dalej i zwalnia; dotknięcie w trakcie zatrzymuje ją (bez wyboru poziomu)."]}, {"v": "v0.68.0 · 2026-12-05", "items": ["Trening – nowy widok poziomu: u góry numer i układ eskadry, pod nim tabela C / B / P: WORLD RECORD (czas i pełny nick autora; niebieski – Twój), Twój rekord i Twoje miejsce na świecie. Niedostępne poziomy zostają niskie."]}, {"v": "v0.67.5 · 2026-12-05", "items": ["Poziom 49: połowa dwójkowych zamieniona na zwykłe myśliwce (w szyku 10 dwójkowych zamiast 20, rozłożone równo po rzędach)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -4818,28 +4818,28 @@ const FB = (() => {
     },
     get nickClaimed() { return !!L.nick && L.nick === TELE.nick && !L.nickPend; },
     // listy (z pamięcią podręczną): { v: dane | null, p: ładuje, err }
+    // v0.68.3 (decyzja 245): ranking wszystkich gier – gracz może zająć kilka miejsc; „zawsze” dodatkowo rekordy przeniesione z telefonów (best/far)
     board(metric, period, cat = 0) {                              // metric 0 wynik / 1 poziom; period 0 dziś / 1 tydzień / 2 zawsze; cat 0 wszystkie / 1 premium / 2 basic
       if (!on()) return null;
-      const by = metric ? 'l' : 's', th = metric ? 's' : 'l', coll = (metric ? 'far' : 'best') + ['', '_p', '_b'][cat];
-      if (period === 2) return cached('board' + metric + 'c' + cat, 60e3, async () => {
-        const top = await query({ from: [{ collectionId: coll }], orderBy: [ord(by, 'DESCENDING')], limit: 10 });
-        const rows = top.map(r => ({ uid: r.uid || r.id, name: r.nick, a: r[by], b: r[th] }));
-        let me = null; if (au.uid && !rows.some(r => r.uid === au.uid)) { const m = await get(coll + '/' + au.uid); if (m) me = { uid: au.uid, name: m.nick, a: m[by], b: m[th], rank: 1 + await count({ from: [{ collectionId: coll }], where: flt(by, 'GREATER_THAN', m[by]) }) }; }
-        return { rows, me };
-      });
+      const by = metric ? 'l' : 's', th = metric ? 's' : 'l', okCat = r => !cat || (cat === 1 ? r.p === true : r.p !== true);
       return cached('board' + metric + '_' + period + 'c' + cat, 60e3, async () => {
-        const cut = Date.now() - (period === 0 ? 864e5 : 7 * 864e5);
-        let g = await query({ from: [{ collectionId: 'games' }], where: flt('ts', 'GREATER_THAN_OR_EQUAL', cut), orderBy: [ord('ts', 'DESCENDING')], limit: 400 });
-        if (cat) g = g.filter(r => cat === 1 ? r.p === true : r.p !== true);   // gry sprzed v0.66.4 (bez znacznika) liczą się jako Basic
-        const per = {}; for (const r of g) { const k = r.uid, c = per[k]; if (!c || r[by] > c[by] || (r[by] === c[by] && r[th] > c[th])) per[k] = r; }
-        const all = Object.values(per).sort((x, y) => y[by] - x[by] || y[th] - x[th]).map((r, i) => ({ uid: r.uid, name: r.nick, a: r[by], b: r[th], rank: i + 1 }));
+        let g;
+        if (period === 2) {
+          g = (await query({ from: [{ collectionId: 'games' }], orderBy: [ord(by, 'DESCENDING')], limit: 300 })).filter(okCat);
+          const extra = await query({ from: [{ collectionId: (metric ? 'far' : 'best') + ['', '_p', '_b'][cat] }], orderBy: [ord(by, 'DESCENDING')], limit: 50 });
+          for (const r of extra) { const u = r.uid || r.id; if (!g.some(x => x.uid === u && x.s === r.s && x.l === r.l)) g.push({ ...r, uid: u }); }   // rekord z telefonu, którego nie ma w zapisanych grach
+        } else {
+          const cut = Date.now() - (period === 0 ? 864e5 : 7 * 864e5);
+          g = (await query({ from: [{ collectionId: 'games' }], where: flt('ts', 'GREATER_THAN_OR_EQUAL', cut), orderBy: [ord('ts', 'DESCENDING')], limit: 400 })).filter(okCat);   // gry sprzed v0.66.4 (bez znacznika) liczą się jako Basic
+        }
+        const all = g.sort((x, y) => y[by] - x[by] || y[th] - x[th]).map((r, i) => ({ uid: r.uid, name: r.nick, a: r[by], b: r[th], rank: i + 1 }));
         const rows = all.slice(0, 10), mi = all.find(r => r.uid === au.uid); return { rows, me: mi && mi.rank > 10 ? mi : null };
       });
     },
-    todayRank(score) {                                            // miejsce dziś (po najlepszej grze każdego gracza)
+    todayRank(score) {                                            // v0.68.3: miejsce tej gry wśród wszystkich dzisiejszych gier
       if (!on()) return Promise.resolve(null);
       return token().then(() => query({ from: [{ collectionId: 'games' }], where: flt('ts', 'GREATER_THAN_OR_EQUAL', Date.now() - 864e5), orderBy: [ord('ts', 'DESCENDING')], limit: 400 }))
-        .then(g => { const per = {}; for (const r of g) if (r.uid !== au.uid) per[r.uid] = Math.max(per[r.uid] || 0, r.s); return 1 + Object.values(per).filter(s => s > score).length; }).catch(() => null);
+        .then(g => 1 + g.filter(r => r.s > score).length).catch(() => null);
     },
     wr() { return on() ? cached('wr', 120e3, async () => { const a = await query({ from: [{ collectionId: 'wr' }], limit: 300 }); const o = {}; for (const r of a) o[r.id] = r; return o; }) : null; },
     levelRank(lv, cat, t) {                                       // v0.67.4: miejsce gracza na świecie w czasie poziomu (ilu ma lepszy czas + 1)
