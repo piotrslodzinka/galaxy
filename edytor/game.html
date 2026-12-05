@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.66.0
+//  GALAXY – prototyp v0.66.1
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.66.0',
+  version: 'v0.66.1',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -151,7 +151,7 @@ const CFG = {
   bonusMorphTime: 0.6,              // [s] napis „BONUS 0” zamienia się w statek
   // Boss (co 10 poziomów)
   bossEvery: 10,
-  firebase: { apiKey: '', projectId: '' },   // v0.66.0: projekt Firebase (rankingi świata, dane testowe) – puste = bez Firebase
+  firebase: { apiKey: 'AIzaSyBd02WW_iAQ3GA0YoXSsgZrahq0J3UphLw', projectId: 'galaxy-a8896' },   // v0.66.0: projekt Firebase (rankingi świata, dane testowe) – puste = bez Firebase
   teleUrl: 'https://script.google.com/macros/s/AKfycbxfk3vTISyF0iF8fO1O8yCu3MQdsHM5n7s8Ubgj-yLRHGb4w-PKErbuJ5_0rFBQlBtu/exec',                      // v0.45.0: adres odbioru danych testowych (Google Apps Script, „…/exec”); pusty – nic nie wychodzi
   // v0.44.0: finał kampanii – po Bossie 5 (L50) kapsuła „Pełne uzbrojenie”, zapowiedź i ostatnia fala 15 × 5
   finalLevel: 51,                   // numer poziomu ostatniej fali (w kampanii)
@@ -4515,7 +4515,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.66.0 · 2026-12-05", "items": ["Nick jest teraz obowiązkowy – pod nim wyniki trafiają do rankingów świata. Zgoda na dane testowe jest osobna i dobrowolna („Gram i wysyłam dane testowe” / „Gram bez danych testowych”).", "Rankingi świata (po podłączeniu serwera gry – Firebase): Wyniki → Kampania → Świat: najlepszy wynik i najdalszy poziom (zakładki Wynik / Level), dziś / tydzień / zawsze; Twój wiersz podświetlony, a gdy jesteś poza dziesiątką – Twoje miejsce pod listą. Przykładowe dane zniknęły.", "Koniec gry: „Świat dziś” – prawdziwe miejsce wśród graczy (bez wiersza „Znajomi”).", "Trening: przy każdym poziomie i trybie rekord świata (złoty; niebieski, gdy Twój); na ekranie trybu – rekord świata z nickiem.", "Czasy poziomów (kampania i trening) i dotychczasowe rekordy z telefonu trafiają do rankingów.", "Dane testowe wysyłane równolegle do arkusza i do Firebase."]}, {"v": "v0.65.4 · 2026-12-05", "items": ["Bomba Kasetowego: spada w wielkości, jaką ma pod dziobem; dopiero po zawiśnięciu rośnie do pełnej wielkości i pęka (0,25 s), potem jak dotąd: wiszenie, rozsunięcie, wybuch.", "Bomba i jej odłamki cieniowane światłem z prawej góry: prawe górne trójkąty w kolorze Kasetowego, lewe dolne ciemniejsze (do 45%) – także bomba ładowana pod dziobem."]}, {"v": "v0.65.3 · 2026-12-05", "items": ["Skin 3D: Rakietowiec znów płaski (jak w 2D); jego rakieta w locie zostaje bryłą 3D.", "Skin 3D: bomba Kasetowego – ładowana pod dziobem, spadająca, pękająca i jej odłamki – rysowana płasko (2D); kadłub Kasetowego zostaje 3D."]}, {"v": "v0.65.2 · 2026-12-05", "items": ["Menu: nazwy na okręgu znów małymi literami (ciemnienie bez zmian).", "Skin 3D: skrzydłowi przy statku nie są już przycięci po bokach."]}, {"v": "v0.65.1 · 2026-12-05", "items": ["Menu: nazwy na okręgu wielkimi literami; oddalając się ciemnieją szybciej niż myśliwce (nadal widoczne)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.66.1 · 2026-12-05", "items": ["Gra połączona z projektem Firebase „galaxy” – rankingi świata i dane testowe działają na stronie testerów."]}, {"v": "v0.66.0 · 2026-12-05", "items": ["Nick jest teraz obowiązkowy – pod nim wyniki trafiają do rankingów świata. Zgoda na dane testowe jest osobna i dobrowolna („Gram i wysyłam dane testowe” / „Gram bez danych testowych”).", "Rankingi świata (po podłączeniu serwera gry – Firebase): Wyniki → Kampania → Świat: najlepszy wynik i najdalszy poziom (zakładki Wynik / Level), dziś / tydzień / zawsze; Twój wiersz podświetlony, a gdy jesteś poza dziesiątką – Twoje miejsce pod listą. Przykładowe dane zniknęły.", "Koniec gry: „Świat dziś” – prawdziwe miejsce wśród graczy (bez wiersza „Znajomi”).", "Trening: przy każdym poziomie i trybie rekord świata (złoty; niebieski, gdy Twój); na ekranie trybu – rekord świata z nickiem.", "Czasy poziomów (kampania i trening) i dotychczasowe rekordy z telefonu trafiają do rankingów.", "Dane testowe wysyłane równolegle do arkusza i do Firebase."]}, {"v": "v0.65.4 · 2026-12-05", "items": ["Bomba Kasetowego: spada w wielkości, jaką ma pod dziobem; dopiero po zawiśnięciu rośnie do pełnej wielkości i pęka (0,25 s), potem jak dotąd: wiszenie, rozsunięcie, wybuch.", "Bomba i jej odłamki cieniowane światłem z prawej góry: prawe górne trójkąty w kolorze Kasetowego, lewe dolne ciemniejsze (do 45%) – także bomba ładowana pod dziobem."]}, {"v": "v0.65.3 · 2026-12-05", "items": ["Skin 3D: Rakietowiec znów płaski (jak w 2D); jego rakieta w locie zostaje bryłą 3D.", "Skin 3D: bomba Kasetowego – ładowana pod dziobem, spadająca, pękająca i jej odłamki – rysowana płasko (2D); kadłub Kasetowego zostaje 3D."]}, {"v": "v0.65.2 · 2026-12-05", "items": ["Menu: nazwy na okręgu znów małymi literami (ciemnienie bez zmian).", "Skin 3D: skrzydłowi przy statku nie są już przycięci po bokach."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
