@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.68.2
+//  GALAXY – prototyp v0.69.0
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.68.2',
+  version: 'v0.69.0',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -145,7 +145,9 @@ const CFG = {
   lostShipBlink: 1.0,               // [s] v0.40.1: zużywany statek w pasku u góry miga (4 mignięcia)…
   lostShipFade: 0.6,                // [s] …potem gaśnie
   lostShipSlide: 0.5,               // [s] …a potem ikonka postępu (kontur + %) płynnie przesuwa się w lewo na jego miejsce
-  loadingTime: 2.0,                 // [s] v0.40.0 (v0.49.1: 2 s zamiast 5 s): ekran ładowania – postęp pokazywany zawsze przez tyle sekund (sztucznie, nawet gdy gra jest gotowa)
+  loadingTime: 2.0,                 // [s] (nieużywane od v0.69.0 – zostaje dla porównania) dawniej sztuczny czas ładowania
+  loadingMin: 1.0,                  // [s] v0.69.0: ekran ładowania trwa co najmniej tyle (żeby logo było widać), nawet gdy wszystko gotowe
+  loadingMax: 6.0,                  // [s] v0.69.0: najdłużej – potem gra rusza, choćby coś (np. serwer rankingów) nie odpowiedziało
   loadingFade: 0.5,                 // [s] v0.40.0: płynne rozjaśnienie ekranu startowego po ładowaniu
   startRampGame: 5.0,               // [s] v0.32.0: po starcie gry czas gry przyspiesza od zera do pełnej prędkości (łagodnie)
   bonusMorphTime: 0.6,              // [s] napis „BONUS 0” zamienia się w statek
@@ -231,7 +233,7 @@ const CFG = {
   podGapPct: 0.05,                  // szczelina między skrzydłem a elementem: 5% szerokości statku
   podCapsuleEvery: 100,             // kapsuła wypada z co 100. zniszczonego obiektu (licznik przez całą grę; po utracie statku liczy dalej, zeruje się w nowej grze)
   capsuleFallTime: 4.0,             // kapsuła spada wolno: cała wysokość ramki w 4 s
-  capsuleMagnetPct: 2.0,            // magnes: gdy statek jest bliżej niż 2 szerokości statku, kapsuła sama do niego leci
+  capsuleMagnetPct: 3.0,            // magnes: gdy statek jest bliżej niż 3 szerokości statku, kapsuła sama do niego leci (v0.68.4: było 2)
   capsuleMagnetSpeed: 6,            // jak szybko magnes przyciąga (większa liczba = szybciej)
   capsuleRadiusPct: 0.28,           // promień kapsuły: 28% szerokości statku
   capsuleSlideIn: 12,               // v0.48.5: tempo wsuwania kapsuły do ramki (wykładniczo; ~0,3 s do pełnego wsunięcia)
@@ -3614,13 +3616,26 @@ function drawLogo(cx, cy, size, sub = false, left = false) {
     [...str].forEach((c, i) => { ctx.fillText(c, sx, base + size * 0.18 + ss); sx += cw[i] + ls; });
   }
 }
-// v0.40.0: postęp ładowania (sztuczny, nierówny jak prawdziwe ładowanie; 0 → 1 w CFG.loadingTime)
-function loadProgress(t) {
-  const u = clamp(t / CFG.loadingTime, 0, 1);
-  return clamp(u + 0.06 * Math.sin(u * Math.PI * 3) * (1 - u), 0, 1);
+// v0.69.0: prawdziwy postęp ładowania – font, modele 3D (z kompilacją grafiki), połączenie z serwerem gry; wagi = udział w pasku
+const LOAD = { started: false, tasks: [], p: 0,
+  add(name, w, fn) { const T = { name, w, done: false }; this.tasks.push(T); Promise.resolve().then(fn).catch(() => { }).then(() => { T.done = true; }); },
+  start() {
+    this.started = true; const wait = ms => new Promise(r => setTimeout(r, ms)), race = (pr, ms) => Promise.race([pr, wait(ms)]);
+    this.add('font', 3, () => document.fonts ? race(Promise.all([document.fonts.load('800 40px Oxanium'), document.fonts.load('500 30px Oxanium')]).then(() => document.fonts.ready), 3000) : 0);
+    this.add('3d', 4, () => wait(30).then(() => { if (!skin3d()) return; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+      for (const m of ['ship', 'normal', 'gunner', 'cluster', 'medic']) if (MD[m]) R3.render([{ m, x: 32, y: 32, w: 30, h: 26, col: '#ff3b47', down: true }], 0, 0, 64, 64, x); }));
+    this.add('net', 2, () => FB.on ? race(FB.warm(), 2500) : 0);
+  },
+  target() { const W = this.tasks.reduce((a, t) => a + t.w, 0) || 1; return this.tasks.reduce((a, t) => a + (t.done ? t.w : 0), 0) / W; },
+};
+function loadProgress(t) {                                       // pokazywany postęp: dąży do prawdziwego, ale nie szybciej niż minimalny czas ekranu
+  if (!LOAD.started) LOAD.start();
+  const cap = clamp(t / CFG.loadingMin, 0, 1), goal = t >= CFG.loadingMax ? 1 : Math.min(cap, LOAD.target());
+  LOAD.p += (goal - LOAD.p) * Math.min(1, 0.15 + (goal >= 1 ? 0.25 : 0)); if (goal - LOAD.p < 0.004) LOAD.p = goal;
+  return LOAD.p;
 }
 function drawLoading() {
-  const p = loadProgress(loadT), n = 10, on = Math.floor(p * n + 1e-9);
+  const p = LOAD.p, n = 10, on = Math.floor(p * n + 1e-9);
   drawLogo(LW / 2, LH * 0.44, 150, true);
   const tw = 46, th = 40, gap = 22, y = LH * 0.535, x0 = LW / 2 - (n * tw + (n - 1) * gap) / 2;
   for (let i = 0; i < n; i++) { const x = x0 + i * (tw + gap); drawPoly([[x, y], [x + tw, y], [x + tw / 2, y + th]], i < on ? CFG.colors.fighter : '#1d2440'); }
@@ -4533,7 +4548,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.68.2 · 2026-12-05", "items": ["Przewijanie z rozpędu także w Premium, Statystykach, podmenu i O grze (jak lista Treningu); dotknięcie w trakcie zatrzymuje listę bez wyboru pozycji."]}, {"v": "v0.68.1 · 2026-12-05", "items": ["Trening: lista poziomów przewija się z rozpędu – po puszczeniu palca jedzie dalej i zwalnia; dotknięcie w trakcie zatrzymuje ją (bez wyboru poziomu)."]}, {"v": "v0.68.0 · 2026-12-05", "items": ["Trening – nowy widok poziomu: u góry numer i układ eskadry, pod nim tabela C / B / P: WORLD RECORD (czas i pełny nick autora; niebieski – Twój), Twój rekord i Twoje miejsce na świecie. Niedostępne poziomy zostają niskie."]}, {"v": "v0.67.5 · 2026-12-05", "items": ["Poziom 49: połowa dwójkowych zamieniona na zwykłe myśliwce (w szyku 10 dwójkowych zamiast 20, rozłożone równo po rzędach)."]}, {"v": "v0.67.4 · 2026-12-05", "items": ["Trening: przy Twoim czasie poziomu Twoje miejsce na świecie w tym trybie (np. „3.”; 1. – złote)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.69.0 · 2026-12-06", "items": ["Ekran ładowania pokazuje prawdziwy postęp: font, modele 3D (w Skin 3D z przygotowaniem grafiki) i połączenie z serwerem gry. Trwa co najmniej 1 s (żeby logo było widać), najwyżej 6 s – potem gra rusza, nawet gdy serwer nie odpowiada. Wcześniej zawsze sztuczne 2 s."]}, {"v": "v0.68.4 · 2026-12-06", "items": ["Mocniejszy magnes kapsuł dla wszystkich: kapsuła sama leci do statku, gdy jest bliżej niż 3 szerokości statku (było 2) – ok. 27% szerokości planszy w każdą stronę."]}, {"v": "v0.68.3 · 2026-12-06", "items": ["Ranking świata pokazuje wszystkie gry – jeden gracz może zająć kilka miejsc (wszystkie jego wiersze podświetlone). W „Zawsze” są też rekordy przeniesione wcześniej z telefonów.", "Koniec gry: „Świat dziś” to miejsce tej gry wśród wszystkich dzisiejszych gier – zgodne z listą „Dziś”."]}, {"v": "v0.68.2 · 2026-12-05", "items": ["Przewijanie z rozpędu także w Premium, Statystykach, podmenu i O grze (jak lista Treningu); dotknięcie w trakcie zatrzymuje listę bez wyboru pozycji."]}, {"v": "v0.68.1 · 2026-12-05", "items": ["Trening: lista poziomów przewija się z rozpędu – po puszczeniu palca jedzie dalej i zwalnia; dotknięcie w trakcie zatrzymuje ją (bez wyboru poziomu)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -4797,6 +4812,7 @@ const FB = (() => {
         for (const lv in trainRec) for (const cat of TRAIN_MODES) { const t = trainRec[lv][cat]; if (+lv <= 50 && t > 0) await ltSend(+lv, cat, t).catch(() => { }); }
       })());
     },
+    warm() { return on() ? token().then(() => { this.wr(); }).catch(() => { }) : Promise.resolve(); },   // v0.69.0: logowanie i rekordy świata już przy ładowaniu
     tele(rec) { if (on()) bg(token().then(() => add('tele', { ...rec, uid: au.uid }))); },
     // v0.67.0: unikalny nick – rezerwacja w nicks/{nick małymi literami}; zajęty → propozycja z kolejną liczbą (Piotr → Piotr1, Piotr2…)
     async claimNick(n) {
@@ -4818,28 +4834,28 @@ const FB = (() => {
     },
     get nickClaimed() { return !!L.nick && L.nick === TELE.nick && !L.nickPend; },
     // listy (z pamięcią podręczną): { v: dane | null, p: ładuje, err }
+    // v0.68.3 (decyzja 245): ranking wszystkich gier – gracz może zająć kilka miejsc; „zawsze” dodatkowo rekordy przeniesione z telefonów (best/far)
     board(metric, period, cat = 0) {                              // metric 0 wynik / 1 poziom; period 0 dziś / 1 tydzień / 2 zawsze; cat 0 wszystkie / 1 premium / 2 basic
       if (!on()) return null;
-      const by = metric ? 'l' : 's', th = metric ? 's' : 'l', coll = (metric ? 'far' : 'best') + ['', '_p', '_b'][cat];
-      if (period === 2) return cached('board' + metric + 'c' + cat, 60e3, async () => {
-        const top = await query({ from: [{ collectionId: coll }], orderBy: [ord(by, 'DESCENDING')], limit: 10 });
-        const rows = top.map(r => ({ uid: r.uid || r.id, name: r.nick, a: r[by], b: r[th] }));
-        let me = null; if (au.uid && !rows.some(r => r.uid === au.uid)) { const m = await get(coll + '/' + au.uid); if (m) me = { uid: au.uid, name: m.nick, a: m[by], b: m[th], rank: 1 + await count({ from: [{ collectionId: coll }], where: flt(by, 'GREATER_THAN', m[by]) }) }; }
-        return { rows, me };
-      });
+      const by = metric ? 'l' : 's', th = metric ? 's' : 'l', okCat = r => !cat || (cat === 1 ? r.p === true : r.p !== true);
       return cached('board' + metric + '_' + period + 'c' + cat, 60e3, async () => {
-        const cut = Date.now() - (period === 0 ? 864e5 : 7 * 864e5);
-        let g = await query({ from: [{ collectionId: 'games' }], where: flt('ts', 'GREATER_THAN_OR_EQUAL', cut), orderBy: [ord('ts', 'DESCENDING')], limit: 400 });
-        if (cat) g = g.filter(r => cat === 1 ? r.p === true : r.p !== true);   // gry sprzed v0.66.4 (bez znacznika) liczą się jako Basic
-        const per = {}; for (const r of g) { const k = r.uid, c = per[k]; if (!c || r[by] > c[by] || (r[by] === c[by] && r[th] > c[th])) per[k] = r; }
-        const all = Object.values(per).sort((x, y) => y[by] - x[by] || y[th] - x[th]).map((r, i) => ({ uid: r.uid, name: r.nick, a: r[by], b: r[th], rank: i + 1 }));
+        let g;
+        if (period === 2) {
+          g = (await query({ from: [{ collectionId: 'games' }], orderBy: [ord(by, 'DESCENDING')], limit: 300 })).filter(okCat);
+          const extra = await query({ from: [{ collectionId: (metric ? 'far' : 'best') + ['', '_p', '_b'][cat] }], orderBy: [ord(by, 'DESCENDING')], limit: 50 });
+          for (const r of extra) { const u = r.uid || r.id; if (!g.some(x => x.uid === u && x.s === r.s && x.l === r.l)) g.push({ ...r, uid: u }); }   // rekord z telefonu, którego nie ma w zapisanych grach
+        } else {
+          const cut = Date.now() - (period === 0 ? 864e5 : 7 * 864e5);
+          g = (await query({ from: [{ collectionId: 'games' }], where: flt('ts', 'GREATER_THAN_OR_EQUAL', cut), orderBy: [ord('ts', 'DESCENDING')], limit: 400 })).filter(okCat);   // gry sprzed v0.66.4 (bez znacznika) liczą się jako Basic
+        }
+        const all = g.sort((x, y) => y[by] - x[by] || y[th] - x[th]).map((r, i) => ({ uid: r.uid, name: r.nick, a: r[by], b: r[th], rank: i + 1 }));
         const rows = all.slice(0, 10), mi = all.find(r => r.uid === au.uid); return { rows, me: mi && mi.rank > 10 ? mi : null };
       });
     },
-    todayRank(score) {                                            // miejsce dziś (po najlepszej grze każdego gracza)
+    todayRank(score) {                                            // v0.68.3: miejsce tej gry wśród wszystkich dzisiejszych gier
       if (!on()) return Promise.resolve(null);
       return token().then(() => query({ from: [{ collectionId: 'games' }], where: flt('ts', 'GREATER_THAN_OR_EQUAL', Date.now() - 864e5), orderBy: [ord('ts', 'DESCENDING')], limit: 400 }))
-        .then(g => { const per = {}; for (const r of g) if (r.uid !== au.uid) per[r.uid] = Math.max(per[r.uid] || 0, r.s); return 1 + Object.values(per).filter(s => s > score).length; }).catch(() => null);
+        .then(g => 1 + g.filter(r => r.s > score).length).catch(() => null);
     },
     wr() { return on() ? cached('wr', 120e3, async () => { const a = await query({ from: [{ collectionId: 'wr' }], limit: 300 }); const o = {}; for (const r of a) o[r.id] = r; return o; }) : null; },
     levelRank(lv, cat, t) {                                       // v0.67.4: miejsce gracza na świecie w czasie poziomu (ilu ma lepszy czas + 1)
@@ -6574,7 +6590,7 @@ function frame(now) {
   R3Q.tick((now - last0) / 1000);                         // v0.63.0
   flingStep((now - last0) / 1000);                        // v0.68.2: rozpęd list
   if (state === 'playing' && !paused && !hint && g && g.tl && !g.tl.sent) { g.tl.frames++; g.tl.rt += (now - last0) / 1000; }   // v0.45.1: średnie FPS poziomu
-  if (state === 'loading') { loadT += dt; if (loadT >= CFG.loadingTime) { state = 'start'; startFadeT = CFG.loadingFade; if (TELE.undecided || !TELE.nick) openConsent(false); else nickCheckStart(); } }   // v0.40.0: ekran ładowania; v0.45.0: potem zgoda na dane testowe
+  if (state === 'loading') { loadT += dt; if (loadProgress(loadT) >= 1) { state = 'start'; startFadeT = CFG.loadingFade; if (TELE.undecided || !TELE.nick) openConsent(false); else nickCheckStart(); } }   // v0.40.0: ekran ładowania; v0.45.0: potem zgoda na dane testowe
   else if (startFadeT > 0) startFadeT = Math.max(0, startFadeT - dt);
   if (state === 'playing' && !paused && !hint && g && !g.test) { const st = ST(); st.time += dt; st.lvT += dt; }   // v0.39.0: statystyki – czas gry i poziomu                                       // v0.36.0: ruch statku w czasie rzeczywistym (także w czasie łagodnego startu)   // v0.32.0: start gry – przez 5 s czas gry przyspiesza od zera do pełnej prędkości
   const startK = state === 'playing' && g ? clamp((g.startT || 0) / CFG.startRampGame, 0, 1) : 1;
