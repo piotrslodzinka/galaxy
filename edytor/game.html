@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.67.5
+//  GALAXY – prototyp v0.68.0
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.67.5',
+  version: 'v0.68.0',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -4517,7 +4517,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.67.5 · 2026-12-05", "items": ["Poziom 49: połowa dwójkowych zamieniona na zwykłe myśliwce (w szyku 10 dwójkowych zamiast 20, rozłożone równo po rzędach)."]}, {"v": "v0.67.4 · 2026-12-05", "items": ["Trening: przy Twoim czasie poziomu Twoje miejsce na świecie w tym trybie (np. „3.”; 1. – złote)."]}, {"v": "v0.67.3 · 2026-12-05", "items": ["Trening: nad kolumną rekordów świata nagłówek „WORLD RECORD”; przy każdym rekordzie świata nick autora (złoty – inny gracz, niebieski – Ty)."]}, {"v": "v0.67.2 · 2026-12-05", "items": ["Skin 3D: poprawka cienkiej poziomej kreski, która czasem pojawiała się na myśliwcach (resztka poprzedniego rysowania na krawędzi obszaru 3D)."]}, {"v": "v0.67.1 · 2026-12-05", "items": ["Nick używany już w rankingu przez innego gracza (sprzed rezerwacji nicków) też jest zajęty – gra proponuje wersję z liczbą (np. „Marcus Aurelius1”)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.68.0 · 2026-12-05", "items": ["Trening – nowy widok poziomu: u góry numer i układ eskadry, pod nim tabela C / B / P: WORLD RECORD (czas i pełny nick autora; niebieski – Twój), Twój rekord i Twoje miejsce na świecie. Niedostępne poziomy zostają niskie."]}, {"v": "v0.67.5 · 2026-12-05", "items": ["Poziom 49: połowa dwójkowych zamieniona na zwykłe myśliwce (w szyku 10 dwójkowych zamiast 20, rozłożone równo po rzędach)."]}, {"v": "v0.67.4 · 2026-12-05", "items": ["Trening: przy Twoim czasie poziomu Twoje miejsce na świecie w tym trybie (np. „3.”; 1. – złote)."]}, {"v": "v0.67.3 · 2026-12-05", "items": ["Trening: nad kolumną rekordów świata nagłówek „WORLD RECORD”; przy każdym rekordzie świata nick autora (złoty – inny gracz, niebieski – Ty)."]}, {"v": "v0.67.2 · 2026-12-05", "items": ["Skin 3D: poprawka cienkiej poziomej kreski, która czasem pojawiała się na myśliwcach (resztka poprzedniego rysowania na krawędzi obszaru 3D)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -4945,14 +4945,15 @@ function openTrain() { trainMaxLv(); if (trainOpt.lv > trainMaxLv()) trainOpt.lv
 // --- wybór poziomu (v0.56.0): lista jeden pod drugim, przewijana; miniatura układu eskadry i rekordy przy każdym poziomie ---
 const TRAIN_CAMPAIGN = 'Pierwsza inwazja';
 let trainScroll = 0, trainDrag = null;
-const TRAIN_ROW = 190;
+const TRAIN_ROW = 190, TRAIN_ROW_ON = 370;   // v0.68.0: dostępny poziom – układ eskadry, a pod nim tabela rekordów (świat / Twój / miejsce)
 function trainList() {
   const top = L.fy + 230, bot = L.fy + L.fh - 30, rows = [];
-  for (let lv = 1; lv <= TRAIN_MAX; lv++) rows.push({ lv, y: top + (lv - 1) * TRAIN_ROW - trainScroll, h: TRAIN_ROW });
-  return { top, bot, rows, contentH: TRAIN_MAX * TRAIN_ROW };
+  const mx = trainMaxLv(); let y = 0;
+  for (let lv = 1; lv <= TRAIN_MAX; lv++) { const h = lv <= mx ? TRAIN_ROW_ON : TRAIN_ROW; rows.push({ lv, y: top + y - trainScroll, h, y0: y }); y += h; }
+  return { top, bot, rows, contentH: y };
 }
 const trainClamp = v => { const T = trainList(); return clamp(v, 0, Math.max(0, T.contentH - (T.bot - T.top))); };
-function trainScrollTo(lv) { trainScroll = 0; const T = trainList(); trainScroll = trainClamp((lv - 1) * TRAIN_ROW - (T.bot - T.top) / 2 + TRAIN_ROW / 2); }
+function trainScrollTo(lv) { trainScroll = 0; const T = trainList(), r = T.rows[lv - 1] || T.rows[0]; trainScroll = trainClamp(r.y0 - (T.bot - T.top) / 2 + r.h / 2); }
 function drawTrainMini(lv, bx, by, bw, bh, a) {                // miniatura – prawdziwy układ eskadry z kampanii (2D, statycznie)
   ctx.save(); ctx.globalAlpha = a;
   if (lv % CFG.bossEvery === 0) {                               // boss – podgląd uproszczony
@@ -4987,24 +4988,32 @@ function drawTrainGrid() {
     const on = r.lv <= mx, boss = r.lv % CFG.bossEvery === 0, cy = r.y + r.h / 2, rec = trainRec[r.lv] || {};
     roundRectPath(x0 - 20, r.y + 8, L.fw - 100, r.h - 16, 22); ctx.lineWidth = boss ? 4 : 3;
     ctx.strokeStyle = boss ? (on ? CFG.colors.boss : '#4a2226') : on ? '#2a3352' : '#161c30'; ctx.stroke();
-    text(String(r.lv), x0 + 46, cy - (boss ? 14 : 0), 54, on ? CFG.colors.text : '#3a4568', '800');
-    if (boss) text(`BOSS ${r.lv / CFG.bossEvery}`, x0 + 46, cy + 32, 22, on ? CFG.colors.boss : '#4a2226', '800');
-    const mxL = x0 + 110, mw = xr - (FB.on ? 480 : 230) - mxL;   // v0.67.3: miejsce na nick autora rekordu świata
-    drawTrainMini(r.lv, mxL, r.y + 26, mw, r.h - (boss ? 88 : 52), on ? 1 : 0.22);
-    if (boss) { const w = Math.floor(r.lv / CFG.bossEvery); text(`posiłki: ${w} ${w === 1 ? 'fala' : w < 5 ? 'fale' : 'fal'}`, mxL + mw / 2, r.y + r.h - 40, 24, on ? CFG.colors.muted : '#3a4568', '600'); }
+    if (!on) { text(String(r.lv), x0 + 46, cy - (boss ? 14 : 0), 54, '#3a4568', '800'); if (boss) text(`BOSS ${r.lv / CFG.bossEvery}`, x0 + 46, cy + 32, 22, '#4a2226', '800'); }
+    // v0.68.0: u góry numer i układ eskadry, pod spodem tabela: tryb · rekord świata (czas, nick) · Twój rekord · miejsce na świecie
+    const top = on ? r.y + 8 : r.y, hh = on ? 176 : r.h, ccy = top + hh / 2, mxL = x0 + 110, mw = xr - (on ? 10 : 230) - mxL;
+    if (on) { text(String(r.lv), x0 + 46, ccy - (boss ? 14 : 0), 54, CFG.colors.text, '800'); if (boss) text(`BOSS ${r.lv / CFG.bossEvery}`, x0 + 46, ccy + 32, 22, CFG.colors.boss, '800'); }
+    drawTrainMini(r.lv, mxL, top + 22, mw, hh - (boss ? 82 : 44), on ? 1 : 0.22);
+    if (boss) { const w = Math.floor(r.lv / CFG.bossEvery); text(`posiłki: ${w} ${w === 1 ? 'fala' : w < 5 ? 'fale' : 'fal'}`, mxL + mw / 2, top + hh - 32, 24, on ? CFG.colors.muted : '#3a4568', '600'); }
     if (!on) { text('dojdź do tego', xr - 10, cy - 18, 24, '#4a5573', '600', 'right'); text('poziomu w grze', xr - 10, cy + 16, 24, '#4a5573', '600', 'right'); continue; }
-    ['classic', 'basic', 'premium'].forEach((k, i) => { const y = cy + (i - 1) * 44;
-      text(TRAIN_CAT[k][0], xr - 180, y, 26, cc[k], '800', 'left');
-      const w = WR[`${r.lv}_${k}`]; if (w) { const wc = w.uid === FB.uid ? CFG.colors.ship : PREM_GOLD, nk = String(w.nick || ''); text(fmtTime(w.t), xr - 196, y, 24, wc, '700', 'right'); text(nk.length > 11 ? nk.slice(0, 10) + '…' : nk, xr - 296, y, 20, wc, '500', 'right'); }   // v0.66.0: rekord świata (niebieski – Twój); v0.67.3: z nickiem
-      text(fmtTime(rec[k]), xr - 10, y, 30, rec[k] != null ? CFG.colors.text : '#4a5573', rec[k] != null ? '800' : '600', 'right');
-      if (on && rec[k] != null) { const R = FB.levelRank(r.lv, k, rec[k]); if (R && R.v) text(`${R.v}.`, xr - 116, y, 22, R.v === 1 ? PREM_GOLD : CFG.colors.muted, '700', 'right'); }   // v0.67.4: Twoje miejsce na świecie
+    const ty = r.y + 196, cW = x0 + 70, cY = xr - 170;            // kolumny: rekord świata od cW, Twój rekord do cY, miejsce do xr
+    ctx.fillStyle = '#1c2440'; ctx.fillRect(x0 + 4, ty - 14, L.fw - 148, 2);
+    if (FB.on) text('WORLD RECORD', cW, ty + 12, 18, PREM_GOLD, '700', 'left');
+    text('TWÓJ REKORD', cY, ty + 12, 18, CFG.colors.muted, '700', 'right');
+    if (FB.on) text('MIEJSCE', xr - 10, ty + 12, 18, CFG.colors.muted, '700', 'right');
+    ['classic', 'basic', 'premium'].forEach((k, i) => { const y = ty + 54 + i * 40;
+      text(TRAIN_CAT[k][0], x0 + 14, y, 26, cc[k], '800', 'left');
+      const w = WR[`${r.lv}_${k}`];
+      if (w) { const wc = w.uid === FB.uid ? CFG.colors.ship : PREM_GOLD, nk = String(w.nick || ''); text(fmtTime(w.t), cW, y, 26, wc, '700', 'left'); text(nk.length > 16 ? nk.slice(0, 15) + '…' : nk, cW + 120, y, 22, wc, '500', 'left'); }
+      else if (FB.on) text('—', cW, y, 24, '#4a5573', '600', 'left');
+      text(fmtTime(rec[k]), cY, y, 28, rec[k] != null ? CFG.colors.text : '#4a5573', rec[k] != null ? '800' : '600', 'right');
+      if (FB.on && rec[k] != null) { const R = FB.levelRank(r.lv, k, rec[k]); text(R && R.v ? `${R.v}.` : '…', xr - 10, y, 26, R && R.v === 1 ? PREM_GOLD : CFG.colors.text, '700', 'right'); }
+      else if (FB.on) text('—', xr - 10, y, 24, '#4a5573', '600', 'right');
     });
   }
   ctx.restore();
   const vh = T.bot - T.top; if (T.contentH > vh) { const bh = vh * vh / T.contentH, byy = T.top + (vh - bh) * (trainScroll / (T.contentH - vh)); ctx.fillStyle = BTN.line; ctx.fillRect(L.fx + L.fw - 24, byy, 8, bh); }
   drawHeader('Trening', true, `dostępne 1–${mx}`);
   text(`Kampania: ${TRAIN_CAMPAIGN}`, SX(), L.fy + 170, 30, PREM_GOLD, '700', 'left');
-  if (FB.on) text('WORLD RECORD', L.fx + L.fw - 70 - 196, L.fy + 214, 20, PREM_GOLD, '700', 'right');   // v0.67.3: nagłówek nad kolumną rekordów świata (niebieski – Twój)
 }
 function trainGridTap(p) {
   if (backHit(p)) { trainOpen = null; SFX.play('menu'); return; }
