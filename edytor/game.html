@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.65.1
+//  GALAXY – prototyp v0.65.2
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.65.1',
+  version: 'v0.65.2',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -2792,7 +2792,7 @@ const R3 = (() => {
     const X2 = into || ctx, zd = 4 * (bw + bh);            // v0.63.1: głębia liczona z całego pola (nie z przyciętego obszaru) – inaczej lecący „znikali”
     if (!into && !items.some(it => it.shatter != null)) {      // v0.63.0: tylko obszar zajęty przez bryły (mniej pikseli)
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-      for (const it of items) { const r = Math.max(it.w, it.h) * 0.9; x0 = Math.min(x0, it.x - r); x1 = Math.max(x1, it.x + r); y0 = Math.min(y0, it.y - r); y1 = Math.max(y1, it.y + r); }
+      for (const it of items) { const r = Math.max(it.w, it.h) * 0.9 + (it.off ? Math.abs(it.off[1]) + Math.abs(it.off[2]) : 0), ox = it.off ? it.off[0] : 0; x0 = Math.min(x0, it.x + ox - r); x1 = Math.max(x1, it.x + ox + r); y0 = Math.min(y0, it.y - r - Math.abs(ox) * 0.6); y1 = Math.max(y1, it.y + r + Math.abs(ox) * 0.6); }   // v0.65.2: skrzydłowi (przesunięcie off) – nie przycinać
       x0 = Math.max(bx, x0); y0 = Math.max(by, y0); x1 = Math.min(bx + bw, x1); y1 = Math.min(by + bh, y1);
       if (x1 <= x0 || y1 <= y0) return true;
       bx = x0; by = y0; bw = x1 - x0; bh = y1 - y0;
@@ -4397,7 +4397,7 @@ function drawMenuRing() {                                       // v0.64.0: typy
     if (sk && m) { const bx = SKIN3D_BOX[t] || [1, 1]; const it = { m, x, y, w: w * bx[0], h: h * bx[1], col, down: true, pitch, still: true, shade: (1 - CFG.menuRingFarLight) * (1 - f), cl: t === 'cluster' ? 0 : null, rl: t === 'rocket' ? 0 : null }; R3.sprite(it, clExpand([it]), sc); }   // v0.64.6: bez bomby i pocisku
     else { CLPIECES = 0; drawTypeShape(t === 'bonus' ? 'normal' : t, x, y, w * sc, h * sc, mixColor(col, '#000000', (1 - CFG.menuRingFarLight) * (1 - f)), 1); CLPIECES = 5; }
     const lc = i === sel ? CFG.colors.ship : key === 'premium' ? PREM_GOLD : CFG.colors.text;
-    text(MENU_LABEL[key].toUpperCase(), x, ly, 30 * sc, mixColor(lc, '#000000', (1 - CFG.menuRingFarLight) * (1 - Math.pow(f, CFG.menuLabelFade))), '400', 'center');   // v0.65.1: wielkie litery
+    text(MENU_LABEL[key], x, ly, 30 * sc, mixColor(lc, '#000000', (1 - CFG.menuRingFarLight) * (1 - Math.pow(f, CFG.menuLabelFade))), '400', 'center');
   }
 }
 const fmtPts = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
@@ -4510,7 +4510,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.65.1 · 2026-12-05", "items": ["Menu: nazwy na okręgu wielkimi literami; oddalając się ciemnieją szybciej niż myśliwce (nadal widoczne)."]}, {"v": "v0.65.0 · 2026-12-05", "items": ["Menu: pozycje menu są teraz na okręgu – pod każdym myśliwcem jego nazwa (graj – czerwony, premium – strzelec, trening – zielony, wyniki – dwójkowy, statystyki – kasetowy, ustawienia – rozdzielny, o grze – tarczowy).", "Okrąg kręci się palcem: przeciągnij w lewo lub w prawo w pasie okręgu – przód podąża za palcem; po puszczeniu kręci się dalej, zwalnia i staje na najbliższej pozycji.", "Gdy okrąg stanie, spod wybranej pozycji wysuwa się podmenu (np. graj: kontynuuj, nowa gra, start od poziomu); dotknięcie pozycji podmenu działa jak dotąd.", "Dotknięcie innego myśliwca obraca do niego okrąg; strzałki ← → na klawiaturze też obracają."]}, {"v": "v0.64.12 · 2026-12-04", "items": ["Menu: oddalające się myśliwce na okręgu wpadają w cień (ciemnieją do 20% jasności) zamiast stawać się przezroczyste."]}, {"v": "v0.64.11 · 2026-12-04", "items": ["Menu: zielony statek i Dwójkowy zamienione miejscami na okręgu."]}, {"v": "v0.64.10 · 2026-12-04", "items": ["Menu: im dalej myśliwiec na okręgu, tym bledszy – w najdalszym punkcie 20% widoczności."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.65.2 · 2026-12-05", "items": ["Menu: nazwy na okręgu znów małymi literami (ciemnienie bez zmian).", "Skin 3D: skrzydłowi przy statku nie są już przycięci po bokach."]}, {"v": "v0.65.1 · 2026-12-05", "items": ["Menu: nazwy na okręgu wielkimi literami; oddalając się ciemnieją szybciej niż myśliwce (nadal widoczne)."]}, {"v": "v0.65.0 · 2026-12-05", "items": ["Menu: pozycje menu są teraz na okręgu – pod każdym myśliwcem jego nazwa (graj – czerwony, premium – strzelec, trening – zielony, wyniki – dwójkowy, statystyki – kasetowy, ustawienia – rozdzielny, o grze – tarczowy).", "Okrąg kręci się palcem: przeciągnij w lewo lub w prawo w pasie okręgu – przód podąża za palcem; po puszczeniu kręci się dalej, zwalnia i staje na najbliższej pozycji.", "Gdy okrąg stanie, spod wybranej pozycji wysuwa się podmenu (np. graj: kontynuuj, nowa gra, start od poziomu); dotknięcie pozycji podmenu działa jak dotąd.", "Dotknięcie innego myśliwca obraca do niego okrąg; strzałki ← → na klawiaturze też obracają."]}, {"v": "v0.64.12 · 2026-12-04", "items": ["Menu: oddalające się myśliwce na okręgu wpadają w cień (ciemnieją do 20% jasności) zamiast stawać się przezroczyste."]}, {"v": "v0.64.11 · 2026-12-04", "items": ["Menu: zielony statek i Dwójkowy zamienione miejscami na okręgu."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
