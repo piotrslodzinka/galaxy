@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.65.3
+//  GALAXY – prototyp v0.65.4
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.65.3',
+  version: 'v0.65.4',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -425,6 +425,7 @@ const NT = {
   rocketHome: 3.0, rocketTurn: 0.8, rocketHomeUntilPct: 0.5, rocketMaxAngleDeg: 35,   // v0.16.2: skręt 0,8 rad/s (było 1,6), naprowadza tylko w górnej połowie planszy, maks. 35° od pionu – potem leci prosto
   clusterSpeed: 0.5, clusterArmTime: 0.25, clusterArmScale: 3.5 / 2.2, clusterGapPct: 0.1, clusterSpinTime: 0.25, clusterFragScale: 1.4,   // v0.19.0: pięciokątna bomba – uzbrojenie (wzrost ×1,6 w 0,25 s, pęknięcie na 5 trójkątów), odłamki-trójkąty: obrót 0,25 s i ostrzem naprzód
   clusterBrakeTime: 0.6, clusterHoldTime: 1.5, clusterSpreadTime: 0.25, clusterSpreadPct: 0.2, clusterPauseTime: 0.2,   // v0.22.1: po zawiśnięciu trójkąty rozsuwają się promieniście o 20% swojej wielkości (0,25 s), pauza 0,2 s, wybuch   // v0.19.1: bomba hamuje przed miejscem rozpadu (0,6 s) i wisi tam 1,5 s
+  clusterShade: 0.45,              // v0.65.4: trójkąty bomby Kasetowego – światło z prawej góry: prawy górny w kolorze typu, lewy dolny ciemniejszy o 45%
   clusterBurstPct: 0.4, clusterMinFallPct: 0.1, clusterFrags: 5, clusterSpreadDeg: 50,   // v0.16.7: rozpad na 60% wysokości od dołu (0,4 od góry; było 0,6); zrzucona niżej – po spadku o 10% wysokości
   mineSpeed: 0.5, mineStopPct: 0.55, mineLife: 6.0, mineDrift: 0.05, minerMax: 2,
   shotKillBonus: 2,                 // zestrzelenie rakiety, bomby albo miny
@@ -1632,7 +1633,9 @@ function enemyShot(x, y, ball = false) { g.shots.push({ owner: 'enemy', x, y, vy
 // Pociski nowych typów (od v0.15.0): kind = line | frag | sniper | rocket | bomb | mine; kolor = kolor typu
 function addEnemyShot(o) { g.shots.push({ owner: 'enemy', vx: 0, by: g.shooter, ...o }); }   // v0.45.1: by – typ strzelającego (dane testowe)
 // v0.22.1: bomba kasetowego – średnica bez rozsunięcia i stopień rozsunięcia trójkątów przed wybuchem (0 … 1)
-const bombBaseD = s => g.shotW * 2.2 * (1 + (NT.clusterArmScale - 1) * clamp((s.age || 0) / NT.clusterArmTime, 0, 1));
+// v0.65.4: spada w wielkości bomby pod dziobem (0,3 szer. myśliwca); rośnie do docelowej (g.shotW × 3,5) dopiero po zawiśnięciu
+const bombBaseD = s => { const d0 = g.fw * 0.3, d1 = g.shotW * 2.2 * NT.clusterArmScale; return d0 + (d1 - d0) * clamp((s.age || 0) / NT.clusterArmTime, 0, 1); };
+const clShade = (col, a) => { if (typeof col !== 'string' || col[0] !== '#') return col; const k = 1 - NT.clusterShade * (1 - (Math.cos(a + Math.PI / 4) + 1) / 2); return '#' + hexRgb(col).map(v => Math.round(v * k).toString(16).padStart(2, '0')).join(''); };   // a – kierunek środka trójkąta (rad, y w dół)
 const bombSpread = s => s.hold === undefined ? 0 : easeOut(clamp((s.hold - NT.clusterHoldTime) / NT.clusterSpreadTime, 0, 1));
 const bombGap = s => { const R = bombBaseD(s) / 2; return R * NT.clusterGapPct * clamp((s.age || 0) / NT.clusterArmTime, 0, 1) + R * NT.clusterSpreadPct * bombSpread(s); };
 function shotSize(s) {
@@ -1729,7 +1732,7 @@ function drawFx() {
     if (e.kind === 'defuse' && frag3d(e.x, e.y, e.R, e.ang, mixHex(e.color, NT.defuseGrey, Math.min(1, u * 3)), 1 - u * u)) { }   // v0.58.2: odłamek 3D
     else if (e.kind === 'defuse') {                                   // trójkąt bomby: obraca się, szarzeje i gaśnie
       const hh = e.R * Math.cos(Math.PI / 5), half = e.R * Math.sin(Math.PI / 5);
-      ctx.save(); ctx.globalAlpha = 1 - u * u; ctx.fillStyle = mixHex(e.color, NT.defuseGrey, Math.min(1, u * 3));
+      ctx.save(); ctx.globalAlpha = 1 - u * u; ctx.fillStyle = mixHex(clShade(e.color, e.ang + Math.PI), NT.defuseGrey, Math.min(1, u * 3));
       ctx.translate(e.x, e.y); ctx.rotate(e.ang); ctx.beginPath(); ctx.moveTo(2 * hh / 3, 0); ctx.lineTo(-hh / 3, half); ctx.lineTo(-hh / 3, -half); ctx.closePath(); ctx.fill();
       ctx.restore();
     } else if (e.kind === 'mineBoom') {                          // mina: błysk, rozchodzący się pierścień i odlatujące kolce
@@ -1759,13 +1762,12 @@ function updateProjectile(s, dt) {
   } else if (s.kind === 'bomb' && (s.hold === undefined || s.hold < NT.clusterHoldTime + NT.clusterSpreadTime + NT.clusterPauseTime)) {
     s.burstY ??= Math.max(FH * NT.clusterBurstPct, s.y + FH * NT.clusterMinFallPct); s.v0 ??= s.vy;
     // v0.19.0: uzbrojenie – bomba rośnie (środek w miejscu) i pęka na 5 trójkątów
-    if ((s.age || 0) < NT.clusterArmTime) { const d0 = shotSize(s)[0]; s.age = (s.age || 0) + dt; s.y -= (shotSize(s)[0] - d0) / 2; }
     // v0.19.1: hamowanie (stałe opóźnienie) do miejsca rozpadu, potem zawiśnięcie
     if (s.hold === undefined) {
       const rem = s.burstY - s.y, dB = s.v0 * NT.clusterBrakeTime / 2;
       if (rem <= 0.5) { s.y = s.burstY; s.vy = 0; s.hold = 0; }
       else { if (rem < dB) s.vy = Math.max(s.v0 * 0.04, s.v0 * Math.sqrt(rem / dB)); s.vy = Math.min(s.vy, rem / dt); }
-    } else { const d0 = shotSize(s)[0]; s.vy = 0; s.hold += dt; s.y -= (shotSize(s)[0] - d0) / 2; }   // rozsuwanie – środek w miejscu
+    } else { const d0 = shotSize(s)[0]; s.vy = 0; if ((s.age || 0) < NT.clusterArmTime) s.age = (s.age || 0) + dt; else s.hold += dt; s.y -= (shotSize(s)[0] - d0) / 2; }   // v0.65.4: najpierw wzrost (uzbrojenie), potem wiszenie i rozsuwanie – środek w miejscu
   } else if (s.kind === 'bomb') {
     // v0.19.0 (wariant 1): trójkąty odskakują od środka, kręcą się wokół własnego środka ciężkości (sąsiednie w przeciwne strony),
     // po 0,25 s obrót wygasa i każdy leci ostrzem naprzód w swoim torze wachlarza
@@ -3720,7 +3722,7 @@ function drawTypeShape(type, x, y, w, h, color, alpha = 1, plain = false) {
     case 'rocket': poly([[X(-0.3), t], [X(0.3), t], [X(0.3), Y(-0.05)], [X(0.5), Y(0.25)], [X(0.18), Y(0.1)], [x, b], [X(-0.18), Y(0.1)], [X(-0.5), Y(0.25)], [X(-0.3), Y(-0.05)]]); break;
     case 'cluster': { if (!CLNOHULL) poly([[X(-0.5), t], [X(0.5), t], [X(0.22), Y(0.18)], [X(-0.22), Y(0.18)]]);   // v0.19.0: bomba = pięciokąt foremny
       const r = w * 0.15, cy = Y(0.34), V = k => [x + r * Math.cos((-90 + 72 * k) * Math.PI / 180), cy + r * Math.sin((-90 + 72 * k) * Math.PI / 180)];
-      if (CLPIECES >= 5) poly([0, 1, 2, 3, 4].map(V)); else for (let k = 0; k < CLPIECES; k++) poly([[x, cy], V(k), V(k + 1)]); break; }   // v0.59.0: bomba ładuje się po odłamku
+      for (let k = 0; k < Math.min(5, CLPIECES); k++) { ctx.fillStyle = clShade(color, (-54 + 72 * k) * Math.PI / 180); poly([[x, cy], V(k), V(k + 1)]); if (CLPIECES >= 5) { ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.6; ctx.stroke(); } } ctx.fillStyle = color; break; }   // v0.65.4: trójkąty cieniowane   // v0.59.0: bomba ładuje się po odłamku
     case 'split': case 'mini': { const gp = w * 0.06; poly([[X(-0.5), t], [x - gp, t], [x - gp, Y(0.38)]]); poly([[x + gp, t], [X(0.5), t], [x + gp, Y(0.38)]]); break; }
     case 'medic': {
       poly(typeHull('medic', x, y, w, h)); const s = w * 0.11; if (NOCROSS) break;   // v0.54.0: bez krzyża po pierwszym trafieniu
@@ -3784,17 +3786,17 @@ function drawProjectile(s) {
     }
     if (false && !gap && skin3d() && R3B([{ m: 'cbomb', down: true, x: cx, y: cy - 0.095 * R, w: 1.9 * R, h: 1.81 * R, col: s.color }], cx - 2 * R, cy - 2 * R, 4 * R, 4 * R)) return;   // v0.58.1: bomba z modelu 3D
     const V = k => { const a = (-90 + 72 * k) * Math.PI / 180; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; };
-    if (!gap) { ctx.beginPath(); for (let k = 0; k < 5; k++) { const [px, py] = V(k); k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.closePath(); ctx.fill(); }   // jeszcze zwarta
-    else for (let k = 0; k < 5; k++) {
+    for (let k = 0; k < 5; k++) {                              // v0.65.4: 5 trójkątów cieniowanych światłem z prawej góry
       const a = (-54 + 72 * k) * Math.PI / 180, dx = Math.cos(a) * gap, dy = Math.sin(a) * gap, [x1, y1] = V(k), [x2, y2] = V(k + 1);
-      ctx.beginPath(); ctx.moveTo(cx + dx, cy + dy); ctx.lineTo(x1 + dx, y1 + dy); ctx.lineTo(x2 + dx, y2 + dy); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = clShade(s.color, a); ctx.beginPath(); ctx.moveTo(cx + dx, cy + dy); ctx.lineTo(x1 + dx, y1 + dy); ctx.lineTo(x2 + dx, y2 + dy); ctx.closePath(); ctx.fill();
+      if (!gap) { ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.6; ctx.stroke(); }   // bez szczelin między trójkątami zwartej bomby
     }
     return;
   }
   if (s.kind === 'tfrag') {                                  // v0.19.0: odłamek = 1/5 pięciokąta, ostrze w kierunku s.ang
     const R = s.R, hh = R * Math.cos(Math.PI / 5), half = R * Math.sin(Math.PI / 5), cx = s.x, cy = s.y + h / 2;
     if (frag3d(cx, cy, R, s.ang || 0, s.color, 1)) return;     // v0.58.2: odłamek z modelu 3D
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(s.ang || 0);
+    ctx.save(); ctx.fillStyle = clShade(s.color, (s.ang || 0) + Math.PI); ctx.translate(cx, cy); ctx.rotate(s.ang || 0);   // v0.65.4: cień jak na bombie
     ctx.beginPath(); ctx.moveTo(2 * hh / 3, 0); ctx.lineTo(-hh / 3, half); ctx.lineTo(-hh / 3, -half); ctx.closePath(); ctx.fill();
     ctx.restore(); return;
   }
@@ -4512,7 +4514,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.65.3 · 2026-12-05", "items": ["Skin 3D: Rakietowiec znów płaski (jak w 2D); jego rakieta w locie zostaje bryłą 3D.", "Skin 3D: bomba Kasetowego – ładowana pod dziobem, spadająca, pękająca i jej odłamki – rysowana płasko (2D); kadłub Kasetowego zostaje 3D."]}, {"v": "v0.65.2 · 2026-12-05", "items": ["Menu: nazwy na okręgu znów małymi literami (ciemnienie bez zmian).", "Skin 3D: skrzydłowi przy statku nie są już przycięci po bokach."]}, {"v": "v0.65.1 · 2026-12-05", "items": ["Menu: nazwy na okręgu wielkimi literami; oddalając się ciemnieją szybciej niż myśliwce (nadal widoczne)."]}, {"v": "v0.65.0 · 2026-12-05", "items": ["Menu: pozycje menu są teraz na okręgu – pod każdym myśliwcem jego nazwa (graj – czerwony, premium – strzelec, trening – zielony, wyniki – dwójkowy, statystyki – kasetowy, ustawienia – rozdzielny, o grze – tarczowy).", "Okrąg kręci się palcem: przeciągnij w lewo lub w prawo w pasie okręgu – przód podąża za palcem; po puszczeniu kręci się dalej, zwalnia i staje na najbliższej pozycji.", "Gdy okrąg stanie, spod wybranej pozycji wysuwa się podmenu (np. graj: kontynuuj, nowa gra, start od poziomu); dotknięcie pozycji podmenu działa jak dotąd.", "Dotknięcie innego myśliwca obraca do niego okrąg; strzałki ← → na klawiaturze też obracają."]}, {"v": "v0.64.12 · 2026-12-04", "items": ["Menu: oddalające się myśliwce na okręgu wpadają w cień (ciemnieją do 20% jasności) zamiast stawać się przezroczyste."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.65.4 · 2026-12-05", "items": ["Bomba Kasetowego: spada w wielkości, jaką ma pod dziobem; dopiero po zawiśnięciu rośnie do pełnej wielkości i pęka (0,25 s), potem jak dotąd: wiszenie, rozsunięcie, wybuch.", "Bomba i jej odłamki cieniowane światłem z prawej góry: prawe górne trójkąty w kolorze Kasetowego, lewe dolne ciemniejsze (do 45%) – także bomba ładowana pod dziobem."]}, {"v": "v0.65.3 · 2026-12-05", "items": ["Skin 3D: Rakietowiec znów płaski (jak w 2D); jego rakieta w locie zostaje bryłą 3D.", "Skin 3D: bomba Kasetowego – ładowana pod dziobem, spadająca, pękająca i jej odłamki – rysowana płasko (2D); kadłub Kasetowego zostaje 3D."]}, {"v": "v0.65.2 · 2026-12-05", "items": ["Menu: nazwy na okręgu znów małymi literami (ciemnienie bez zmian).", "Skin 3D: skrzydłowi przy statku nie są już przycięci po bokach."]}, {"v": "v0.65.1 · 2026-12-05", "items": ["Menu: nazwy na okręgu wielkimi literami; oddalając się ciemnieją szybciej niż myśliwce (nadal widoczne)."]}, {"v": "v0.65.0 · 2026-12-05", "items": ["Menu: pozycje menu są teraz na okręgu – pod każdym myśliwcem jego nazwa (graj – czerwony, premium – strzelec, trening – zielony, wyniki – dwójkowy, statystyki – kasetowy, ustawienia – rozdzielny, o grze – tarczowy).", "Okrąg kręci się palcem: przeciągnij w lewo lub w prawo w pasie okręgu – przód podąża za palcem; po puszczeniu kręci się dalej, zwalnia i staje na najbliższej pozycji.", "Gdy okrąg stanie, spod wybranej pozycji wysuwa się podmenu (np. graj: kontynuuj, nowa gra, start od poziomu); dotknięcie pozycji podmenu działa jak dotąd.", "Dotknięcie innego myśliwca obraca do niego okrąg; strzałki ← → na klawiaturze też obracają."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
