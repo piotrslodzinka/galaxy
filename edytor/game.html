@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.66.2
+//  GALAXY – prototyp v0.66.3
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.66.2',
+  version: 'v0.66.3',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -4515,7 +4515,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.66.2 · 2026-12-05", "items": ["Dane testowe trafiają już tylko do Firebase – wysyłka do arkusza Google wyłączona."]}, {"v": "v0.66.1 · 2026-12-05", "items": ["Gra połączona z projektem Firebase „galaxy” – rankingi świata i dane testowe działają na stronie testerów."]}, {"v": "v0.66.0 · 2026-12-05", "items": ["Nick jest teraz obowiązkowy – pod nim wyniki trafiają do rankingów świata. Zgoda na dane testowe jest osobna i dobrowolna („Gram i wysyłam dane testowe” / „Gram bez danych testowych”).", "Rankingi świata (po podłączeniu serwera gry – Firebase): Wyniki → Kampania → Świat: najlepszy wynik i najdalszy poziom (zakładki Wynik / Level), dziś / tydzień / zawsze; Twój wiersz podświetlony, a gdy jesteś poza dziesiątką – Twoje miejsce pod listą. Przykładowe dane zniknęły.", "Koniec gry: „Świat dziś” – prawdziwe miejsce wśród graczy (bez wiersza „Znajomi”).", "Trening: przy każdym poziomie i trybie rekord świata (złoty; niebieski, gdy Twój); na ekranie trybu – rekord świata z nickiem.", "Czasy poziomów (kampania i trening) i dotychczasowe rekordy z telefonu trafiają do rankingów.", "Dane testowe wysyłane równolegle do arkusza i do Firebase."]}, {"v": "v0.65.4 · 2026-12-05", "items": ["Bomba Kasetowego: spada w wielkości, jaką ma pod dziobem; dopiero po zawiśnięciu rośnie do pełnej wielkości i pęka (0,25 s), potem jak dotąd: wiszenie, rozsunięcie, wybuch.", "Bomba i jej odłamki cieniowane światłem z prawej góry: prawe górne trójkąty w kolorze Kasetowego, lewe dolne ciemniejsze (do 45%) – także bomba ładowana pod dziobem."]}, {"v": "v0.65.3 · 2026-12-05", "items": ["Skin 3D: Rakietowiec znów płaski (jak w 2D); jego rakieta w locie zostaje bryłą 3D.", "Skin 3D: bomba Kasetowego – ładowana pod dziobem, spadająca, pękająca i jej odłamki – rysowana płasko (2D); kadłub Kasetowego zostaje 3D."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.66.3 · 2026-12-05", "items": ["Rekordy poziomów w kampanii: Premium = w grze aktywne jakiekolwiek ulepszenie premium (rakiety, pancerz skrzydłowych, gwarantowane przyspieszenie, dodatkowe statki, bomba, aura) – także nieużyte. Skin 3D nie wpływa na kategorię. Poprawka: gwarantowane przyspieszenie bez wykupionej opcji nie zalicza już poziomu do Premium."]}, {"v": "v0.66.2 · 2026-12-05", "items": ["Dane testowe trafiają już tylko do Firebase – wysyłka do arkusza Google wyłączona."]}, {"v": "v0.66.1 · 2026-12-05", "items": ["Gra połączona z projektem Firebase „galaxy” – rankingi świata i dane testowe działają na stronie testerów."]}, {"v": "v0.66.0 · 2026-12-05", "items": ["Nick jest teraz obowiązkowy – pod nim wyniki trafiają do rankingów świata. Zgoda na dane testowe jest osobna i dobrowolna („Gram i wysyłam dane testowe” / „Gram bez danych testowych”).", "Rankingi świata (po podłączeniu serwera gry – Firebase): Wyniki → Kampania → Świat: najlepszy wynik i najdalszy poziom (zakładki Wynik / Level), dziś / tydzień / zawsze; Twój wiersz podświetlony, a gdy jesteś poza dziesiątką – Twoje miejsce pod listą. Przykładowe dane zniknęły.", "Koniec gry: „Świat dziś” – prawdziwe miejsce wśród graczy (bez wiersza „Znajomi”).", "Trening: przy każdym poziomie i trybie rekord świata (złoty; niebieski, gdy Twój); na ekranie trybu – rekord świata z nickiem.", "Czasy poziomów (kampania i trening) i dotychczasowe rekordy z telefonu trafiają do rankingów.", "Dane testowe wysyłane równolegle do arkusza i do Firebase."]}, {"v": "v0.65.4 · 2026-12-05", "items": ["Bomba Kasetowego: spada w wielkości, jaką ma pod dziobem; dopiero po zawiśnięciu rośnie do pełnej wielkości i pęka (0,25 s), potem jak dotąd: wiszenie, rozsunięcie, wybuch.", "Bomba i jej odłamki cieniowane światłem z prawej góry: prawe górne trójkąty w kolorze Kasetowego, lewe dolne ciemniejsze (do 45%) – także bomba ładowana pod dziobem."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -5128,9 +5128,10 @@ function trainStart() {
   g.resumeLv = g.level;
   state = 'playing';
 }
-function campCatSample() {                                    // v0.61.0: Premium – jakiekolwiek ulepszenie premium; Basic – skrzydłowi, przyspieszenie, zmniejszenie
+function campCatSample() {                                    // v0.61.0: Basic – skrzydłowi, przyspieszenie, zmniejszenie
   if (!g || g.test || g.train || g.lvCat >= 2) return;
-  const pd = g.pods || {}, prem = (g.rockets && upgOn('rockets')) || (pd.left || 0) > 1 || (pd.right || 0) > 1 || (upgOn('bomb') && g.bombCharge > 0) || (upgOn('aura') && (g.pAuraCharge > 0 || (g.pAuraT || 0) > 0)) || (g.rapidGuard || 0) > 0;
+  // v0.66.3 (decyzja 242): Premium = w grze aktywne jakiekolwiek ulepszenie premium (włączone w menu Premium), także nieużyte; Skin 3D (wygląd) się nie liczy
+  const pd = g.pods || {}, prem = PREM_KEYS.some(k => k !== 'skin3d' && upgOn(k));
   const basic = pd.left || pd.right || (g.rapid || 0) > 0 || g.shrunk;
   g.lvCat = Math.max(g.lvCat || 0, prem ? 2 : basic ? 1 : 0);
 }
@@ -6594,7 +6595,7 @@ function buildDevPanel() {
 buildDevPanel();
 
 // Hak testowy
-window.__galaxy = { FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
+window.__galaxy = { campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
   setDiffMode(m) { DIFF_MODE = m; }, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, ring, ringPoints, ringTap, ringBand, ringGo, ringUpdate, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
   trainStart, openTrain, trainTap: p => trainTap(p), trainOpt, trainEff, trainMaxLv, get trainOpen() { return trainOpen; }, set trainOpen(v) { trainOpen = v; }, get trainRec() { return trainRec; }, get endInfo() { return endInfo; }, trainSetupLayout, trainList, trainGridTap: p => trainGridTap(p), get trainScroll() { return trainScroll; }, set trainScroll(v) { trainScroll = v; }, trainShrinkOk, trainPrepare, trainEndTap: p => trainEndTap(p),
   startGame, newGame, update, render, addScore, destroyPlayer, destroyFighter, setupLevel, bossDie, openStats, statsRows, get statsOpen() { return statsOpen; }, set statsScroll(v) { statsScroll = v; }, get lastStats() { return lastStats; },
