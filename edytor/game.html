@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.66.5
+//  GALAXY – prototyp v0.67.0
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.66.5',
+  version: 'v0.67.0',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10,
@@ -4516,7 +4516,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.66.5 · 2026-12-05", "items": ["Poprawka rankingów: najlepszy wynik i najdalszy poziom nowego gracza oraz czasy poziomów (rekordy świata) nie zapisywały się – „Świat → Zawsze” pokazywał „Brak połączenia”. Po aktualizacji gra jeszcze raz wysyła dotychczasowe rekordy z telefonu."]}, {"v": "v0.66.4 · 2026-12-05", "items": ["Wyniki: poziom 51 (ostatnia fala) pokazywany jako „50+” – tylko gdy ostatnia fala zostanie ukończona; przegrana na ostatniej fali to 50.", "Wyniki → Kampania → Świat: nowy wybór gier – Wszystkie / Premium / Basic. Gra jest Premium, gdy było w niej aktywne jakiekolwiek ulepszenie premium (Skin 3D się nie liczy).", "Ranking świata pokazuje jeden – najlepszy – wynik każdego gracza (wszystkie swoje gry widzisz w „Twoje”)."]}, {"v": "v0.66.3 · 2026-12-05", "items": ["Rekordy poziomów w kampanii: Premium = w grze aktywne jakiekolwiek ulepszenie premium (rakiety, pancerz skrzydłowych, gwarantowane przyspieszenie, dodatkowe statki, bomba, aura) – także nieużyte. Skin 3D nie wpływa na kategorię. Poprawka: gwarantowane przyspieszenie bez wykupionej opcji nie zalicza już poziomu do Premium."]}, {"v": "v0.66.2 · 2026-12-05", "items": ["Dane testowe trafiają już tylko do Firebase – wysyłka do arkusza Google wyłączona."]}, {"v": "v0.66.1 · 2026-12-05", "items": ["Gra połączona z projektem Firebase „galaxy” – rankingi świata i dane testowe działają na stronie testerów."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.67.0 · 2026-12-05", "items": ["Nick jest niepowtarzalny: gra sprawdza go na serwerze; zajęty → komunikat i propozycja z kolejną liczbą (np. Piotr → Piotr1, Piotr2…) wpisana w pole. Zmiana nicku zwalnia poprzedni.", "Gracz z nickiem sprzed tej wersji: przy starcie gra rezerwuje jego nick; jeśli ma go już ktoś inny – pokazuje ekran nicku z propozycją.", "Bez internetu nick zostaje przyjęty i sprawdzony przy następnym uruchomieniu z siecią."]}, {"v": "v0.66.5 · 2026-12-05", "items": ["Poprawka rankingów: najlepszy wynik i najdalszy poziom nowego gracza oraz czasy poziomów (rekordy świata) nie zapisywały się – „Świat → Zawsze” pokazywał „Brak połączenia”. Po aktualizacji gra jeszcze raz wysyła dotychczasowe rekordy z telefonu."]}, {"v": "v0.66.4 · 2026-12-05", "items": ["Wyniki: poziom 51 (ostatnia fala) pokazywany jako „50+” – tylko gdy ostatnia fala zostanie ukończona; przegrana na ostatniej fali to 50.", "Wyniki → Kampania → Świat: nowy wybór gier – Wszystkie / Premium / Basic. Gra jest Premium, gdy było w niej aktywne jakiekolwiek ulepszenie premium (Skin 3D się nie liczy).", "Ranking świata pokazuje jeden – najlepszy – wynik każdego gracza (wszystkie swoje gry widzisz w „Twoje”)."]}, {"v": "v0.66.3 · 2026-12-05", "items": ["Rekordy poziomów w kampanii: Premium = w grze aktywne jakiekolwiek ulepszenie premium (rakiety, pancerz skrzydłowych, gwarantowane przyspieszenie, dodatkowe statki, bomba, aura) – także nieużyte. Skin 3D nie wpływa na kategorię. Poprawka: gwarantowane przyspieszenie bez wykupionej opcji nie zalicza już poziomu do Premium."]}, {"v": "v0.66.2 · 2026-12-05", "items": ["Dane testowe trafiają już tylko do Firebase – wysyłka do arkusza Google wyłączona."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -4781,6 +4781,24 @@ const FB = (() => {
       })());
     },
     tele(rec) { if (on()) bg(token().then(() => add('tele', { ...rec, uid: au.uid }))); },
+    // v0.67.0: unikalny nick – rezerwacja w nicks/{nick małymi literami}; zajęty → propozycja z kolejną liczbą (Piotr → Piotr1, Piotr2…)
+    async claimNick(n) {
+      if (!on()) return { ok: true, offline: true };
+      const key = x => encodeURIComponent(x.trim().toLowerCase());
+      try {
+        await token(); const u = au.uid, k = key(n), cur = await get('nicks/' + k);
+        let mine = cur && cur.uid === u;
+        if (!cur) { try { await req('PATCH', '/nicks/' + k + '?currentDocument.exists=false', { fields: encF({ uid: u, nick: n, ts: Date.now() }) }); mine = true; } catch (e) { if (e.status !== 400 && e.status !== 409 && e.status !== 403) throw e; } }
+        if (!mine) {
+          const base = n.replace(/\d+$/, '') || n;
+          for (let i = 1; i < 1000; i++) { const c = base.slice(0, 16 - String(i).length) + i; if (c.toLowerCase() === n.toLowerCase()) continue; const q = await get('nicks/' + key(c)); if (!q || q.uid === u) return { taken: true, suggest: c }; }
+          return { taken: true, suggest: '' };
+        }
+        if (L.nick && key(L.nick) !== k) { const old = L.nick; req('DELETE', '/nicks/' + key(old)).catch(() => { }); }   // zwolnij poprzedni nick
+        L.nick = n; L.nickPend = 0; saveL(); return { ok: true };
+      } catch (e) { lastErr = e.message; L.nickPend = 1; saveL(); return { ok: true, offline: true }; }
+    },
+    get nickClaimed() { return !!L.nick && L.nick === TELE.nick && !L.nickPend; },
     // listy (z pamięcią podręczną): { v: dane | null, p: ładuje, err }
     board(metric, period, cat = 0) {                              // metric 0 wynik / 1 poziom; period 0 dziś / 1 tydzień / 2 zawsze; cat 0 wszystkie / 1 premium / 2 basic
       if (!on()) return null;
@@ -5209,11 +5227,23 @@ const consentLayout = () => {                                    // v0.47.0: sty
   const fy = L.fy + 600, fw = L.fw - 140;
   return { field: { x: SX(), y: fy, w: fw, h: 110 }, ok: fy + 290, no: fy + 402 };
 };
-function openConsent(edit) { consentOpen = true; consentEdit = !!edit; nickInput.value = TELE.nick; nickInput.style.display = 'block'; }
+function openConsent(edit, msg) { consentMsg = msg || ''; consentBusy = false; consentOpen = true; consentEdit = !!edit; nickInput.value = TELE.nick; nickInput.style.display = 'block'; }
+function nickCheckStart() {                                     // v0.67.0: gracz z nickiem sprzed rezerwacji – zarezerwuj; zajęty → ekran nicku z propozycją
+  if (!TELE.nick || FB.nickClaimed) { FB.syncLocal(); return; }
+  FB.claimNick(TELE.nick).then(r => { if (r.taken) { openConsent(false, r.suggest ? `Nick „${TELE.nick}” ma już inny gracz – proponujemy: ${r.suggest}` : `Nick „${TELE.nick}” ma już inny gracz – wybierz inny`); if (r.suggest) nickInput.value = r.suggest; } else FB.syncLocal(); });
+}
 function closeConsent() { consentOpen = false; consentEdit = false; nickInput.style.display = 'none'; nickInput.blur(); }
 // v0.66.0: nick obowiązkowy (rankingi świata); zgoda na dane testowe – osobny, dobrowolny wybór
-function consentAccept() { if (!nickOk()) { nickInput.focus(); return; } if (consentEdit) TELE.decide(TELE.on, nickVal()); else TELE.decide(true, nickVal()); closeConsent(); FB.syncLocal(); }
-function consentDecline() { if (consentEdit) { closeConsent(); return; } if (!nickOk()) { nickInput.focus(); return; } TELE.decide(false, nickVal()); closeConsent(); FB.syncLocal(); }
+let consentBusy = false, consentMsg = '';                        // v0.67.0: sprawdzanie nicku w Firebase
+async function consentSubmit(consent) {
+  if (!nickOk()) { nickInput.focus(); return; } if (consentBusy) return;
+  const n = nickVal(); consentBusy = true; consentMsg = '';
+  const r = await FB.claimNick(n); consentBusy = false;
+  if (r.taken) { consentMsg = r.suggest ? `Nick „${n}” jest zajęty – proponujemy: ${r.suggest}` : `Nick „${n}” jest zajęty – wybierz inny`; if (r.suggest) nickInput.value = r.suggest; nickInput.focus(); return; }
+  TELE.decide(consent, n); closeConsent(); FB.syncLocal();
+}
+function consentAccept() { consentSubmit(consentEdit ? TELE.on : true); }
+function consentDecline() { if (consentEdit) { closeConsent(); return; } consentSubmit(false); }
 function drawConsent() {                                         // v0.47.0: w stylu menu – tekst do lewej, akcje jak pozycje menu
   const C = consentLayout(), x0 = SX();
   drawScreenBg();
@@ -5224,7 +5254,9 @@ function drawConsent() {                                         // v0.47.0: w s
   text('Twój nick', x0, C.field.y - 36, 32, CFG.colors.muted, '600', 'left');
   roundRectPath(C.field.x, C.field.y, C.field.w, C.field.h, 22); ctx.fillStyle = '#0d1428'; ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = nickOk() || document.activeElement === nickInput ? CFG.colors.ship : BTN.line; ctx.stroke();
-  text('Nick jest wymagany – od 2 znaków.', x0, C.field.y + C.field.h + 38, 26, CFG.colors.muted, '500', 'left');
+  if (consentBusy) text('Sprawdzam nick…', x0, C.field.y + C.field.h + 38, 26, CFG.colors.ship, '600', 'left');
+  else if (consentMsg) wrapLines(consentMsg, L.fw - 140, 26).slice(0, 2).forEach((l, i) => text(l, x0, C.field.y + C.field.h + 38 + i * 34, 26, CFG.colors.accent, '600', 'left'));   // v0.67.0
+  else text('Nick jest wymagany – od 2 znaków, niepowtarzalny.', x0, C.field.y + C.field.h + 38, 26, CFG.colors.muted, '500', 'left');
   const ok = nickOk();
   listItem(C.ok, 'check', consentEdit ? 'Zapisz' : 'Gram i wysyłam dane testowe', { col: ok ? CFG.colors.ship : '#4a5573' });
   listItem(C.no, consentEdit ? 'x' : 'play', consentEdit ? 'Anuluj' : 'Gram bez danych testowych', { col: consentEdit || ok ? undefined : '#4a5573' });
@@ -6502,7 +6534,7 @@ function frame(now) {
   if (g) g.realDt = dt;
   R3Q.tick((now - last0) / 1000);                         // v0.63.0
   if (state === 'playing' && !paused && !hint && g && g.tl && !g.tl.sent) { g.tl.frames++; g.tl.rt += (now - last0) / 1000; }   // v0.45.1: średnie FPS poziomu
-  if (state === 'loading') { loadT += dt; if (loadT >= CFG.loadingTime) { state = 'start'; startFadeT = CFG.loadingFade; if (TELE.undecided || !TELE.nick) openConsent(false); else FB.syncLocal(); } }   // v0.40.0: ekran ładowania; v0.45.0: potem zgoda na dane testowe
+  if (state === 'loading') { loadT += dt; if (loadT >= CFG.loadingTime) { state = 'start'; startFadeT = CFG.loadingFade; if (TELE.undecided || !TELE.nick) openConsent(false); else nickCheckStart(); } }   // v0.40.0: ekran ładowania; v0.45.0: potem zgoda na dane testowe
   else if (startFadeT > 0) startFadeT = Math.max(0, startFadeT - dt);
   if (state === 'playing' && !paused && !hint && g && !g.test) { const st = ST(); st.time += dt; st.lvT += dt; }   // v0.39.0: statystyki – czas gry i poziomu                                       // v0.36.0: ruch statku w czasie rzeczywistym (także w czasie łagodnego startu)   // v0.32.0: start gry – przez 5 s czas gry przyspiesza od zera do pełnej prędkości
   const startK = state === 'playing' && g ? clamp((g.startT || 0) / CFG.startRampGame, 0, 1) : 1;
