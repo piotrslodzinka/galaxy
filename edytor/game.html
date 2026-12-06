@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.72.0
+//  GALAXY – prototyp v0.72.1
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.72.0',
+  version: 'v0.72.1',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
@@ -4607,8 +4607,8 @@ const ACH = [
   { id: 'campNC', t: 'Bez powrotu', d: 'Ukończ kampanię bez „Kontynuuj”', kind: 'flag', tiers: [[1, 150]] },
   { id: 'kills', t: 'As przestworzy', d: 'Zestrzel myśliwce (łącznie, wszystkie gry)', kind: 'count', tiers: [[1000, 20], [10000, 50], [20000, 100], [100000, 250]] },
   { id: 'kami', t: 'Pogromca kamikaze', d: 'Zestrzel kamikaze (łącznie)', kind: 'count', tiers: [[10, 15], [50, 40], [100, 80]] },
-  { id: 'clean', t: 'Nietykalny', d: 'Poziomy z rzędu bez utraty statku', kind: 'best', tiers: [[5, 30], [10, 70], [20, 150]] },
-  { id: 'bossClean', t: 'Pogromca bossa', d: 'Pokonaj bossa bez utraty statku', kind: 'flag', tiers: [[1, 50]] },
+  { id: 'clean', t: 'Nietykalny', d: 'Poziomy z rzędu bez utraty statku', kind: 'best', tiers: [[10, 30], [35, 70], [50, 150]] },   // v0.72.1: progi 10 / 35 / 50
+  { id: 'bossClean', t: 'Pogromca bossa', d: 'Pokonaj bossa bez utraty statku na poziomie', kind: 'set', tiers: [[20, 10], [30, 20], [40, 30]] },   // v0.72.1: osobno boss L20 / L30 / L40
   { id: 'bonus', t: 'Wyścig z czasem', d: 'Bonus za czas na jednym poziomie', kind: 'best', unit: 'pkt', tiers: [[30, 15], [45, 40], [51, 80]] },
   { id: 'bossLeft', t: 'Za jednym zamachem', d: 'Pokonaj bossa, gdy żyją jeszcze przeciwnicy', kind: 'best', tiers: [[1, 20], [2, 40], [3, 60]] },
   { id: 'acc', t: 'Snajper', d: 'Celność na jednym poziomie', kind: 'best', unit: '%', tiers: [[90, 20], [100, 40]] },
@@ -4623,6 +4623,7 @@ function achVal(a) {
   if (ACH_MOCK) return ACH_MOCK[a.id] || 0;
   if (a.id === 'trainB') { let n = 0; for (const lv in trainRec) if (+lv <= 50 && trainRec[lv].basic > 0) n++; return n; }   // rekordy Basic (trening i kampania)
   if (a.id === 'trainBoss') return (trainRec[10] && trainRec[10].basic) || 0;
+  if (a.kind === 'set') return ACHV[a.id + 'Lv'] || [];
   return ACHV[a.id] || 0;
 }
 let achToasts = [];                                              // komunikaty o zdobyciu (kolejka)
@@ -4631,9 +4632,12 @@ function achAdd(id, n = 1) { if (!g || g.test) return; ACHV[id] = (ACHV[id] || 0
 function achMax(id, v) { if (!g || g.test || !(v > (ACHV[id] || 0))) return; ACHV[id] = v; }
 function achCheck(silent) {                                      // nowe stopnie → komunikat; zapis
   if (ACH_MOCK) return; const got = ACHV._got || (ACHV._got = {}), r0 = ACHV._rank == null ? -2 : ACHV._rank;
-  for (const a of ACH) { const n = achDone(a), was = got[a.id] || 0;
-    if (n > was && !silent) { let pts = 0; for (let k = was; k < n; k++) pts += a.tiers[k][1]; achToasts.push({ a, k: n - 1, kind: medalsFor(a.tiers.length)[n - 1], pts }); }   // kilka stopni naraz – jeden komunikat (najwyższy medal)
-    got[a.id] = Math.max(was, n); }
+  if (ACHV._v !== 2) { for (const k in got) got[k] = (1 << got[k]) - 1; ACHV._v = 2; }   // v0.72.1: liczba stopni → maska
+  if (ACHV.bossClean === 1 && !ACHV.bossCleanLv) { delete ACHV.bossClean; got.bossClean = 0; }   // v0.72.1: stary jednostopniowy „Pogromca bossa”
+  for (const a of ACH) { const v = achVal(a), was = got[a.id] || 0; let mask = 0, pts = 0, top = -1;   // _got: maska zdobytych stopni (bit k = stopień k)
+    a.tiers.forEach((t, k) => { if (achTier(a, k, v)) { mask |= 1 << k; if (!(was & (1 << k))) { pts += t[1]; top = k; } } });
+    if (top >= 0 && !silent) achToasts.push({ a, k: top, kind: medalsFor(a.tiers.length)[top], pts });   // kilka stopni naraz – jeden komunikat (najwyższy nowy medal)
+    got[a.id] = was | mask; }
   const r = rankOf(achPoints()); if (r > r0 && r0 !== -2 && !silent && r >= 0) achToasts.push({ rank: r });
   ACHV._rank = Math.max(r, ACHV._rank == null ? -1 : ACHV._rank); achSave();
 }
@@ -4644,7 +4648,7 @@ function achKill(f) { if (!g || g.test) return; achAdd('kills'); if (f.dive && f
 function achShipLost() { if (!g || g.test) return; g.lvLost = true; g.cleanRun = 0; }
 function achLevelDone(boss, bonus) {
   if (!g || g.test || g.train) return;
-  if (!g.lvLost) { g.cleanRun = (g.cleanRun || 0) + 1; achMax('clean', g.cleanRun); if (boss) ACHV.bossClean = 1; }
+  if (!g.lvLost) { g.cleanRun = (g.cleanRun || 0) + 1; achMax('clean', g.cleanRun); const S = ACHV.bossCleanLv || (ACHV.bossCleanLv = []); if (boss && !S.includes(g.level)) S.push(g.level); }
   if (bonus) achMax('bonus', bonus);
   const T = g.tl; if (T && T.shots >= CFG.achAccMinShots) achMax('acc', Math.round(100 * T.hits / T.shots));
   achCheck();
@@ -4667,8 +4671,9 @@ function drawAchToasts() {                                       // pasek u gór
 }
 function achInfo() { const P = achPoints(), r = rankOf(P); return (r >= 0 ? RANKS[r][0] + ' · ' : '') + fmtPts(P) + ' pkt'; }
 function achTap(p) { if (backHit(p)) { achOpen = false; SFX.play('menu'); } }
-function achDone(a, v = achVal(a)) { return a.tiers.filter(([th]) => a.kind === 'time' ? v > 0 && v < th : a.kind === 'flag' ? v >= 1 : v >= th).length; }
-function achPoints() { let p = 0; for (const a of ACH) { const n = achDone(a); for (let i = 0; i < n; i++) p += a.tiers[i][1]; } return p; }
+function achTier(a, k, v = achVal(a)) { const th = a.tiers[k][0]; return a.kind === 'set' ? (v || []).includes(th) : a.kind === 'time' ? v > 0 && v < th : a.kind === 'flag' ? v >= 1 : v >= th; }
+function achDone(a, v = achVal(a)) { return a.tiers.filter((t, k) => achTier(a, k, v)).length; }
+function achPoints() { let p = 0; for (const a of ACH) { const v = achVal(a); a.tiers.forEach((t, k) => { if (achTier(a, k, v)) p += t[1]; }); } return p; }
 function rankOf(p) { let r = -1; RANKS.forEach(([, th], i) => { if (p >= th) r = i; }); return r; }
 function drawRankBadge(r, x, y, s) {                              // dystynkcje z trójkątów: krokwie, gwiazdki, belka, złoto, wieniec
   if (r < 0) { ctx.strokeStyle = '#3a4568'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, s * 0.42, 0, Math.PI * 2); ctx.stroke(); return; }
@@ -4732,8 +4737,9 @@ function drawAch() {
   ctx.save(); ctx.beginPath(); ctx.rect(L.fx, A.top, L.fw, A.bot - A.top); ctx.clip();
   ACH.forEach((a, i) => {
     const y = A.top + i * ACH_ROW - achScroll; if (y > A.bot || y + ACH_ROW < A.top) return;
-    const v = achVal(a), n = achDone(a), all = n === a.tiers.length, nextT = a.tiers[n], kinds = medalsFor(a.tiers.length);
-    const top = kinds[Math.max(0, n - 1)], frame = n === 0 ? '#202842' : all ? '#6a5520' : '#2a3352';
+    const v = achVal(a), n = achDone(a), all = n === a.tiers.length, nk = a.tiers.findIndex((t, k) => !achTier(a, k, v)), nextT = a.tiers[nk], kinds = medalsFor(a.tiers.length);
+    let hk = -1; a.tiers.forEach((t, k) => { if (achTier(a, k, v)) hk = k; });
+    const top = kinds[Math.max(0, hk)], frame = n === 0 ? '#202842' : all ? '#6a5520' : '#2a3352';
     roundRectPath(x0 - 20, y + 6, L.fw - 100, ACH_ROW - 12, 18); ctx.lineWidth = 2; ctx.strokeStyle = frame; ctx.stroke();
     // grafika w kafelku
     const ix = x0 + 44, iy = y + ACH_ROW / 2; roundRectPath(ix - 52, iy - 52, 104, 104, 18); ctx.fillStyle = n ? '#141b33' : '#0e1428'; ctx.fill();
@@ -4743,22 +4749,23 @@ function drawAch() {
     text(a.t, tx, y + 44, 30, n ? CFG.colors.text : '#aab3c8', '700', 'left');
     text(a.d, tx, y + 76, 21, CFG.colors.muted, '500', 'left');
     // medale stopni z progami
-    a.tiers.forEach(([th], k) => { const mx = tx + 16 + k * 128, my = y + 122; drawMedal(mx, my, 15, kinds[k], k < n);
-      const lab = a.kind === 'flag' ? (k < n ? 'zdobyte' : 'do zdobycia') : a.kind === 'time' ? `< ${th} s` : th >= 1000 ? `${th / 1000} tys.` : `${th}${a.unit === '%' ? '%' : ''}`;
-      text(lab, mx + 22, my + 1, 19, k < n ? MEDAL[kinds[k]] : '#5a6480', '700', 'left'); });
+    a.tiers.forEach(([th], k) => { const mx = tx + 16 + k * 128, my = y + 122, on = achTier(a, k, v); drawMedal(mx, my, 15, kinds[k], on);
+      const lab = a.kind === 'flag' ? (on ? 'zdobyte' : 'do zdobycia') : a.kind === 'set' ? `L${th}` : a.kind === 'time' ? `< ${th} s` : th >= 1000 ? `${th / 1000} tys.` : `${th}${a.unit === '%' ? '%' : ''}`;
+      text(lab, mx + 22, my + 1, 19, on ? MEDAL[kinds[k]] : '#5a6480', '700', 'left'); });
     // postęp do następnego stopnia
-    if (!all && a.kind !== 'flag') { const tgt = nextT[0], bx = tx, bw = xr - 200 - bx, u = a.kind === 'time' ? (v > 0 ? clamp(tgt / v, 0, 1) : 0) : clamp(v / tgt, 0, 1);
+    if (a.kind === 'time') text(v > 0 ? `Twój rekord: ${fmtTime(v)}` : 'brak rekordu Basic na poziomie 10', tx, y + 169, 19, CFG.colors.muted, '600', 'left');   // v0.72.1: czas – bez paska
+    else if (!all && a.kind !== 'flag' && a.kind !== 'set') { const tgt = nextT[0], bx = tx, bw = xr - 200 - bx, u = a.kind === 'time' ? (v > 0 ? clamp(tgt / v, 0, 1) : 0) : clamp(v / tgt, 0, 1);
       ctx.fillStyle = '#1c2440'; ctx.fillRect(bx, y + 164, bw, 8); ctx.fillStyle = MEDAL[kinds[n]]; ctx.fillRect(bx, y + 164, bw * u, 8);
       text(a.kind === 'time' ? (v > 0 ? fmtTime(v) : '—') : `${fmtPts(v)} / ${fmtPts(tgt)}${a.unit === '%' ? '%' : ''}`, bx + bw + 12, y + 169, 19, CFG.colors.muted, '600', 'left'); }
     // punkty
-    const sum = a.tiers.slice(0, n).reduce((s2, t) => s2 + t[1], 0);
+    const sum = a.tiers.reduce((s2, t, k) => s2 + (achTier(a, k, v) ? t[1] : 0), 0);
     text(all ? `✓ ${sum}` : `+${nextT[1]}`, xr - 10, y + 44, 28, all ? PREM_GOLD : CFG.colors.ship, '800', 'right');
     text(all ? 'pkt' : n ? `pkt · masz ${sum}` : 'pkt', xr - 10, y + 74, 18, CFG.colors.muted, '600', 'right');
   });
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.72.0 · 2026-12-06", "items": ["Nowość: Osiągnięcia i rangi. W menu „wyniki” → „osiągnięcia”: 12 osiągnięć z medalami stopni (brąz, srebro, złoto, platyna), postęp do następnego stopnia i punkty. Punkty z osiągnięć dają rangę: Pilot (100 pkt), Starszy pilot, Porucznik, Kapitan, Major, Komandor, Pułkownik, Generał, Marszałek, Admirał Galaktyki (4000 pkt).", "Przy zdobyciu osiągnięcia albo nowej rangi w grze pojawia się komunikat (pod eskadrą, ok. 3,5 s).", "Postęp liczy się od tej wersji; rekordy treningu Basic, które już masz, wliczają się od razu."]}, {"v": "v0.71.0 · 2026-12-06", "items": ["Gra rozpoczęta od poziomu (Start od poziomu, „Od poziomu N” na końcu gry) nie liczy się do rankingu świata – wynik trafia tylko do „Twoje”. Informacja przy „Start od poziomu” i przy „Od poziomu N”; na końcu takiej gry „Świat dziś: nie liczy się”. Kontynuacja takiej gry też się nie liczy."]}, {"v": "v0.70.3 · 2026-12-06", "items": ["Przyciski pauzy i dźwięku w czasie gry dwa razy większe (w pauzie i w menu bez zmian)."]}, {"v": "v0.70.2 · 2026-12-06", "items": ["Numer wersji w menu jeszcze większy (20); w grze – największy, jaki mieści pas pod ramką (razem z licznikiem klatek)."]}, {"v": "v0.70.1 · 2026-12-06", "items": ["Numer wersji większy (14 zamiast 10); w menu wyżej – nad dolną krawędzią ekranu, żeby był widoczny na telefonie."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.72.1 · 2026-12-06", "items": ["Osiągnięcie „Nietykalny”: progi 10 / 35 / 50 poziomów z rzędu bez utraty statku (było 5 / 10 / 20).", "Osiągnięcie „Pogromca bossa”: trzy stopnie – boss na poziomie 20, 30 i 40 pokonany bez utraty statku (10 / 20 / 30 pkt; każdy stopień zdobywa się osobno, w dowolnej kolejności).", "„Szybki jak błyskawica”: zamiast paska postępu Twój rekord czasu."]}, {"v": "v0.72.0 · 2026-12-06", "items": ["Nowość: Osiągnięcia i rangi. W menu „wyniki” → „osiągnięcia”: 12 osiągnięć z medalami stopni (brąz, srebro, złoto, platyna), postęp do następnego stopnia i punkty. Punkty z osiągnięć dają rangę: Pilot (100 pkt), Starszy pilot, Porucznik, Kapitan, Major, Komandor, Pułkownik, Generał, Marszałek, Admirał Galaktyki (4000 pkt).", "Przy zdobyciu osiągnięcia albo nowej rangi w grze pojawia się komunikat (pod eskadrą, ok. 3,5 s).", "Postęp liczy się od tej wersji; rekordy treningu Basic, które już masz, wliczają się od razu."]}, {"v": "v0.71.0 · 2026-12-06", "items": ["Gra rozpoczęta od poziomu (Start od poziomu, „Od poziomu N” na końcu gry) nie liczy się do rankingu świata – wynik trafia tylko do „Twoje”. Informacja przy „Start od poziomu” i przy „Od poziomu N”; na końcu takiej gry „Świat dziś: nie liczy się”. Kontynuacja takiej gry też się nie liczy."]}, {"v": "v0.70.3 · 2026-12-06", "items": ["Przyciski pauzy i dźwięku w czasie gry dwa razy większe (w pauzie i w menu bez zmian)."]}, {"v": "v0.70.2 · 2026-12-06", "items": ["Numer wersji w menu jeszcze większy (20); w grze – największy, jaki mieści pas pod ramką (razem z licznikiem klatek)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
