@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.76.7
+//  GALAXY – prototyp v0.77.0
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.76.7',
+  version: 'v0.77.0',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
@@ -1392,6 +1392,7 @@ function bombBtn() {                                            // przycisk przy
 function bombLaunch() {
   const P = g.player;
   if (!upgOn('bomb') || (g.bombCharge || 0) < 1 || P.state !== 'alive' || g.bombFx) return false;
+  if (!g.levelTimerOn && !g.transition) g.levelTimerOn = true;   // v0.77.0: bomba uruchamia czas poziomu (wcześniej poziom dało się ukończyć w 0 s)
   g.bombCharge = 0; g.bombFx = { x: g.shipX, y0: g.shipY - SH() / 2, y1: g.FH * (1 - CFG.bombHeightPct), t: 0, phase: 'fly' };
   SFX.play('bombGo'); if (!g.test) ST().bombs = (ST().bombs || 0) + 1; return true;
 }
@@ -1598,7 +1599,7 @@ function podsAfterLoss() {
     if (lv === 1) losePod(side);
     else { const p = podGeom(side); (g.podFx ||= []).push({ x: p.x, y: p.y, w: p.w, h: p.h, dt: 0 }); }
   }
-  g.pods = { left: 0, right: 0 }; g.podsNext = next.left || next.right ? next : null;
+  g.pods = { left: 0, right: 0 }; g.podLostLv = true; g.podsNext = next.left || next.right ? next : null;
 }
 // v0.48.0: gwarantowane przyspieszenie (poziomy po 20%) – nagroda za bossów, zostaje po utracie statku
 const rapidGuardNow = () => upgOn('guard') ? Math.min(rapidMaxNow(), (g.rapidGuard || 0) * CFG.rapidStep) : 0;
@@ -1883,7 +1884,8 @@ function breakCross(f) {
 }
 // Rozdzielacz: po ostatnim trafieniu dwa małe rozdzielacze rozlatują się w bok i w dół (lecą jak nurkujące: trafienie +5)
 function spawnMinis(f) {
-  for (const side of [-1, 1]) g.fighters.push({ type: 'mini', scale: NT.splitScale, x: f.x + side * g.fw * 0.25, y: f.y, state: 'diving', hidden: false,
+  const pair = (g.pairSeq = (g.pairSeq || 0) + 1), born = g.achT || 0;   // v0.77.0: para połówek – osiągnięcia
+  for (const side of [-1, 1]) g.fighters.push({ pair, born, type: 'mini', scale: NT.splitScale, x: f.x + side * g.fw * 0.25, y: f.y, state: 'diving', hidden: false,
     hp: 1, maxHp: 1, dive: { variant: 'M', phase: 'fly', t: 0, vx: side * g.FW * 0.22, vy: g.FH * 0.10 }, warn: null, recolorT: 0, anchor: 'static', dt: 0, et: 0, delay: 0, gunT: 0, mini: true });
 }
 // Własne akcje nowych typów (w szyku): rytm strzałów, celownik snajpera, leczenie, przelot ukośnika, odbudowa osłony
@@ -2089,6 +2091,7 @@ function update(dt) {
     if (P.invuln > 0) { P.invulnT += dt; if (P.invulnT >= CFG.invulnTime) P.invuln = 0; }
   }
   if (g.levelTimerOn && !g.transition) g.levelTime += dt;
+  g.achT = (g.achT || 0) + dt;                                // v0.77.0: zegar osiągnięć (połówki rozdzielacza)
 
   // Odliczanie bonusu: przy zerze napis zamienia się w zielony statek, który dołącza do eskadry
   if (g.levelTimerOn && !g.test && !g.transition && !g.bonusShip && !g.boss && !isFinal(g.level) && g.levelTime >= CFG.speedBonusBase) g.bonusShip = { t: 0, f: null };
@@ -2529,14 +2532,14 @@ function update(dt) {
         s.dead = true;
       }
       // v0.39.0: unik o włos – pocisk minął statek bliżej niż 10% szerokości statku; v0.48.6: liczone od skrajnego skrzydłowego, gdy jest po tej stronie
-      if (!s.dead && !s.nm && P.state === 'alive' && !P.invuln && !pAuraOn() && s.y > g.shipY && !g.test) { s.nm = true; const gap = Math.abs(s.x - g.shipX) - hullHalf(s.x < g.shipX ? 'left' : 'right') - bw / 2; if (gap >= 0 && gap < SW() * 0.1) ST().nearMiss += 1; else if (gap >= 0 && gap < SW() * 0.2) ST().close += 1; }   // v0.39.2: 10% i 10–20%
+      if (!s.dead && !s.nm && P.state === 'alive' && !P.invuln && !pAuraOn() && s.y > g.shipY && !g.test) { s.nm = true; const gap = Math.abs(s.x - g.shipX) - hullHalf(s.x < g.shipX ? 'left' : 'right') - bw / 2; if (gap >= 0 && gap < SW() * 0.1) { ST().nearMiss += 1; g.lvNear = (g.lvNear || 0) + 1; } else if (gap >= 0 && gap < SW() * 0.2) ST().close += 1; }   // v0.39.2: 10% i 10–20%
     }
   }
   g.shots = g.shots.filter(s => !s.dead);
 
   // v0.39.0: unik o włos – nurkujący myśliwiec minął główny statek bliżej niż 10% szerokości statku
   if (P.state === 'alive' && !P.invuln && !pAuraOn() && !g.test) for (const f of g.fighters) if (f.state === 'diving' && !f.nm && f.y > g.shipY) {
-    f.nm = true; const gap = Math.abs(f.x - g.shipX) - hullHalf(f.x < g.shipX ? 'left' : 'right') - g.fw * (f.scale || 1) / 2; if (gap >= 0 && gap < SW() * 0.1) ST().nearMiss += 1; else if (gap >= 0 && gap < SW() * 0.2) ST().close += 1;
+    f.nm = true; const gap = Math.abs(f.x - g.shipX) - hullHalf(f.x < g.shipX ? 'left' : 'right') - g.fw * (f.scale || 1) / 2; if (gap >= 0 && gap < SW() * 0.1) { ST().nearMiss += 1; g.lvNear = (g.lvNear || 0) + 1; } else if (gap >= 0 && gap < SW() * 0.2) ST().close += 1;
   }
   // Aura i taranowanie (także przez nurkujące myśliwce)
   if (P.state === 'alive') {
@@ -2969,7 +2972,7 @@ function hitPod(side) {
 function losePod(side) {
   if (!hasPod(side)) return;
   const p = podGeom(side);
-  g.pods[side] = 0; if (!g.test) ST().podsLost += 1;   // v0.39.0
+  g.pods[side] = 0; g.podLostLv = true; if (!g.test) ST().podsLost += 1;   // v0.39.0; v0.77.0: Pełna eskadra
   if (g.player.state === 'alive') { SFX.play('pod'); g.podLostNow = side; }   // v0.32.0: podpowiedź „utrata skrzydła”
   (g.podFx ||= []).push({ x: p.x, y: p.y, w: p.w, h: p.h, dt: 0 });   // animacja zniszczenia jak przy statku
 }
@@ -3014,6 +3017,7 @@ function updateCapsules(dt) {
     if (inMag) { const k = Math.min(1, dt * CFG.capsuleMagnetSpeed); c.x += dx * k; c.y += dy * k; }   // magnes
     if (Math.hypot(tx - c.x, ty - c.y) < SW() / 2 + r) {    // złapana
       c.caught = true; SFX.play('capsule'); if (!g.test) stInc(ST().caps, c.type === 'podL' || c.type === 'podR' ? 'pod1' : c.type);   // v0.39.0
+      achCaps(c.type);                                       // v0.77.0: Zbieracz / Kolekcjoner
       if (c.type === 'life') {                               // v0.35.0: kapsuła statku – statek w zapasie; przy maksimum +50 pkt
         if (g.reserve < maxReserve()) { g.reserve += 1; SFX.play('life'); if (!g.test) ST().extraShips = (ST().extraShips || 0) + 1; g.floaters.push({ x: g.shipX + SW() / 2 + 6, y: g.shipY - SH() / 2 - 4, t: 0, text: '+1 statek' }); }
         else { g.pool.caps += CFG.lifeCapsuleFullBonus; g.floaters.push({ x: g.shipX + SW() / 2 + 6, y: g.shipY - SH() / 2 - 4, t: 0, text: `+${CFG.lifeCapsuleFullBonus}` }); bombAdd(1); pAuraAdd(1); }   // v0.50.0: pełny zapas (v0.51.0: także aura ochronna) – bomba do pełna
@@ -4869,11 +4873,22 @@ const ACH = [
   { id: 'medic', t: 'Bez leczenia', d: 'Zestrzel medyka, zanim kogoś uleczy', kind: 'flag', tiers: [[1, 20]] },
   { id: 'medicLast', t: 'Ostatni medyk', d: 'Zestrzel medyka jako ostatnią jednostkę wroga', tr: false, kind: 'flag', tiers: [[1, 30]] },   // v0.73.1
   { id: 'firstSG', t: 'Cele priorytetowe', d: 'Zestrzel strzelców lub medyków jako pierwsze jednostki na poziomie', tr: true, kind: 'best', tiers: [[1, 20], [2, 40], [3, 60], [4, 80], [5, 100]] },   // v0.73.2: ilu z rzędu na początku jednego poziomu
+  { id: 'shieldX', t: 'Łamacz tarcz', d: 'Zniszcz tarczę tarczownika i zestrzel go (łącznie)', tr: true, kind: 'count', tiers: [[100, 10], [500, 20], [1000, 30], [2500, 40], [5000, 50]] },   // v0.77.0
+  { id: 'lastSec', t: 'W ostatniej chwili', d: 'Zestrzel kamikaze bliżej niż długość statku', tr: true, kind: 'flag', tiers: [[1, 30]] },
+  { id: 'split2', t: 'Rozpadający się', d: 'Zestrzel obie połówki rozdzielacza w 2 s', tr: true, kind: 'flag', tiers: [[1, 30]] },
+  { id: 'splitN', t: 'Rozbijacz', d: 'Zestrzel obie połówki rozdzielacza (łącznie)', tr: true, kind: 'count', tiers: [[10, 10], [50, 20], [100, 30], [250, 40], [500, 50]] },
+  { id: 'streakB', t: 'Mistrz serii', d: 'Zgarnij bonus za serię na jednym poziomie', tr: false, kind: 'best', tiers: [[50, 15], [100, 30], [200, 50], [300, 80], [500, 120]] },
+  { id: 'nearMiss3', t: 'O mały włos', d: 'Ukończ poziom z 3 unikami „o mały włos”', tr: true, kind: 'flag', tiers: [[1, 50]] },
+  { id: 'fast3', t: 'Zaklinacz czasu', d: 'Ukończ poziom w mniej niż 3 s', tr: true, kind: 'flag', tiers: [[1, 30]] },
+  { id: 'capsN', t: 'Zbieracz kapsuł', d: 'Zbierz kapsuły (łącznie)', tr: true, kind: 'count', tiers: [[250, 20], [1000, 40], [2500, 60], [5000, 100], [10000, 150]] },
+  { id: 'capsB', t: 'Kolekcjoner Basic', d: 'Zbierz w jednej grze każdą kapsułę Basic', tr: false, kind: 'flag', tiers: [[1, 50]] },
+  { id: 'capsP', t: 'Kolekcjoner Premium', d: 'Zbierz w jednej grze każdą kapsułę Premium', tr: false, kind: 'flag', tiers: [[1, 50]] },
+  { id: 'fullSq', t: 'Pełna eskadra', d: 'Ukończ 10 poziomów z rzędu z dwoma skrzydłowymi, nie tracąc żadnego', tr: false, kind: 'flag', tiers: [[1, 50]] },
   { id: 'trainB', t: 'Szkoła lotnicza', d: 'Ukończ trening Basic na tylu poziomach', kind: 'count', unit: '/ 50', tiers: [[10, 30], [25, 60], [35, 90], [40, 120], [50, 250]] },
   { id: 'trainBoss', t: 'Szybki jak błyskawica', d: 'Trening Basic – Boss 1 (poziom 10) poniżej', kind: 'time', tiers: [[20, 30], [18, 45], [16, 60], [14, 80], [13, 100]] },
 ];
 let achOpen = false, achScroll = 0, achDrag = null;
-const ACH_INFO = {"camp": "Ukończ całą kampanię: przejdź poziom 50 razem z ostatnią, dodatkową falą. Liczy się też gra po „Kontynuuj” i gra rozpoczęta od poziomu.", "campNC": "Ukończ kampanię (poziom 50 z ostatnią falą) w jednej grze rozpoczętej od poziomu 1 – bez „Kontynuuj” i bez startu od poziomu.", "kills": "Liczą się wszystkie zestrzelone myśliwce, łącznie ze wszystkich gier. Postęp nigdy nie przepada.", "kami": "Zestrzel pomarańczowego kamikaze w trakcie jego lotu, zanim w Ciebie uderzy. Liczy się łącznie ze wszystkich gier.", "clean": "Przejdź tyle poziomów z rzędu w jednej grze, nie tracąc żadnego statku. Utrata statku zeruje serię; liczy się Twoja najdłuższa seria.", "bossClean": "Pokonaj bossa na poziomie 10, 20, 30, 40 lub 50, nie tracąc na tym poziomie żadnego statku. Każdy boss to osobny stopień – w dowolnej kolejności.", "diveArm": "Zestrzel myśliwca w trakcie nurkowania (także kamikaze). Stopień to liczba kropek pancerza nad nim; wyższy pancerz zalicza też wszystkie niższe stopnie.", "proj": "Zestrzel spadającą bombę kasetową, zanim do Ciebie doleci. Liczy się łącznie ze wszystkich gier.", "rock": "Zestrzel rakietę, zanim do Ciebie doleci. Liczy się łącznie ze wszystkich gier.", "bonus": "Przejdź poziom tak szybko, by zdobyć tyle punktów bonusu za czas (pokazuje się na końcu poziomu). Liczy się najlepszy bonus z jednego poziomu.", "bossLeft": "Zestrzel bossa, zanim zniszczysz całą eskortę – liczy się, ilu przeciwników jeszcze żyje w chwili jego zestrzelenia.", "acc100": "Ukończ poziom, trafiając każdym strzałem (100% celności). Liczy się liczba takich poziomów.", "medic": "Zestrzel medyka (z czerwonym krzyżem), zanim uleczy pierwszego myśliwca.", "medicLast": "Na poziomie bez bossa zestrzel medyka jako ostatniego wroga – po nim poziom się kończy.", "firstSG": "Na jednym poziomie zestrzel jako pierwsze jednostki strzelców lub medyków (dowolna mieszanka) – od 1 do 5 z rzędu, zanim trafisz innego wroga. Stopień = ilu takich zestrzelisz na początku poziomu.", "trainB": "Zdobądź rekord czasu w kategorii Basic (zwykłe ulepszenia, bez Premium) na tylu poziomach 1–50. Liczy się trening Basic i przejścia w kampanii z takimi ulepszeniami.", "trainBoss": "W treningu Basic przejdź poziom 10 (Boss 1) szybciej niż podany czas. Liczy się Twój najlepszy czas."};   // v0.72.9: opis po dotknięciu karty
+const ACH_INFO = {"camp": "Ukończ całą kampanię: przejdź poziom 50 razem z ostatnią, dodatkową falą. Liczy się też gra po „Kontynuuj” i gra rozpoczęta od poziomu.", "campNC": "Ukończ kampanię (poziom 50 z ostatnią falą) w jednej grze rozpoczętej od poziomu 1 – bez „Kontynuuj” i bez startu od poziomu.", "kills": "Liczą się wszystkie zestrzelone myśliwce, łącznie ze wszystkich gier. Postęp nigdy nie przepada.", "kami": "Zestrzel pomarańczowego kamikaze w trakcie jego lotu, zanim w Ciebie uderzy. Liczy się łącznie ze wszystkich gier.", "clean": "Przejdź tyle poziomów z rzędu w jednej grze, nie tracąc żadnego statku. Utrata statku zeruje serię; liczy się Twoja najdłuższa seria.", "bossClean": "Pokonaj bossa na poziomie 10, 20, 30, 40 lub 50, nie tracąc na tym poziomie żadnego statku. Każdy boss to osobny stopień – w dowolnej kolejności.", "diveArm": "Zestrzel myśliwca w trakcie nurkowania (także kamikaze). Stopień to liczba kropek pancerza nad nim; wyższy pancerz zalicza też wszystkie niższe stopnie.", "proj": "Zestrzel spadającą bombę kasetową, zanim do Ciebie doleci. Liczy się łącznie ze wszystkich gier.", "rock": "Zestrzel rakietę, zanim do Ciebie doleci. Liczy się łącznie ze wszystkich gier.", "bonus": "Przejdź poziom tak szybko, by zdobyć tyle punktów bonusu za czas (pokazuje się na końcu poziomu). Liczy się najlepszy bonus z jednego poziomu.", "bossLeft": "Zestrzel bossa, zanim zniszczysz całą eskortę – liczy się, ilu przeciwników jeszcze żyje w chwili jego zestrzelenia.", "acc100": "Ukończ poziom, trafiając każdym strzałem (100% celności). Liczy się liczba takich poziomów.", "medic": "Zestrzel medyka (z czerwonym krzyżem), zanim uleczy pierwszego myśliwca.", "medicLast": "Na poziomie bez bossa zestrzel medyka jako ostatniego wroga – po nim poziom się kończy.", "firstSG": "Na jednym poziomie zestrzel jako pierwsze jednostki strzelców lub medyków (dowolna mieszanka) – od 1 do 5 z rzędu, zanim trafisz innego wroga. Stopień = ilu takich zestrzelisz na początku poziomu.", "shieldX": "Rozbij strzałami tarczę pod tarczownikiem, a potem zestrzel samego tarczownika. Liczy się łącznie ze wszystkich gier.", "lastSec": "Zestrzel kamikaze, gdy wolna przestrzeń między nim a Twoim statkiem jest mniejsza niż długość statku – tuż przed zderzeniem.", "split2": "Zestrzelony rozdzielacz rozpada się na dwie połówki – zestrzel obie w ciągu 2 sekund od rozpadu.", "splitN": "Zestrzel obie połówki tego samego rozdzielacza (bez limitu czasu). Liczy się łącznie ze wszystkich gier.", "streakB": "Na końcu poziomu dostajesz bonus za serię zestrzeleń. Liczy się najwyższy bonus za serię z jednego poziomu.", "nearMiss3": "Na jednym poziomie zrób co najmniej 3 uniki „o mały włos” (pocisk albo myśliwiec mija statek bliżej niż 10% jego szerokości) i ukończ ten poziom.", "fast3": "Ukończ poziom w mniej niż 3 sekundy. Czas biegnie od chwili, gdy eskadra stanie w szyku albo gdy odpalisz bombę.", "capsN": "Zbieraj kapsuły z zestrzelonych myśliwców. Liczy się łącznie ze wszystkich gier.", "capsB": "W jednej grze zbierz każdą kapsułę Basic: przyspieszenie, zmniejszenie, skrzydłowego, parę skrzydłowych i dodatkowy statek.", "capsP": "W jednej grze zbierz każdą kapsułę Premium: działka rakietowe i pełne uzbrojenie (z ostatniego bossa). Wymaga aktywnych działek rakietowych.", "fullSq": "Przejdź 10 poziomów pod rząd, mając przez cały czas obu skrzydłowych – żaden nie może zostać zestrzelony.", "trainB": "Zdobądź rekord czasu w kategorii Basic (zwykłe ulepszenia, bez Premium) na tylu poziomach 1–50. Liczy się trening Basic i przejścia w kampanii z takimi ulepszeniami.", "trainBoss": "W treningu Basic przejdź poziom 10 (Boss 1) szybciej niż podany czas. Liczy się Twój najlepszy czas."};   // v0.72.9: opis po dotknięciu karty
 let achPop = -1;                                                 // otwarty opis (indeks w ACH), -1 = brak
 let ACH_MOCK = null;                                             // test: podstawione wartości
 let ACHV = loadJSON('galaxy_ach', {});                           // v0.72.0: { id: wartość, _got: { id: zdobyte stopnie }, _rank }
@@ -4912,13 +4927,23 @@ function achKill(f) { if (!g || g.test) return; achAdd('kills'); if (f.dive && f
   if (!g.train && f.type === 'medic' && !f.healed) ACHV.medic = 1;
   g.lastKillT = f.type;                                                                   // v0.73.1: Ostatni medyk / Cele priorytetowe; v0.76.7: Cele priorytetowe także w treningu
   { if (g.firstOk !== false) { if (f.type === 'gunner' || f.type === 'medic') { g.firstN = (g.firstN || 0) + 1; achMax('firstSG', Math.min(5, g.firstN)); } else g.firstOk = false; } }   // v0.73.2: seria strzelców/medyków od początku poziomu
+  if (f.type === 'shield' && f.plates && !(f.shieldHp > 0)) achAdd('shieldX');   // v0.77.0: tarcza rozbita, tarczownik zestrzelony
+  if (f.dive && f.dive.variant === 'C' && g.player && g.player.state === 'alive') { const gap = Math.hypot(f.x - g.shipX, f.y - g.shipY) - g.sh / 2 - g.fh * (f.scale || 1) / 2; if (gap > 0 && gap < g.sh) ACHV.lastSec = 1; }   // v0.77.0: kamikaze – wolna przestrzeń < długość statku
+  if (f.type === 'mini' && f.pair) { const P = (g.pairs ||= {})[f.pair] || (g.pairs[f.pair] = { n: 0 }); P.n += 1; if (P.n === 2) { achAdd('splitN'); if ((g.achT || 0) - f.born <= 2) ACHV.split2 = 1; } }   // v0.77.0: obie połówki rozdzielacza
   if (f.state === 'diving') achMax('diveArm', Math.min(CFG.armorMax, (f.maxHp || 1) - 1)); }   // v0.72.2: pancerz nurkującego
+const CAPS_BASIC = ['rapid', 'shrink', 'pod1', 'pods', 'life'], CAPS_PREM = ['rockets', 'full'];   // v0.77.0: kapsuły do kolekcji
+function achCaps(t) { if (!g || g.test) return; achAdd('capsN'); if (g.train) return; const k = t === 'podL' || t === 'podR' ? 'pod1' : t, S = g.capsSeen || (g.capsSeen = {}); S[k] = 1;
+  if (CAPS_BASIC.every(q => S[q])) ACHV.capsB = 1; if (CAPS_PREM.every(q => S[q])) ACHV.capsP = 1; }
 function achShipLost() { if (!g || g.test) return; g.lvLost = true; g.cleanRun = 0; }
 function achLevelDone(boss, bonus) {                              // v0.76.7: w treningu liczą się bonus i celność; seria, boss bez strat, ostatni medyk – tylko kampania
   if (!g || g.test) return;
   if (!g.train && !g.lvLost) { g.cleanRun = (g.cleanRun || 0) + 1; achMax('clean', g.cleanRun); const S = ACHV.bossCleanLv || (ACHV.bossCleanLv = []); if (boss && !S.includes(g.level)) S.push(g.level); }
   if (!g.train && g.lastKillT === 'medic' && !boss) ACHV.medicLast = 1;   // v0.73.1: medyk zestrzelony jako ostatni
   if (bonus) achMax('bonus', bonus);
+  if (!g.train) achMax('streakB', (g.pool && g.pool.streak) || 0);   // v0.77.0: bonus za serię z poziomu
+  if ((g.lvNear || 0) >= 3) ACHV.nearMiss3 = 1;
+  if (g.levelTimerOn && g.levelTime < 3) ACHV.fast3 = 1;
+  if (!g.train) { const ok = g.sqStart && !g.podLostLv && g.pods && g.pods.left > 0 && g.pods.right > 0; g.sqRun = ok ? (g.sqRun || 0) + 1 : 0; if (g.sqRun >= 10) ACHV.fullSq = 1; }
   const T = g.tl; if (T && T.shots > 0 && T.hits >= T.shots) achAdd('acc100');   // v0.72.2: poziom ze 100% celności; v0.76.7: bez limitu strzałów
   achCheck();
 }
@@ -5011,6 +5036,22 @@ function achIcon(id, x, y, s, on) {                              // v0.72.0: gra
     case 'medicLast': { const nc = NOCROSS, cp = CLPIECES; NOCROSS = false; CLPIECES = 0; drawTypeShape('medic', x, y, 46 * u, 42 * u, typeColor('medic'), 1); NOCROSS = nc; CLPIECES = cp; } sight(); break;   // v0.73.1
     case 'firstSG': { const nc = NOCROSS, cp = CLPIECES; NOCROSS = false; CLPIECES = 0; drawTypeShape('gunner', x - 22 * u, y - 14 * u, 34 * u, 30 * u, typeColor('gunner'), 1); drawTypeShape('medic', x + 22 * u, y - 14 * u, 34 * u, 30 * u, typeColor('medic'), 1); NOCROSS = nc; CLPIECES = cp; }
       ctx.fillStyle = C.ship; for (let k = 1; k <= 3; k++) { ctx.beginPath(); ctx.arc(x + (k - 2) * 22 * u, y + 30 * u, 7 * u, 0, Math.PI * 2); ctx.fill(); } break;   // v0.73.1: strzelec i medyk, 3 kropki = pierwsze 3
+    case 'shieldX': { const nc = NOCROSS, cp = CLPIECES; NOCROSS = false; CLPIECES = 0; drawTypeShape('shield', x, y - 10 * u, 42 * u, 38 * u, typeColor('shield'), 1); NOCROSS = nc; CLPIECES = cp; }   // v0.77.0: tarcza – łuk pod tarczownikiem, rozbity
+      ctx.strokeStyle = typeColor('shield'); ctx.lineWidth = 5 * u; ctx.lineCap = 'butt'; for (let k = 0; k < 5; k++) { if (k === 2) continue; const a0 = Math.PI * 0.18 + k * Math.PI * 0.13, a1 = a0 + Math.PI * 0.1; ctx.beginPath(); ctx.arc(x, y - 18 * u, 40 * u, a0, a1); ctx.stroke(); }
+      ctx.fillStyle = typeColor('shield'); for (const [dx, dy] of [[-4, 30], [6, 36], [1, 42]]) { ctx.beginPath(); ctx.arc(x + dx * u, y + dy * u, 2.6 * u, 0, Math.PI * 2); ctx.fill(); } break;
+    case 'lastSec': tri(x, y + 28 * u, 34 * u, C.ship, true); tri(x, y - 6 * u, 30 * u, '#ff8a1f'); ctx.strokeStyle = '#ffe11a'; ctx.lineWidth = 3 * u; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 20 * u, y - 6 * u + Math.sin(a) * 20 * u); ctx.lineTo(x + Math.cos(a) * 30 * u, y - 6 * u + Math.sin(a) * 30 * u); ctx.stroke(); } break;
+    case 'split2': tri(x - 18 * u, y - 4 * u, 26 * u, '#2fe0c0'); tri(x + 18 * u, y - 4 * u, 26 * u, '#2fe0c0'); text('2 s', x, y + 32 * u, 22 * u, C.ship, '800', 'center'); break;
+    case 'splitN': tri(x - 13 * u, y, 22 * u, '#2fe0c0'); tri(x + 13 * u, y, 22 * u, '#2fe0c0'); sight(); break;
+    case 'streakB': for (let k = 0; k < 4; k++) tri(x - 30 * u + k * 20 * u, y - 10 * u, 18 * u, C.fighter); text('×5', x, y + 28 * u, 30 * u, PREM_GOLD, '800', 'center'); break;
+    case 'nearMiss3': tri(x - 6 * u, y + 14 * u, 40 * u, C.ship, true); ctx.fillStyle = '#ffe11a'; for (let k = 0; k < 3; k++) { roundRectPath(x + 16 * u + k * 9 * u, y - 36 * u + k * 22 * u, 5 * u, 16 * u, 2.5 * u); ctx.fill(); } break;
+    case 'fast3': { const hc = C.ship; ctx.strokeStyle = hc; ctx.lineWidth = 4 * u; ctx.beginPath(); ctx.moveTo(x - 20 * u, y - 34 * u); ctx.lineTo(x + 20 * u, y - 34 * u); ctx.moveTo(x - 20 * u, y + 26 * u); ctx.lineTo(x + 20 * u, y + 26 * u); ctx.stroke();   // v0.77.0: klepsydra – zaklinacz czasu
+      ctx.beginPath(); ctx.moveTo(x - 15 * u, y - 34 * u); ctx.lineTo(x + 15 * u, y - 34 * u); ctx.lineTo(x + 2.5 * u, y - 4 * u); ctx.lineTo(x + 15 * u, y + 26 * u); ctx.lineTo(x - 15 * u, y + 26 * u); ctx.lineTo(x - 2.5 * u, y - 4 * u); ctx.closePath(); ctx.stroke();
+      drawPoly([[x - 9 * u, y - 26 * u], [x + 9 * u, y - 26 * u], [x, y - 12 * u]], '#ffe11a'); drawPoly([[x, y + 8 * u], [x + 11 * u, y + 22 * u], [x - 11 * u, y + 22 * u]], '#ffe11a');
+      text('3 s', x + 30 * u, y + 34 * u, 20 * u, '#ffe11a', '800', 'center'); break; }
+    case 'capsN': drawCapsule({ type: 'rapid', x: x - 20 * u, y: y + 14 * u }, 18 * u); drawCapsule({ type: 'shrink', x: x + 20 * u, y: y + 14 * u }, 18 * u); drawCapsule({ type: 'pods', x, y: y - 20 * u }, 18 * u); break;
+    case 'capsB': [['rapid', -24, -16], ['shrink', 24, -16], ['pods', -24, 22], ['life', 24, 22]].forEach(([t, dx, dy]) => drawCapsule({ type: t, x: x + dx * u, y: y + dy * u, rot: 0 }, 15 * u)); break;
+    case 'capsP': [['rockets', -22, -12], ['full', 22, -12]].forEach(([t, dx, dy]) => drawCapsule({ type: t, x: x + dx * u, y: y + dy * u }, 17 * u)); text('PREMIUM', x, y + 30 * u, 15 * u, PREM_GOLD, '800', 'center'); break;
+    case 'fullSq': tri(x, y + 10 * u, 34 * u, C.ship, true); tri(x - 30 * u, y + 20 * u, 18 * u, C.ship, true); tri(x + 30 * u, y + 20 * u, 18 * u, C.ship, true); text('10', x, y - 30 * u, 22 * u, C.ship, '800', 'center'); break;
     case 'trainBoss': drawPoly([[x + 6.4 * u, y - 35.2 * u], [x - 17.6 * u, y + 3.2 * u], [x - 1.6 * u, y + 3.2 * u], [x - 8 * u, y + 35.2 * u], [x + 17.6 * u, y - 6.4 * u], [x + 1.6 * u, y - 6.4 * u]], C.laser); break;
   }
   ctx.restore();
@@ -5092,7 +5133,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.76.7 · 2026-12-06", "items": ["Osiągnięcia zaliczane także w treningu: As przestworzy, Pogromca kamikaze, Łowca nurków, Obrona przeciwlotnicza, Tarcza antyrakietowa, Wyścig z czasem, Za jednym zamachem, Snajper, Cele priorytetowe.", "W opisie osiągnięcia (po dotknięciu karty) na dole informacja: „Liczy się także w trybie treningowym” albo „Tryb treningowy nie jest akceptowany” (Nietykalny, Pogromca bossa, Bez leczenia, Ostatni medyk).", "Za jednym zamachem: progi 1 / 2 / 3 / 4 / 5 przeciwników.", "Snajper: bez minimalnej liczby strzałów – wystarczy ukończyć poziom ze 100% celności.", "Poprawka: karta z otwartym opisem nie jest już przyciemniona."]}, {"v": "v0.76.6 · 2026-12-06", "items": ["Poziom 49 – czwarta wersja układu: w 1. rzędzie dwa myśliwce z pancerzem 4, w 2. rzędzie zwykłe myśliwce zamiast rozdzielaczy, w 4. rzędzie rozdzielacze i kasetowi; układ nie jest już całkiem symetryczny (3. rząd)."]}, {"v": "v0.76.5 · 2026-12-06", "items": ["Poziom 49 – kolejna wersja układu: w środku 2. rzędu rozdzielacz, w 4. rzędzie dwa myśliwce pancerne, w 5. rzędzie zwykłe myśliwce i trzech strzelców w środku."]}, {"v": "v0.76.4 · 2026-12-06", "items": ["Poziom 49 – poprawiony układ: w 2. rzędzie rozdzielacze zamiast części dwójkowych, 4. rząd same dwójkowe, medycy tylko w trzech górnych rzędach."]}, {"v": "v0.76.3 · 2026-12-06", "items": ["Poziom 49: nowy układ eskadry (15 × 5) – rakietowce, kasetowi, dwójkowi i tarczownicy, w środku kolumna medyków, strzelcy obok medyka w dwóch górnych rzędach."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.77.0 · 2026-12-06", "items": ["11 nowych osiągnięć: Łamacz tarcz, W ostatniej chwili, Rozpadający się, Rozbijacz, Mistrz serii, O mały włos, Zaklinacz czasu, Zbieracz kapsuł, Kolekcjoner Basic, Kolekcjoner Premium, Pełna eskadra (razem 1075 pkt – w sumie do zdobycia 5190 pkt).", "Poprawka (zgłoszenie testera): odpalenie bomby uruchamia czas poziomu – nie da się już ukończyć poziomu w 0 s, zrzucając bombę, zanim eskadra stanie w szyku."]}, {"v": "v0.76.7 · 2026-12-06", "items": ["Osiągnięcia zaliczane także w treningu: As przestworzy, Pogromca kamikaze, Łowca nurków, Obrona przeciwlotnicza, Tarcza antyrakietowa, Wyścig z czasem, Za jednym zamachem, Snajper, Cele priorytetowe.", "W opisie osiągnięcia (po dotknięciu karty) na dole informacja: „Liczy się także w trybie treningowym” albo „Tryb treningowy nie jest akceptowany” (Nietykalny, Pogromca bossa, Bez leczenia, Ostatni medyk).", "Za jednym zamachem: progi 1 / 2 / 3 / 4 / 5 przeciwników.", "Snajper: bez minimalnej liczby strzałów – wystarczy ukończyć poziom ze 100% celności.", "Poprawka: karta z otwartym opisem nie jest już przyciemniona."]}, {"v": "v0.76.6 · 2026-12-06", "items": ["Poziom 49 – czwarta wersja układu: w 1. rzędzie dwa myśliwce z pancerzem 4, w 2. rzędzie zwykłe myśliwce zamiast rozdzielaczy, w 4. rzędzie rozdzielacze i kasetowi; układ nie jest już całkiem symetryczny (3. rząd)."]}, {"v": "v0.76.5 · 2026-12-06", "items": ["Poziom 49 – kolejna wersja układu: w środku 2. rzędu rozdzielacz, w 4. rzędzie dwa myśliwce pancerne, w 5. rzędzie zwykłe myśliwce i trzech strzelców w środku."]}, {"v": "v0.76.4 · 2026-12-06", "items": ["Poziom 49 – poprawiony układ: w 2. rzędzie rozdzielacze zamiast części dwójkowych, 4. rząd same dwójkowe, medycy tylko w trzech górnych rzędach."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -5235,7 +5276,7 @@ const TELE = (() => {
 // v0.45.3: stan uzbrojenia statku (dane testowe) – na starcie poziomu, przy wlocie każdego statku, przy utracie i na końcu poziomu
 const teleEquip = () => ({ pods: (hasPod('left') ? 1 : 0) + (hasPod('right') ? 1 : 0), podArmor: Math.max(0, podLv('left') - 1) + Math.max(0, podLv('right') - 1), rapid: Math.round((g.rapid || 0) * 100), guard: Math.round(rapidGuardNow() * 100), rockets: !!g.rockets, bomb: Math.round((g.bombCharge || 0) * 100), aura: Math.round((g.pAuraCharge || 0) * 100), auraOn: pAuraOn(), shrunk: !!g.shrunk, full: !!g.fullArm });
 function teleLevelStart() {
-  if (g) { g.lvLost = false; g.firstN = 0; g.firstOk = true; g.lastKillT = null; }   // v0.72.0: osiągnięcia – poziom bez utraty statku; v0.73.1: kolejność zestrzeleń
+  if (g) { g.lvLost = false; g.firstN = 0; g.firstOk = true; g.lastKillT = null; g.lvNear = 0; g.podLostLv = false; g.sqStart = !!(g.pods && g.pods.left > 0 && g.pods.right > 0); }   // v0.77.0: uniki, skrzydłowi   // v0.72.0: osiągnięcia – poziom bez utraty statku; v0.73.1: kolejność zestrzeleń
   if (!g || g.test) return;
   g.tl = { level: g.level, t: 0, deaths: [], score0: g.score, sent: false, ships0: g.reserve + 1, shots: 0, hits: 0, frames: 0, rt: 0, hints: [], away: false,
     equip: teleEquip() };
@@ -7265,7 +7306,7 @@ buildDevPanel();
 
 // Hak testowy
 achInit();                                                    // v0.72.0
-window.__galaxy = { pauseItems, get CFG() { return CFG; }, get menu() { return menu; }, get INTRO() { return INTRO; }, set achOpen(v) { achOpen = v; }, get achOpen() { return achOpen; }, set achMock(v) { ACH_MOCK = v; }, get ACHV() { return ACHV; }, set ACHV(v) { ACHV = v; }, get achToasts() { return achToasts; }, achCheck, achPoints, rankOf, achVal: id => achVal(ACH.find(a => a.id === id)), menuItems, menuGo, INTRO, FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
+window.__galaxy = { pauseItems, bombLaunch, spawnMinis, get CFG() { return CFG; }, get menu() { return menu; }, get INTRO() { return INTRO; }, set achOpen(v) { achOpen = v; }, get achOpen() { return achOpen; }, set achMock(v) { ACH_MOCK = v; }, get ACHV() { return ACHV; }, set ACHV(v) { ACHV = v; }, get achToasts() { return achToasts; }, achCheck, achPoints, rankOf, achVal: id => achVal(ACH.find(a => a.id === id)), menuItems, menuGo, INTRO, FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
   setDiffMode(m) { DIFF_MODE = m; }, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, ring, ringPoints, ringTap, ringBand, ringGo, ringUpdate, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
   trainStart, openTrain, trainTap: p => trainTap(p), trainOpt, trainEff, trainMaxLv, get trainOpen() { return trainOpen; }, set trainOpen(v) { trainOpen = v; }, get trainRec() { return trainRec; }, get endInfo() { return endInfo; }, trainSetupLayout, trainList, trainGridTap: p => trainGridTap(p), get trainScroll() { return trainScroll; }, set trainScroll(v) { trainScroll = v; }, trainShrinkOk, trainPrepare, trainEndTap: p => trainEndTap(p),
   startGame, newGame, update, render, addScore, destroyPlayer, destroyFighter, setupLevel, bossDie, openStats, statsRows, get statsOpen() { return statsOpen; }, set statsScroll(v) { statsScroll = v; }, get lastStats() { return lastStats; },
