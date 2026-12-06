@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.77.0
+//  GALAXY – prototyp v0.78.3
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.77.0',
+  version: 'v0.78.3',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
@@ -4482,7 +4482,7 @@ function introLead(u, S, E, s, st) {                             // v0.74.0: czo
     case 'beczka': return { x: lx, y: ly, rot: (1 - e) * Math.PI * 6, k: 1 };
     case 'zygzak': return { x: lx + Math.sin(u * Math.PI * 4) * s * 1.4 * (1 - e), y: ly, rot: Math.sin(u * Math.PI * 4) * 0.8 * (1 - e), k: 1 };
     case 'pętla': { const a = clamp((u - 0.25) / 0.5, 0, 1) * Math.PI * 2, r = s * 1.5; return { x: lx + Math.sin(a) * r, y: ly - (1 - Math.cos(a)) * r, rot: a, k: 1 }; }
-    case 'spirala': { const a0 = Math.atan2(S.y - E.y, S.x - E.x), a = a0 + e * Math.PI * 3, r = dist * (1 - e); return { x: E.x + Math.cos(a) * r, y: E.y + Math.sin(a) * r, rot: e * Math.PI * 3, k: 1 }; }
+    case 'spirala': { const a0 = Math.atan2(S.y - E.y, S.x - E.x), a = a0 + e * Math.PI * 3, r = dist * (1 - e); return { x: E.x + Math.cos(a) * r, y: E.y + Math.sin(a) * r, rot: e * Math.PI * 4, k: 1 }; }   // v0.78.1: obrót wielokrotnością 2π – koniec dziobem w dół (wcześniej 3π: stop do góry nogami)
     case 'przelot': { const b = u < 1 ? 1 + 2.7 * Math.pow(u - 1, 3) + 1.7 * Math.pow(u - 1, 2) : 1; return { x: S.x + (E.x - S.x) * b, y: S.y + (E.y - S.y) * b, rot: (1 - u) * Math.PI, k: 1 }; }
     case 'nurkowanie': { if (u < 0.4) { const v = ease(u / 0.4); return { x: S.x, y: S.y + (-s * 2 - S.y) * v, rot: v * Math.PI, k: 1 }; } const v = easeOut3((u - 0.4) / 0.6); return { x: E.x, y: -s * 2 + (E.y + s * 2) * v, rot: Math.PI + v * Math.PI, k: 1 }; }
     case 'esownica': return { x: lx + Math.sin(e * Math.PI * 2) * LW * 0.28, y: ly, rot: Math.cos(e * Math.PI * 2) * 0.6 * (1 - e), k: 1 };
@@ -4739,7 +4739,7 @@ function drawSubmenu(i, alpha, grow) {                           // v0.76.0: ga�
     ctx.setLineDash([10, 9]); ctx.beginPath(); ctx.moveTo(nx, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.arc(nx, y, 6, 0, Math.PI * 2); ctx.fill();
     if (a2 <= 0) continue;
-    ctx.globalAlpha = alpha * a2; const ac = lit ? mixColor(col, '#ffffff', 0.45) : col, s2 = m.lvl === 2 ? 26 : 32;
+    ctx.globalAlpha = alpha * a2; const ac = col, s2 = m.lvl === 2 ? 26 : 32;   // v0.78.2: strzałka i węzeł bez podświetlenia – świeci tylko etykieta
     let lx;
     if (m.kids) { ctx.fillStyle = ac; ctx.beginPath(); ctx.arc(ex, y, open ? 9 : 7, 0, Math.PI * 2); ctx.fill(); if (!open) { ctx.lineWidth = 3; ctx.strokeStyle = ac; ctx.beginPath(); ctx.arc(ex, y, 12, 0, Math.PI * 2); ctx.stroke(); } lx = ex + s2 + 16; }   // ma poziom 2 – węzeł zamiast strzałki
     else { CLPIECES = 0; ctx.save(); ctx.translate(ex + s2 * 0.45, y); ctx.rotate(-Math.PI / 2); drawTypeShape('normal', 0, 0, s2, s2 * 0.866, ac, alpha * a2); ctx.restore(); CLPIECES = 5; ctx.globalAlpha = alpha * a2; lx = ex + s2 + 16; }   // strzałka = myśliwiec dziobem w prawo
@@ -4969,8 +4969,13 @@ function myRank() { return ACH_MOCK ? -1 : rankOf(achPoints()); }   // v0.72.6: 
 function achInfo() { const P = achPoints(), r = rankOf(P); return (r >= 0 ? RANKS[r][0] + ' · ' : '') + fmtPts(P) + ' pkt'; }
 function achTap(p) {
   if (achPop >= 0) { achPop = -1; return; }                      // v0.72.9: opis zamyka każde dotknięcie
-  if (backHit(p)) { achOpen = false; SFX.play('menu'); return; }
-  const A = achLayout(); if (p.y < A.top || p.y > A.bot) return; const yc = p.y - A.top + achScroll; let i = -1; A.ys.forEach((y0, k) => { if (yc >= y0) i = k; });
+  if (backHit(p)) { achOpen = false; achPeek = {}; SFX.play('menu'); return; }
+  const S = achSwitchRect(); if (p.y >= S.y - 20 && p.y <= S.y + S.h + 20 && p.x >= S.x - 300) { ACHUI.hide = !ACHUI.hide; saveJSON('galaxy_ach_ui', ACHUI); SFX.play('menu'); return; }   // v0.78.0: przełącznik
+  const AR = achAllRect(); if (p.y >= AR.y && p.y <= AR.y + AR.h && p.x >= AR.x && p.x <= AR.x + AR.w) { achFoldAll(!achAllOpen()); achScroll = 0; SFX.play('menu'); return; }   // v0.78.3
+  const A = achLayout(); if (p.y < A.top || p.y > A.bot) return; const yc = p.y - A.top + achScroll, R = A.rows.find(q => yc >= q.y && yc < q.y + q.h); if (!R) return;
+  if (R.sec && achSecDone(R)) { achPeek[R.si] = !achPeek[R.si]; SFX.play('menu'); return; }   // v0.78.0: ukończona sekcja – podgląd zdobytych kart
+  if (R.sec) { ACHUI.fold[R.si] = !ACHUI.fold[R.si]; saveJSON('galaxy_ach_ui', ACHUI); SFX.play('menu'); return; }   // v0.78.0: zwiń / rozwiń sekcję
+  const i = R.i;
   if (i >= 0 && i < ACH.length) { achPop = i; SFX.play('menu'); }
 }
 function achTier(a, k, v = achVal(a)) { const th = a.tiers[k][0]; return a.kind === 'set' ? (v || []).includes(th) : a.kind === 'time' ? v > 0 && v < th : a.kind === 'flag' ? v >= 1 : v >= th; }
@@ -5068,7 +5073,46 @@ function achDescLines(a) { return wrapLines(a.d, L.fx + L.fw - 70 - 10 - (SX() +
 function achHeadH(n) { return Math.max(ACHC.icon, 8 + ACHC.title + 12 + n * ACHC.descLh + (n > 1 ? 16 : 0)); }   // v0.73.1: odstęp pod opisem w 2 liniach
 function achCardH(a) { const hh = achHeadH(achDescLines(a).length);
   return ACHC.pad + hh + (achBarred(a) ? ACHC.bar : a.kind === 'time' ? 60 : 8) + a.tiers.length * ACHC.tierLh + ACHC.pad + 12; }
-function achLayout() { const top = L.fy + 380, bot = L.fy + L.fh - 30, ys = []; let acc = 0; for (const a of ACH) { ys.push(acc); acc += achCardH(a); } return { top, bot, ys, contentH: acc }; }
+const ACH_SECTIONS = [['Kampania', ['camp', 'campNC', 'clean', 'fullSq', 'streakB']], ['Bossowie', ['bossClean', 'bossLeft']], ['Łowca', ['kills', 'kami', 'diveArm', 'shieldX', 'splitN']],   // v0.78.0: sekcje ekranu osiągnięć
+  ['Refleks i obrona', ['proj', 'rock', 'nearMiss3', 'lastSec']], ['Precyzja i tempo', ['acc100', 'bonus', 'fast3']], ['Taktyka', ['medic', 'medicLast', 'firstSG', 'split2']], ['Kapsuły', ['capsN', 'capsB', 'capsP']], ['Trening', ['trainB', 'trainBoss']]];
+let ACHUI = loadJSON('galaxy_ach_ui', { fold: {}, hide: false });   // zwinięte sekcje, „ukryj zdobyte” – zapamiętane
+const achFull = a => achDone(a) === a.tiers.length;
+const ACH_SEC_H = 92;
+function achLayout() { const top = L.fy + 500, bot = L.fy + L.fh - 30, rows = []; let acc = 0;
+  ACH_SECTIONS.forEach(([name, ids], si) => { const list = ids.map(id => ACH.find(a => a.id === id)).filter(Boolean);
+    rows.push({ sec: true, si, name, list, y: acc, h: ACH_SEC_H }); acc += ACH_SEC_H;
+    const full = ACHUI.hide && list.every(achFull), open = full ? achPeek[si] : !ACHUI.fold[si];
+    if (open) for (const a of list) { if (ACHUI.hide && achFull(a) && !full) continue; const h = achCardH(a); rows.push({ a, i: ACH.indexOf(a), y: acc, h }); acc += h; }
+    acc += 14; });
+  return { top, bot, rows, contentH: acc }; }
+let achPeek = {};   // v0.78.0: rozwinięte ukończone sekcje (do zamknięcia ekranu)
+const achSecOpen = si => { const ids = ACH_SECTIONS[si][1], full = ACHUI.hide && ids.every(id => achFull(ACH.find(a => a.id === id))); return full ? !!achPeek[si] : !ACHUI.fold[si]; };   // v0.78.3
+const achAllOpen = () => ACH_SECTIONS.every((x, si) => achSecOpen(si));
+function achFoldAll(open) { ACHUI.fold = {}; achPeek = {}; ACH_SECTIONS.forEach((x, si) => { if (open) achPeek[si] = true; else ACHUI.fold[si] = true; }); saveJSON('galaxy_ach_ui', ACHUI); }   // v0.78.3: rozwiń / zwiń wszystko
+function achAllRect() { return { x: SX() - 20, y: L.fy + 432, w: 330, h: 50 }; }
+const achSecDone = R => ACHUI.hide && R.list.every(achFull);   // v0.78.0: sekcja ukończona i ukryta – sam nagłówek
+function drawAchSec(R, y, x0, xr) {                                // v0.78.0: nagłówek sekcji – nazwa, zdobyte / wszystkie, punkty, strzałka zwijania
+  const done = R.list.filter(achFull).length, pts = R.list.reduce((s2, a) => { const v = achVal(a); return s2 + a.tiers.reduce((q, t, k) => q + (achTier(a, k, v) ? t[1] : 0), 0); }, 0), max = R.list.reduce((s2, a) => s2 + a.tiers.reduce((q, t) => q + t[1], 0), 0), fold = !!ACHUI.fold[R.si], cy = y + R.h / 2 + 4, all = achSecDone(R);
+  if (all) { ctx.strokeStyle = PREM_GOLD; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x0 - 11, cy); ctx.lineTo(x0 - 3, cy + 9); ctx.lineTo(x0 + 12, cy - 10); ctx.stroke(); ctx.lineCap = 'butt'; }   // v0.78.0: ukończona sekcja przy „Ukryj zdobyte” – ✓ zamiast strzałki
+  else { ctx.fillStyle = CFG.colors.ship; ctx.save(); ctx.translate(x0 - 2, cy); if (!fold) ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(-7, -11); ctx.lineTo(9, 0); ctx.lineTo(-7, 11); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  text(R.name.toUpperCase(), x0 + 26, cy, 32, all ? PREM_GOLD : CFG.colors.text, '800', 'left');
+  if (all) { ctx.font = `800 32px ${FONT}`; const nw = ctx.measureText(R.name.toUpperCase()).width; text(achPeek[R.si] ? 'wszystko zdobyte ▴' : 'wszystko zdobyte ▾', x0 + 26 + nw + 16, cy + 2, 22, CFG.colors.muted, '600', 'left'); }
+  text(`${done} / ${R.list.length}`, xr - 10, cy - 12, 30, done === R.list.length ? PREM_GOLD : CFG.colors.ship, '800', 'right');
+  text(`${fmtPts(pts)} / ${fmtPts(max)} pkt`, xr - 10, cy + 20, 20, CFG.colors.muted, '600', 'right');
+  ctx.fillStyle = '#1d2440'; ctx.fillRect(x0 - 20, y + R.h - 6, L.fw - 100, 2);
+}
+function achSwitchRect() { const x0 = SX(), xr = L.fx + L.fw - 70; return { x: xr - 96, y: L.fy + 372, w: 86, h: 46 }; }
+function drawAchBar(x0, xr) {                                      // v0.78.0: pod rangą – zdobyte / wszystkie i przełącznik „Ukryj zdobyte”
+  const done = ACH.filter(achFull).length, y = L.fy + 395, S = achSwitchRect();
+  text('Zdobyte', x0, y, 26, CFG.colors.muted, '600', 'left'); ctx.font = `600 26px ${FONT}`; const w0 = ctx.measureText('Zdobyte ').width;
+  text(`${done} / ${ACH.length}`, x0 + w0, y, 28, done === ACH.length ? PREM_GOLD : CFG.colors.text, '800', 'left');
+  text('Ukryj zdobyte', S.x - 18, y, 26, ACHUI.hide ? CFG.colors.text : CFG.colors.muted, '600', 'right');
+  roundRectPath(S.x, S.y, S.w, S.h, S.h / 2); ctx.fillStyle = ACHUI.hide ? CFG.colors.ship : '#1c2440'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = ACHUI.hide ? CFG.colors.ship : '#3a4568'; ctx.stroke();
+  ctx.fillStyle = ACHUI.hide ? '#ffffff' : '#8590a8'; ctx.beginPath(); ctx.arc(ACHUI.hide ? S.x + S.w - S.h / 2 : S.x + S.h / 2, S.y + S.h / 2, S.h / 2 - 6, 0, Math.PI * 2); ctx.fill();
+  const op = achAllOpen(), cy = L.fy + 457; ctx.fillStyle = CFG.colors.ship;   // v0.78.3: rozwiń / zwiń wszystko – podwójna strzałka + napis
+  for (const d of [-7, 7]) { ctx.save(); ctx.translate(x0 - 2, cy + d * (op ? -1 : 1)); ctx.rotate(op ? -Math.PI / 2 : Math.PI / 2); ctx.beginPath(); ctx.moveTo(-6, -9); ctx.lineTo(7, 0); ctx.lineTo(-6, 9); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  text(op ? 'ZWIŃ WSZYSTKO' : 'ROZWIŃ WSZYSTKO', x0 + 26, cy + 1, 24, CFG.colors.ship, '700', 'left');
+}
 function drawAch() {
   drawScreenBg(); const x0 = SX(), xr = L.fx + L.fw - 70, P = achPoints(), r = rankOf(P), nx = RANKS[r + 1];
   drawHeader('Osiągnięcia', true, `${fmtPts(P)} pkt`);
@@ -5081,11 +5125,13 @@ function drawAch() {
     ctx.fillStyle = '#1c2440'; ctx.fillRect(bx, cy + 38, bw, 10); ctx.fillStyle = CFG.colors.ship; ctx.fillRect(bx, cy + 38, bw * u, 10);
     text(`do rangi ${nx[0]}: ${fmtPts(nx[1] - P)} pkt`, bx, cy + 72, 22, CFG.colors.muted, '600', 'left'); text(`${fmtPts(P)} / ${fmtPts(nx[1])}`, xr - 10, cy + 72, 22, CFG.colors.muted, '600', 'right'); }
   else text('najwyższa ranga!', x0 + 150, cy + 50, 26, PREM_GOLD, '700', 'left');
+  drawAchBar(x0, xr);
   // lista – każda karta: grafika, nazwa, opis, medale stopni z progami, postęp, punkty
   const A = achLayout(); achScroll = clamp(achScroll, 0, Math.max(0, A.contentH - (A.bot - A.top)));
   ctx.save(); ctx.beginPath(); ctx.rect(L.fx, A.top, L.fw, A.bot - A.top); ctx.clip();
-  ACH.forEach((a, i) => {
-    const y = A.top + A.ys[i] - achScroll, H = achCardH(a); if (y > A.bot || y + H < A.top) return;
+  A.rows.forEach(R => {
+    if (R.sec) { const ys = A.top + R.y - achScroll; if (ys < A.bot && ys + R.h > A.top) drawAchSec(R, ys, x0, xr); return; }
+    const a = R.a, i = R.i, y = A.top + R.y - achScroll, H = R.h; if (y > A.bot || y + H < A.top) return;
     const v = achVal(a), n = achDone(a), all = n === a.tiers.length, kinds = medalsFor(a.tiers.length);
     let hk = -1; a.tiers.forEach((t, k) => { if (achTier(a, k, v)) hk = k; });
     const top = kinds[Math.max(0, hk)], frame = n === 0 ? '#202842' : all ? '#6a5520' : '#2a3352', cw = L.fw - 100;
@@ -5119,7 +5165,7 @@ function drawAch() {
   if (achPop >= 0) drawAchPop(A, x0);
 }
 function drawAchPop(A, x0) {                                     // v0.72.9: opis osiągnięcia jak podpowiedź samouczka (niezależnie od ustawień)
-  const a = ACH[achPop], cy0 = A.top + A.ys[achPop] - achScroll, card = { x: x0 - 20, y: cy0 + 6, w: L.fw - 100, h: achCardH(a) - 12 };
+  const a = ACH[achPop], RR = A.rows.find(q => q.i === achPop); if (!RR) { achPop = -1; return; } const cy0 = A.top + RR.y - achScroll, card = { x: x0 - 20, y: cy0 + 6, w: L.fw - 100, h: achCardH(a) - 12 };
   ctx.save(); roundRectPath(card.x - 6, card.y - 6, card.w + 12, card.h + 12, 22); ctx.rect(0, 0, LW, LH); ctx.fillStyle = 'rgba(7,11,24,0.74)'; ctx.fill('evenodd');   // v0.76.7: karta niezaciemniona (roundRectPath zaczyna nową ścieżkę)
   ctx.setLineDash([14, 10]); ctx.lineWidth = 4; ctx.strokeStyle = CFG.colors.ship; roundRectPath(card.x - 6, card.y - 6, card.w + 12, card.h + 12, 22); ctx.stroke(); ctx.setLineDash([]);
   const pad = 34, w = L.fw - 100, lines = wrapLines(ACH_INFO[a.id] || a.d, w - 2 * pad, 32), lh = 44, trL = a.tr === true ? '✓ Liczy się także w trybie treningowym.' : a.tr === false ? '✗ Tryb treningowy nie jest akceptowany w tym osiągnięciu.' : null, h = pad * 2 + 52 + lines.length * lh + (trL ? 56 : 0) + 46;   // v0.76.7: informacja o treningu na dole
@@ -5133,7 +5179,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.77.0 · 2026-12-06", "items": ["11 nowych osiągnięć: Łamacz tarcz, W ostatniej chwili, Rozpadający się, Rozbijacz, Mistrz serii, O mały włos, Zaklinacz czasu, Zbieracz kapsuł, Kolekcjoner Basic, Kolekcjoner Premium, Pełna eskadra (razem 1075 pkt – w sumie do zdobycia 5190 pkt).", "Poprawka (zgłoszenie testera): odpalenie bomby uruchamia czas poziomu – nie da się już ukończyć poziomu w 0 s, zrzucając bombę, zanim eskadra stanie w szyku."]}, {"v": "v0.76.7 · 2026-12-06", "items": ["Osiągnięcia zaliczane także w treningu: As przestworzy, Pogromca kamikaze, Łowca nurków, Obrona przeciwlotnicza, Tarcza antyrakietowa, Wyścig z czasem, Za jednym zamachem, Snajper, Cele priorytetowe.", "W opisie osiągnięcia (po dotknięciu karty) na dole informacja: „Liczy się także w trybie treningowym” albo „Tryb treningowy nie jest akceptowany” (Nietykalny, Pogromca bossa, Bez leczenia, Ostatni medyk).", "Za jednym zamachem: progi 1 / 2 / 3 / 4 / 5 przeciwników.", "Snajper: bez minimalnej liczby strzałów – wystarczy ukończyć poziom ze 100% celności.", "Poprawka: karta z otwartym opisem nie jest już przyciemniona."]}, {"v": "v0.76.6 · 2026-12-06", "items": ["Poziom 49 – czwarta wersja układu: w 1. rzędzie dwa myśliwce z pancerzem 4, w 2. rzędzie zwykłe myśliwce zamiast rozdzielaczy, w 4. rzędzie rozdzielacze i kasetowi; układ nie jest już całkiem symetryczny (3. rząd)."]}, {"v": "v0.76.5 · 2026-12-06", "items": ["Poziom 49 – kolejna wersja układu: w środku 2. rzędu rozdzielacz, w 4. rzędzie dwa myśliwce pancerne, w 5. rzędzie zwykłe myśliwce i trzech strzelców w środku."]}, {"v": "v0.76.4 · 2026-12-06", "items": ["Poziom 49 – poprawiony układ: w 2. rzędzie rozdzielacze zamiast części dwójkowych, 4. rząd same dwójkowe, medycy tylko w trzech górnych rzędach."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.78.2 · 2026-12-06", "items": ["Menu: przy wskazaniu / naciśnięciu pozycji podmenu podświetla się tylko jej nazwa – strzałka i kółko zostają w kolorze gałęzi."]}, {"v": "v0.78.1 · 2026-12-06", "items": ["Poprawka: na ekranie powitalnym myśliwiec czołowy w stylu „spirala” zatrzymywał się do góry nogami i przeskakiwał do właściwej pozycji dopiero po pokazaniu menu – teraz kończy lot dziobem w dół."]}, {"v": "v0.78.0 · 2026-12-06", "items": ["Ekran osiągnięć podzielony na sekcje: Kampania, Bossowie, Łowca, Refleks i obrona, Precyzja i tempo, Taktyka, Kapsuły, Trening. Nagłówek sekcji pokazuje zdobyte / wszystkie i punkty; dotknięcie zwija sekcję do jednej linii.", "Pod rangą: licznik „Zdobyte X / 28” i przełącznik „Ukryj zdobyte” – chowa osiągnięcia ze wszystkimi progami.", "Gdy cała sekcja jest zdobyta, a ukrywanie włączone, zostaje złoty nagłówek z ✓ i „wszystko zdobyte”; dotknięcie pokazuje zdobyte karty.", "Gra pamięta zwinięte sekcje i stan przełącznika."]}, {"v": "v0.77.0 · 2026-12-06", "items": ["11 nowych osiągnięć: Łamacz tarcz, W ostatniej chwili, Rozpadający się, Rozbijacz, Mistrz serii, O mały włos, Zaklinacz czasu, Zbieracz kapsuł, Kolekcjoner Basic, Kolekcjoner Premium, Pełna eskadra (razem 1075 pkt – w sumie do zdobycia 5190 pkt).", "Poprawka (zgłoszenie testera): odpalenie bomby uruchamia czas poziomu – nie da się już ukończyć poziomu w 0 s, zrzucając bombę, zanim eskadra stanie w szyku."]}, {"v": "v0.76.7 · 2026-12-06", "items": ["Osiągnięcia zaliczane także w treningu: As przestworzy, Pogromca kamikaze, Łowca nurków, Obrona przeciwlotnicza, Tarcza antyrakietowa, Wyścig z czasem, Za jednym zamachem, Snajper, Cele priorytetowe.", "W opisie osiągnięcia (po dotknięciu karty) na dole informacja: „Liczy się także w trybie treningowym” albo „Tryb treningowy nie jest akceptowany” (Nietykalny, Pogromca bossa, Bez leczenia, Ostatni medyk).", "Za jednym zamachem: progi 1 / 2 / 3 / 4 / 5 przeciwników.", "Snajper: bez minimalnej liczby strzałów – wystarczy ukończyć poziom ze 100% celności.", "Poprawka: karta z otwartym opisem nie jest już przyciemniona."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -7306,7 +7352,7 @@ buildDevPanel();
 
 // Hak testowy
 achInit();                                                    // v0.72.0
-window.__galaxy = { pauseItems, bombLaunch, spawnMinis, get CFG() { return CFG; }, get menu() { return menu; }, get INTRO() { return INTRO; }, set achOpen(v) { achOpen = v; }, get achOpen() { return achOpen; }, set achMock(v) { ACH_MOCK = v; }, get ACHV() { return ACHV; }, set ACHV(v) { ACHV = v; }, get achToasts() { return achToasts; }, achCheck, achPoints, rankOf, achVal: id => achVal(ACH.find(a => a.id === id)), menuItems, menuGo, INTRO, FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
+window.__galaxy = { introLead,  pauseItems, bombLaunch, spawnMinis, get CFG() { return CFG; }, get menu() { return menu; }, get INTRO() { return INTRO; }, set achOpen(v) { achOpen = v; }, get achOpen() { return achOpen; }, set achMock(v) { ACH_MOCK = v; }, get ACHV() { return ACHV; }, set ACHV(v) { ACHV = v; }, get achToasts() { return achToasts; }, achCheck, achPoints, rankOf, achVal: id => achVal(ACH.find(a => a.id === id)), menuItems, menuGo, INTRO, FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
   setDiffMode(m) { DIFF_MODE = m; }, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, ring, ringPoints, ringTap, ringBand, ringGo, ringUpdate, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
   trainStart, openTrain, trainTap: p => trainTap(p), trainOpt, trainEff, trainMaxLv, get trainOpen() { return trainOpen; }, set trainOpen(v) { trainOpen = v; }, get trainRec() { return trainRec; }, get endInfo() { return endInfo; }, trainSetupLayout, trainList, trainGridTap: p => trainGridTap(p), get trainScroll() { return trainScroll; }, set trainScroll(v) { trainScroll = v; }, trainShrinkOk, trainPrepare, trainEndTap: p => trainEndTap(p),
   startGame, newGame, update, render, addScore, destroyPlayer, destroyFighter, setupLevel, bossDie, openStats, statsRows, get statsOpen() { return statsOpen; }, set statsScroll(v) { statsScroll = v; }, get lastStats() { return lastStats; },

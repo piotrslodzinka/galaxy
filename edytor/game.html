@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.78.2
+//  GALAXY – prototyp v0.78.3
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.78.2',
+  version: 'v0.78.3',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
@@ -4971,6 +4971,7 @@ function achTap(p) {
   if (achPop >= 0) { achPop = -1; return; }                      // v0.72.9: opis zamyka każde dotknięcie
   if (backHit(p)) { achOpen = false; achPeek = {}; SFX.play('menu'); return; }
   const S = achSwitchRect(); if (p.y >= S.y - 20 && p.y <= S.y + S.h + 20 && p.x >= S.x - 300) { ACHUI.hide = !ACHUI.hide; saveJSON('galaxy_ach_ui', ACHUI); SFX.play('menu'); return; }   // v0.78.0: przełącznik
+  const AR = achAllRect(); if (p.y >= AR.y && p.y <= AR.y + AR.h && p.x >= AR.x && p.x <= AR.x + AR.w) { achFoldAll(!achAllOpen()); achScroll = 0; SFX.play('menu'); return; }   // v0.78.3
   const A = achLayout(); if (p.y < A.top || p.y > A.bot) return; const yc = p.y - A.top + achScroll, R = A.rows.find(q => yc >= q.y && yc < q.y + q.h); if (!R) return;
   if (R.sec && achSecDone(R)) { achPeek[R.si] = !achPeek[R.si]; SFX.play('menu'); return; }   // v0.78.0: ukończona sekcja – podgląd zdobytych kart
   if (R.sec) { ACHUI.fold[R.si] = !ACHUI.fold[R.si]; saveJSON('galaxy_ach_ui', ACHUI); SFX.play('menu'); return; }   // v0.78.0: zwiń / rozwiń sekcję
@@ -5077,7 +5078,7 @@ const ACH_SECTIONS = [['Kampania', ['camp', 'campNC', 'clean', 'fullSq', 'streak
 let ACHUI = loadJSON('galaxy_ach_ui', { fold: {}, hide: false });   // zwinięte sekcje, „ukryj zdobyte” – zapamiętane
 const achFull = a => achDone(a) === a.tiers.length;
 const ACH_SEC_H = 92;
-function achLayout() { const top = L.fy + 450, bot = L.fy + L.fh - 30, rows = []; let acc = 0;
+function achLayout() { const top = L.fy + 500, bot = L.fy + L.fh - 30, rows = []; let acc = 0;
   ACH_SECTIONS.forEach(([name, ids], si) => { const list = ids.map(id => ACH.find(a => a.id === id)).filter(Boolean);
     rows.push({ sec: true, si, name, list, y: acc, h: ACH_SEC_H }); acc += ACH_SEC_H;
     const full = ACHUI.hide && list.every(achFull), open = full ? achPeek[si] : !ACHUI.fold[si];
@@ -5085,6 +5086,10 @@ function achLayout() { const top = L.fy + 450, bot = L.fy + L.fh - 30, rows = []
     acc += 14; });
   return { top, bot, rows, contentH: acc }; }
 let achPeek = {};   // v0.78.0: rozwinięte ukończone sekcje (do zamknięcia ekranu)
+const achSecOpen = si => { const ids = ACH_SECTIONS[si][1], full = ACHUI.hide && ids.every(id => achFull(ACH.find(a => a.id === id))); return full ? !!achPeek[si] : !ACHUI.fold[si]; };   // v0.78.3
+const achAllOpen = () => ACH_SECTIONS.every((x, si) => achSecOpen(si));
+function achFoldAll(open) { ACHUI.fold = {}; achPeek = {}; ACH_SECTIONS.forEach((x, si) => { if (open) achPeek[si] = true; else ACHUI.fold[si] = true; }); saveJSON('galaxy_ach_ui', ACHUI); }   // v0.78.3: rozwiń / zwiń wszystko
+function achAllRect() { return { x: SX() - 20, y: L.fy + 432, w: 330, h: 50 }; }
 const achSecDone = R => ACHUI.hide && R.list.every(achFull);   // v0.78.0: sekcja ukończona i ukryta – sam nagłówek
 function drawAchSec(R, y, x0, xr) {                                // v0.78.0: nagłówek sekcji – nazwa, zdobyte / wszystkie, punkty, strzałka zwijania
   const done = R.list.filter(achFull).length, pts = R.list.reduce((s2, a) => { const v = achVal(a); return s2 + a.tiers.reduce((q, t, k) => q + (achTier(a, k, v) ? t[1] : 0), 0); }, 0), max = R.list.reduce((s2, a) => s2 + a.tiers.reduce((q, t) => q + t[1], 0), 0), fold = !!ACHUI.fold[R.si], cy = y + R.h / 2 + 4, all = achSecDone(R);
@@ -5104,6 +5109,9 @@ function drawAchBar(x0, xr) {                                      // v0.78.0: p
   text('Ukryj zdobyte', S.x - 18, y, 26, ACHUI.hide ? CFG.colors.text : CFG.colors.muted, '600', 'right');
   roundRectPath(S.x, S.y, S.w, S.h, S.h / 2); ctx.fillStyle = ACHUI.hide ? CFG.colors.ship : '#1c2440'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = ACHUI.hide ? CFG.colors.ship : '#3a4568'; ctx.stroke();
   ctx.fillStyle = ACHUI.hide ? '#ffffff' : '#8590a8'; ctx.beginPath(); ctx.arc(ACHUI.hide ? S.x + S.w - S.h / 2 : S.x + S.h / 2, S.y + S.h / 2, S.h / 2 - 6, 0, Math.PI * 2); ctx.fill();
+  const op = achAllOpen(), cy = L.fy + 457; ctx.fillStyle = CFG.colors.ship;   // v0.78.3: rozwiń / zwiń wszystko – podwójna strzałka + napis
+  for (const d of [-7, 7]) { ctx.save(); ctx.translate(x0 - 2, cy + d * (op ? -1 : 1)); ctx.rotate(op ? -Math.PI / 2 : Math.PI / 2); ctx.beginPath(); ctx.moveTo(-6, -9); ctx.lineTo(7, 0); ctx.lineTo(-6, 9); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  text(op ? 'ZWIŃ WSZYSTKO' : 'ROZWIŃ WSZYSTKO', x0 + 26, cy + 1, 24, CFG.colors.ship, '700', 'left');
 }
 function drawAch() {
   drawScreenBg(); const x0 = SX(), xr = L.fx + L.fw - 70, P = achPoints(), r = rankOf(P), nx = RANKS[r + 1];
