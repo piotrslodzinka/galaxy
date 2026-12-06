@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.70.3
+//  GALAXY – prototyp v0.71.0
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.70.3',
+  version: 'v0.71.0',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
@@ -1304,6 +1304,7 @@ function startGame(level, resume = null) {
   computeLayout();
   newGame(START_LEVEL > 1 ? START_LEVEL : (level || 1));
   g.gid = Date.now().toString(36); g.startLevel = g.level;   // v0.45.0: dane testowe – numer gry
+  g.cpStart = START_LEVEL === 1 && level > 1 && (resume ? !!resume.cp : true);   // v0.71.0: gra od poziomu (punkt kontynuacji) – bez rankingu świata
   // kontynuacja po bossie: start z zapamiętanym wynikiem; progi dodatkowych statków przesunięte bez przyznawania statków
   if (START_LEVEL === 1 && level > 1 && (resume || level <= checkpoint)) {
     const sc = resume ? resume.score : cpScore(level);       // v0.46.0: wynik dla wybranego poziomu (albo z zapisu kontynuacji)
@@ -1331,8 +1332,8 @@ function endGame() {
   if (newRecord) { best = g.score; saveBest(best); }
   endInfo = { level: g.level, score: g.score, newRecord, complete: !!g.campaignDone };   // v0.44.0: kampania ukończona
   const lvR = g.campaignDone ? 51 : Math.min(g.level, 50), gp = !!g.gamePrem || PREM_KEYS.some(k => k !== 'skin3d' && upgOn(k));   // v0.66.4: 51 = 50+ (finał ukończony), inaczej najwyżej 50
-  if (!g.test) { recordScore(g.score, lvR); saveGameStats(); FB.game(g.score, lvR, gp); }   // v0.30.0: tablica wyników – „Twoje”; v0.39.0: statystyki; v0.66.0: Firebase
-  endInfo.rank = FB.on && !g.test && g.score > 0 ? { world: null } : null; { const E = endInfo; if (E.rank) FB.todayRank(g.score).then(r => { E.rank.world = r; E.rank.done = true; }); }   // v0.66.0: prawdziwe miejsce dziś
+  if (!g.test) { recordScore(g.score, lvR); saveGameStats(); if (!g.cpStart) FB.game(g.score, lvR, gp); }   // v0.71.0: gra od poziomu – tylko „Twoje”   // v0.30.0: tablica wyników – „Twoje”; v0.39.0: statystyki; v0.66.0: Firebase
+  endInfo.rank = FB.on && !g.test && g.score > 0 ? { world: null, cp: !!g.cpStart } : null; { const E = endInfo; if (E.rank && !E.rank.cp) FB.todayRank(g.score).then(r => { E.rank.world = r; E.rank.done = true; }); }   // v0.66.0: prawdziwe miejsce dziś
   state = 'end';
   endShownAt = performance.now();
 }
@@ -2050,7 +2051,7 @@ function updateDive(f, dt) {
 function saveResume() {                                     // v0.46.0: zapis na starcie poziomu (do „Kontynuuj”)
   if (!g || g.test || g.train || START_LEVEL > 1) return;
   resumeSave = { level: g.level, score: g.score, reserve: g.reserve, ex: [g.extraLeft, g.extraNeed, g.extraGap], pods: g.pods ? { ...g.pods } : null, rapid: g.rapid || 0,
-    rapidSlots: g.rapidSlots || CFG.rapidSlotsBase, shrunk: !!g.shrunk, full: !!g.fullArm, rapidGuard: g.rapidGuard || 0, rockets: !!g.rockets, gp: !!g.gamePrem, bomb: g.bombCharge || 0, aura: g.pAuraCharge || 0, mode: DIFF_MODE, v: CFG.version };
+    rapidSlots: g.rapidSlots || CFG.rapidSlotsBase, shrunk: !!g.shrunk, full: !!g.fullArm, rapidGuard: g.rapidGuard || 0, rockets: !!g.rockets, gp: !!g.gamePrem, cp: !!g.cpStart, bomb: g.bombCharge || 0, aura: g.pAuraCharge || 0, mode: DIFF_MODE, v: CFG.version };
   saveJSON('galaxy_resume', resumeSave);
 }
 function clearResume() { resumeSave = null; saveJSON('galaxy_resume', null); }
@@ -4304,9 +4305,9 @@ const startButtons = () => [{ b: buttonRect(LH * 0.545), label: 'Nowa gra', leve
 function endLayout() {                                         // v0.47.0
   const rows = [['Poziom', endInfo.complete ? '50 + finał' : `LEVEL ${endInfo.level}`], ['Wynik', fmtPts(endInfo.score)],
     ['Najlepszy', endInfo.newRecord ? `${fmtPts(best)} · nowy rekord!` : fmtPts(best), endInfo.newRecord ? CFG.colors.accent : null]];
-  if (endInfo.rank) rows.push(['Świat dziś', endInfo.rank.world ? `${fmtNum(endInfo.rank.world)}. miejsce` : endInfo.rank.done ? '—' : '…', CFG.colors.ship]);   // v0.66.0: z Firebase
+  if (endInfo.rank) rows.push(['Świat dziś', endInfo.rank.cp ? 'nie liczy się' : endInfo.rank.world ? `${fmtNum(endInfo.rank.world)}. miejsce` : endInfo.rank.done ? '—' : '…', endInfo.rank.cp ? CFG.colors.muted : CFG.colors.ship]);   // v0.71.0   // v0.66.0: z Firebase
   const sep = L.fy + 220 + rows.length * 62, y0 = sep + 100, items = [{ key: 'new', icon: 'play', label: 'Zagraj od nowa', col: CFG.colors.ship }];
-  if (checkpoint > 1) items.push({ key: 'cp', icon: 'lv', label: `Od poziomu ${checkpoint}`, info: `${fmtPts(cpScore(checkpoint))} pkt`, level: checkpoint });
+  if (checkpoint > 1) items.push({ key: 'cp', icon: 'lv', label: `Od poziomu ${checkpoint}`, info: `${fmtPts(cpScore(checkpoint))} pkt · bez rankingu`, level: checkpoint });   // v0.71.0
   items.push({ key: 'board', icon: 'cup', label: 'Wyniki' }, { key: 'stats', icon: 'chart', label: 'Statystyki' }, { key: 'menu', icon: 'home', label: 'Menu' });
   const st = Math.min(112, (L.fy + L.fh - 70 - y0) / Math.max(1, items.length - 1));   // niski ekran – ciaśniej
   items.forEach((m, i) => m.y = y0 + i * st);
@@ -4521,7 +4522,7 @@ function menuItems() {
       const cps = START_LEVEL === 1 ? cpLevels() : [];
       if (cps.length) {
         it.push({ key: 'from', lvl: 1, icon: 'lv', label: 'Start od poziomu', expand: menu.sub === 'from' });
-        if (menu.sub === 'from') for (const l of cps) it.push({ key: 'lv' + l, lvl: 2, icon: 'dot', label: `Level ${l}`, info: `${fmtPts(cpScore(l))} pkt`, level: l });
+        if (menu.sub === 'from') { it.push({ key: 'fromNote', lvl: 2, note: true, label: 'nie liczy się do rankingu świata – wynik zobaczysz w „Twoje”' }); for (const l of cps) it.push({ key: 'lv' + l, lvl: 2, icon: 'dot', label: `Level ${l}`, info: `${fmtPts(cpScore(l))} pkt`, level: l }); }   // v0.71.0
       }
     } else for (const [id, name] of ABOUT_SECTIONS) it.push({ key: 'page:' + id, lvl: 1, icon: 'dot', label: name, page: id });
   }
@@ -4549,10 +4550,10 @@ function drawMenu(now) {
     const x = x0 + m.lvl * 80, active = (m.lvl === 0 && menu.open === m.key) || (m.key === 'from' && menu.sub === 'from');
     const gold = m.key === 'premium';                         // v0.49.0: Premium wyróżnione złotem
     const dim = m.lvl === 0 && dimAll && !active, col = active ? CFG.colors.ship : dim ? '#4a5573' : gold ? PREM_GOLD : W, icol = active ? CFG.colors.ship : dim ? '#4a5573' : gold ? PREM_GOLD : CFG.colors.muted;
-    const fs = m.lvl === 0 ? 37.5 : m.lvl === 1 ? 32 : 30;    // v0.64.0: o 25% mniejsze, bez pogrubienia, bez ikonek, wyśrodkowane, małe litery
+    const fs = m.note ? 22 : m.lvl === 0 ? 37.5 : m.lvl === 1 ? 32 : 30;    // v0.64.0: o 25% mniejsze, bez pogrubienia, bez ikonek, wyśrodkowane, małe litery
     ctx.globalAlpha = P.a;
-    const lab = (m.label + (m.info ? ' · ' + m.info : '')).toLowerCase();
-    text(lab, L.fx + L.fw / 2, m.y, fs, active ? CFG.colors.ship : m.lvl === 1 ? W : CFG.colors.muted, '400', 'center');
+    const lab = m.note ? m.label : (m.label + (m.info ? ' · ' + m.info : '')).toLowerCase();
+    text(lab, L.fx + L.fw / 2, m.y, fs, m.note ? PREM_GOLD : active ? CFG.colors.ship : m.lvl === 1 ? W : CFG.colors.muted, '400', 'center');
     ctx.globalAlpha = 1;
   }
   ctx.restore();
@@ -4585,11 +4586,12 @@ function menuTap(p) {
   if (m.key === 'cont') { startGame(resumeSave.level, resumeSave); return; }
   if (m.key === 'new') { startGame(1); return; }
   if (m.key === 'from') { menu.sub = menu.sub === 'from' ? null : 'from'; return; }
+  if (m.note) return;
   if (m.level) { startGame(m.level); return; }
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.70.3 · 2026-12-06", "items": ["Przyciski pauzy i dźwięku w czasie gry dwa razy większe (w pauzie i w menu bez zmian)."]}, {"v": "v0.70.2 · 2026-12-06", "items": ["Numer wersji w menu jeszcze większy (20); w grze – największy, jaki mieści pas pod ramką (razem z licznikiem klatek)."]}, {"v": "v0.70.1 · 2026-12-06", "items": ["Numer wersji większy (14 zamiast 10); w menu wyżej – nad dolną krawędzią ekranu, żeby był widoczny na telefonie."]}, {"v": "v0.70.0 · 2026-12-06", "items": ["Ekran ładowania: ostatni element paska to myśliwiec.", "Wejście menu po ładowaniu: logo i pasek znikają, a myśliwiec z paska zmienia się w bryłę 3D, obraca w locie i zajmuje czołowe miejsce okręgu (graj); pozostałe myśliwce wlatują na swoje miejsca z losowych kierunków; potem pojawiają się napisy (z przyciemnieniem zależnym od miejsca na okręgu). Dopiero wtedy menu reaguje na dotyk i wysuwa się podmenu.", "Tło rusza warstwami: najpierw najdalsza, każda kolejna (bliższa) trochę później; na końcu planety, asteroidy i eskadry."]}, {"v": "v0.69.0 · 2026-12-06", "items": ["Ekran ładowania pokazuje prawdziwy postęp: font, modele 3D (w Skin 3D z przygotowaniem grafiki) i połączenie z serwerem gry. Trwa co najmniej 1 s (żeby logo było widać), najwyżej 6 s – potem gra rusza, nawet gdy serwer nie odpowiada. Wcześniej zawsze sztuczne 2 s."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.71.0 · 2026-12-06", "items": ["Gra rozpoczęta od poziomu (Start od poziomu, „Od poziomu N” na końcu gry) nie liczy się do rankingu świata – wynik trafia tylko do „Twoje”. Informacja przy „Start od poziomu” i przy „Od poziomu N”; na końcu takiej gry „Świat dziś: nie liczy się”. Kontynuacja takiej gry też się nie liczy."]}, {"v": "v0.70.3 · 2026-12-06", "items": ["Przyciski pauzy i dźwięku w czasie gry dwa razy większe (w pauzie i w menu bez zmian)."]}, {"v": "v0.70.2 · 2026-12-06", "items": ["Numer wersji w menu jeszcze większy (20); w grze – największy, jaki mieści pas pod ramką (razem z licznikiem klatek)."]}, {"v": "v0.70.1 · 2026-12-06", "items": ["Numer wersji większy (14 zamiast 10); w menu wyżej – nad dolną krawędzią ekranu, żeby był widoczny na telefonie."]}, {"v": "v0.70.0 · 2026-12-06", "items": ["Ekran ładowania: ostatni element paska to myśliwiec.", "Wejście menu po ładowaniu: logo i pasek znikają, a myśliwiec z paska zmienia się w bryłę 3D, obraca w locie i zajmuje czołowe miejsce okręgu (graj); pozostałe myśliwce wlatują na swoje miejsca z losowych kierunków; potem pojawiają się napisy (z przyciemnieniem zależnym od miejsca na okręgu). Dopiero wtedy menu reaguje na dotyk i wysuwa się podmenu.", "Tło rusza warstwami: najpierw najdalsza, każda kolejna (bliższa) trochę później; na końcu planety, asteroidy i eskadry."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
