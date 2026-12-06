@@ -713,5 +713,11 @@
   "hint.type_shield.t": "Nowy wróg: Tarczownik",
   "hint.type_shield.d": "Nie strzela, ale osłania siebie i dwóch sąsiadów łukiem z płyt. Każdy strzał rozbija jedną płytę – przez wyrwę strzały przechodzą. Trafiony Tarczownik traci cały łuk.",
   "hint.type_medic.t": "Nowy wróg: Medyk",
-  "hint.type_medic.d": "Nie strzela, ale co 5 s dokłada wszystkim sąsiadom po kropce pancerza – aż do 4 kropek – i odbudowuje te, które stracili. Pierwsze trafienie niszczy mu krzyż: od tej chwili nie leczy po skosie – tylko sąsiadów z boków, nad i pod sobą. Drugie trafienie go niszczy."
+  "hint.type_medic.d": "Nie strzela, ale co 5 s dokłada wszystkim sąsiadom po kropce pancerza – aż do 4 kropek – i odbudowuje te, które stracili. Pierwsze trafienie niszczy mu krzyż: od tej chwili nie leczy po skosie – tylko sąsiadów z boków, nad i pod sobą. Drugie trafienie go niszczy.",
+  "lang.name": "Polski",
+  "set.lang": "Język",
+  "set.langAuto": "Język telefonu",
+  "set.langTitle": "Język",
+  "fmt.thou": " ",
+  "fmt.dec": ","
 }
