@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.73.0
+//  GALAXY – prototyp v0.73.1
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.73.0',
+  version: 'v0.73.1',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
@@ -4617,11 +4617,13 @@ const ACH = [
   { id: 'bossLeft', t: 'Za jednym zamachem', d: 'Pokonaj bossa, gdy żyją jeszcze przeciwnicy', kind: 'best', tiers: [[1, 20], [2, 40], [3, 60], [5, 80], [8, 100]] },
   { id: 'acc100', t: 'Snajper', d: 'Ukończ poziomy z celnością 100%', kind: 'count', tiers: [[1, 20], [2, 40], [3, 60], [5, 80], [10, 120]] },   // v0.72.2: liczba poziomów ze 100%
   { id: 'medic', t: 'Bez leczenia', d: 'Zestrzel medyka, zanim kogoś uleczy', kind: 'flag', tiers: [[1, 20]] },
+  { id: 'medicLast', t: 'Ostatni medyk', d: 'Zestrzel medyka jako ostatnią jednostkę wroga', kind: 'flag', tiers: [[1, 30]] },   // v0.73.1
+  { id: 'firstSG', t: 'Cele priorytetowe', d: 'Pierwsze 3 zestrzelenia na poziomie: strzelcy lub medycy', kind: 'count', tiers: [[1, 20], [2, 40], [3, 60], [4, 80], [5, 100]] },   // v0.73.1: liczba takich poziomów
   { id: 'trainB', t: 'Szkoła lotnicza', d: 'Ukończ trening Basic na tylu poziomach', kind: 'count', unit: '/ 50', tiers: [[10, 30], [25, 60], [35, 90], [40, 120], [50, 250]] },
   { id: 'trainBoss', t: 'Szybki jak błyskawica', d: 'Trening Basic – Boss 1 (poziom 10) poniżej', kind: 'time', tiers: [[20, 30], [18, 45], [16, 60], [14, 80], [13, 100]] },
 ];
 let achOpen = false, achScroll = 0, achDrag = null;
-const ACH_INFO = {"camp": "Ukończ całą kampanię: przejdź poziom 50 razem z ostatnią, dodatkową falą. Liczy się też gra po „Kontynuuj” i gra rozpoczęta od poziomu.", "campNC": "Ukończ kampanię (poziom 50 z ostatnią falą) w jednej grze rozpoczętej od poziomu 1 – bez „Kontynuuj” i bez startu od poziomu.", "kills": "Liczą się wszystkie zestrzelone myśliwce – w kampanii i w treningu, łącznie ze wszystkich gier. Postęp nigdy nie przepada.", "kami": "Zestrzel pomarańczowego kamikaze w trakcie jego lotu, zanim w Ciebie uderzy. Liczy się łącznie – kampania i trening.", "clean": "Przejdź tyle poziomów kampanii z rzędu w jednej grze, nie tracąc żadnego statku. Utrata statku zeruje serię; liczy się Twoja najdłuższa seria.", "bossClean": "Pokonaj bossa na poziomie 10, 20, 30, 40 lub 50, nie tracąc na tym poziomie żadnego statku. Każdy boss to osobny stopień – w dowolnej kolejności. Tylko kampania.", "diveArm": "Zestrzel myśliwca w trakcie nurkowania (także kamikaze). Stopień to liczba kropek pancerza nad nim; wyższy pancerz zalicza też wszystkie niższe stopnie. Tylko kampania.", "proj": "Zestrzel spadającą bombę kasetową albo rakietę, zanim do Ciebie doleci. Liczy się łącznie – kampania i trening. Miny się nie liczą.", "bonus": "Przejdź poziom kampanii tak szybko, by zdobyć tyle punktów bonusu za czas (pokazuje się na końcu poziomu). Liczy się najlepszy bonus z jednego poziomu.", "bossLeft": "Zestrzel bossa, zanim zniszczysz całą eskortę – liczy się, ilu przeciwników jeszcze żyje w chwili jego zestrzelenia. Tylko kampania.", "acc100": "Ukończ poziom kampanii, trafiając każdym strzałem (100% celności, co najmniej 20 strzałów na poziomie). Liczy się liczba takich poziomów.", "medic": "Zestrzel medyka (z czerwonym krzyżem), zanim uleczy pierwszego myśliwca. Tylko kampania.", "trainB": "Zdobądź rekord czasu w kategorii Basic (zwykłe ulepszenia, bez Premium) na tylu poziomach 1–50. Liczy się trening Basic i przejścia w kampanii z takimi ulepszeniami.", "trainBoss": "W treningu Basic przejdź poziom 10 (Boss 1) szybciej niż podany czas. Liczy się Twój najlepszy czas."};   // v0.72.9: opis po dotknięciu karty
+const ACH_INFO = {"camp": "Ukończ całą kampanię: przejdź poziom 50 razem z ostatnią, dodatkową falą. Liczy się też gra po „Kontynuuj” i gra rozpoczęta od poziomu.", "campNC": "Ukończ kampanię (poziom 50 z ostatnią falą) w jednej grze rozpoczętej od poziomu 1 – bez „Kontynuuj” i bez startu od poziomu.", "kills": "Liczą się wszystkie zestrzelone myśliwce – w kampanii i w treningu, łącznie ze wszystkich gier. Postęp nigdy nie przepada.", "kami": "Zestrzel pomarańczowego kamikaze w trakcie jego lotu, zanim w Ciebie uderzy. Liczy się łącznie – kampania i trening.", "clean": "Przejdź tyle poziomów kampanii z rzędu w jednej grze, nie tracąc żadnego statku. Utrata statku zeruje serię; liczy się Twoja najdłuższa seria.", "bossClean": "Pokonaj bossa na poziomie 10, 20, 30, 40 lub 50, nie tracąc na tym poziomie żadnego statku. Każdy boss to osobny stopień – w dowolnej kolejności. Tylko kampania.", "diveArm": "Zestrzel myśliwca w trakcie nurkowania (także kamikaze). Stopień to liczba kropek pancerza nad nim; wyższy pancerz zalicza też wszystkie niższe stopnie. Tylko kampania.", "proj": "Zestrzel spadającą bombę kasetową albo rakietę, zanim do Ciebie doleci. Liczy się łącznie – kampania i trening. Miny się nie liczą.", "bonus": "Przejdź poziom kampanii tak szybko, by zdobyć tyle punktów bonusu za czas (pokazuje się na końcu poziomu). Liczy się najlepszy bonus z jednego poziomu.", "bossLeft": "Zestrzel bossa, zanim zniszczysz całą eskortę – liczy się, ilu przeciwników jeszcze żyje w chwili jego zestrzelenia. Tylko kampania.", "acc100": "Ukończ poziom kampanii, trafiając każdym strzałem (100% celności, co najmniej 20 strzałów na poziomie). Liczy się liczba takich poziomów.", "medic": "Zestrzel medyka (z czerwonym krzyżem), zanim uleczy pierwszego myśliwca. Tylko kampania.", "medicLast": "Na poziomie kampanii (bez bossa) zestrzel medyka jako ostatniego wroga – po nim poziom się kończy.", "firstSG": "Na jednym poziomie kampanii pierwsze trzy zestrzelone jednostki muszą być strzelcami lub medykami (dowolna mieszanka). Liczy się liczba takich poziomów.", "trainB": "Zdobądź rekord czasu w kategorii Basic (zwykłe ulepszenia, bez Premium) na tylu poziomach 1–50. Liczy się trening Basic i przejścia w kampanii z takimi ulepszeniami.", "trainBoss": "W treningu Basic przejdź poziom 10 (Boss 1) szybciej niż podany czas. Liczy się Twój najlepszy czas."};   // v0.72.9: opis po dotknięciu karty
 let achPop = -1;                                                 // otwarty opis (indeks w ACH), -1 = brak
 let ACH_MOCK = null;                                             // test: podstawione wartości
 let ACHV = loadJSON('galaxy_ach', {});                           // v0.72.0: { id: wartość, _got: { id: zdobyte stopnie }, _rank }
@@ -4655,11 +4657,14 @@ function achInit() { if (!ACHV._got) achCheck(true); }           // pierwsze uru
 // zdarzenia gry (kampania; zestrzelenia także w treningu)
 function achKill(f) { if (!g || g.test) return; achAdd('kills'); if (f.dive && f.dive.variant === 'C') achAdd('kami');
   if (!g.train && f.type === 'medic' && !f.healed) ACHV.medic = 1;
+  if (!g.train) { g.lastKillT = f.type;                                                   // v0.73.1: Ostatni medyk / Cele priorytetowe
+    const F = g.firstK || (g.firstK = []); if (F.length < 3) { F.push(f.type); if (F.length === 3 && F.every(t => t === 'gunner' || t === 'medic')) achAdd('firstSG'); } }
   if (!g.train && f.state === 'diving') achMax('diveArm', Math.min(CFG.armorMax, (f.maxHp || 1) - 1)); }   // v0.72.2: pancerz nurkującego
 function achShipLost() { if (!g || g.test) return; g.lvLost = true; g.cleanRun = 0; }
 function achLevelDone(boss, bonus) {
   if (!g || g.test || g.train) return;
   if (!g.lvLost) { g.cleanRun = (g.cleanRun || 0) + 1; achMax('clean', g.cleanRun); const S = ACHV.bossCleanLv || (ACHV.bossCleanLv = []); if (boss && !S.includes(g.level)) S.push(g.level); }
+  if (g.lastKillT === 'medic' && !boss) ACHV.medicLast = 1;   // v0.73.1: medyk zestrzelony jako ostatni
   if (bonus) achMax('bonus', bonus);
   const T = g.tl; if (T && T.shots >= CFG.achAccMinShots && T.hits >= T.shots) achAdd('acc100');   // v0.72.2: poziom ze 100% celności
   achCheck();
@@ -4746,9 +4751,12 @@ function achIcon(id, x, y, s, on) {                              // v0.72.0: gra
       const V = k => { const a = (-90 + 72 * k) * Math.PI / 180; return [x + R * Math.cos(a), y + 2 * u + R * Math.sin(a)]; };
       for (let k = 0; k < 5; k++) { const a = (-54 + 72 * k) * Math.PI / 180, dx = Math.cos(a) * gp, dy = Math.sin(a) * gp, [x1, y1] = V(k), [x2, y2] = V(k + 1); drawPoly([[x + dx, y + 2 * u + dy], [x1 + dx, y1 + dy], [x2 + dx, y2 + dy]], clShade(bc, a)); }
       sight(); break; }
-    case 'rock': { const rc = typeColor('rocket'), Lr = 64 * u, Wr = Lr * ROCK.w / ROCK.h;   // v0.73.0: pocisk rakiety (kształt z gry) na celowniku
-      if (!(R3.ok() && R3.render([{ m: 'rmis', down: true, rot: Math.PI, roll: 0.5, x, y, w: Wr, h: Lr, col: rc }], x - Lr, y - Lr, 2 * Lr, 2 * Lr))) { ctx.fillStyle = rc; roundRectPath(x - 7 * u, y - 30 * u, 14 * u, 60 * u, 7 * u); ctx.fill(); }
+    case 'rock': { const h = 50 * u, w = h * (2.8 * CFG.shotWidthPct) / (2.0 * CFG.shotHeightPct * Math.sqrt(3) / 2);   // v0.73.1: pocisk rakiety jak w 2D (proporcje z gry), mieści się w celowniku
+      ctx.fillStyle = typeColor('rocket'); roundRectPath(x - w / 2, y - h / 2, w, h, w / 2); ctx.fill();
       sight(); break; }
+    case 'medicLast': { const nc = NOCROSS, cp = CLPIECES; NOCROSS = false; CLPIECES = 0; drawTypeShape('medic', x, y, 46 * u, 42 * u, typeColor('medic'), 1); NOCROSS = nc; CLPIECES = cp; } sight(); break;   // v0.73.1
+    case 'firstSG': { const nc = NOCROSS, cp = CLPIECES; NOCROSS = false; CLPIECES = 0; drawTypeShape('gunner', x - 22 * u, y - 14 * u, 34 * u, 30 * u, typeColor('gunner'), 1); drawTypeShape('medic', x + 22 * u, y - 14 * u, 34 * u, 30 * u, typeColor('medic'), 1); NOCROSS = nc; CLPIECES = cp; }
+      ctx.fillStyle = C.ship; for (let k = 1; k <= 3; k++) { ctx.beginPath(); ctx.arc(x + (k - 2) * 22 * u, y + 30 * u, 7 * u, 0, Math.PI * 2); ctx.fill(); } break;   // v0.73.1: strzelec i medyk, 3 kropki = pierwsze 3
     case 'trainBoss': drawPoly([[x + 6.4 * u, y - 35.2 * u], [x - 17.6 * u, y + 3.2 * u], [x - 1.6 * u, y + 3.2 * u], [x - 8 * u, y + 35.2 * u], [x + 17.6 * u, y - 6.4 * u], [x + 1.6 * u, y - 6.4 * u]], C.laser); break;
   }
   ctx.restore();
@@ -4762,7 +4770,8 @@ function drawMedal(x, y, r, kind, got) {                          // medal stopn
 const ACHC = { icon: 124, title: 32, desc: 30, descLh: 38, bar: 82, tier: 28, tierLh: 50, pad: 22 };   // v0.73.0: karta osiągnięcia – rozmiary (logiczne px)
 function achBarred(a) { return a.kind === 'count' || a.kind === 'best'; }   // pasek postępu z progami
 function achDescLines(a) { return wrapLines(a.d, L.fx + L.fw - 70 - 10 - (SX() + 144), ACHC.desc); }
-function achCardH(a) { const hh = Math.max(ACHC.icon, 8 + ACHC.title + 12 + achDescLines(a).length * ACHC.descLh);
+function achHeadH(n) { return Math.max(ACHC.icon, 8 + ACHC.title + 12 + n * ACHC.descLh + (n > 1 ? 16 : 0)); }   // v0.73.1: odstęp pod opisem w 2 liniach
+function achCardH(a) { const hh = achHeadH(achDescLines(a).length);
   return ACHC.pad + hh + (achBarred(a) ? ACHC.bar : a.kind === 'time' ? 60 : 8) + a.tiers.length * ACHC.tierLh + ACHC.pad + 12; }
 function achLayout() { const top = L.fy + 380, bot = L.fy + L.fh - 30, ys = []; let acc = 0; for (const a of ACH) { ys.push(acc); acc += achCardH(a); } return { top, bot, ys, contentH: acc }; }
 function drawAch() {
@@ -4793,7 +4802,7 @@ function drawAch() {
     const tx = x0 + 144, sum = a.tiers.reduce((s2, t, k) => s2 + (achTier(a, k, v) ? t[1] : 0), 0), max = a.tiers.reduce((s2, t) => s2 + t[1], 0);
     text(a.t.toUpperCase(), tx, y + ACHC.pad + 8 + ACHC.title / 2, ACHC.title, n ? CFG.colors.text : '#aab3c8', '800', 'left');
     const dl = achDescLines(a); dl.forEach((ln, k) => text(ln, tx, y + ACHC.pad + 8 + ACHC.title + 12 + ACHC.descLh / 2 + k * ACHC.descLh, ACHC.desc, CFG.colors.muted, '500', 'left'));
-    let yy = y + ACHC.pad + Math.max(I, 8 + ACHC.title + 12 + dl.length * ACHC.descLh);
+    let yy = y + ACHC.pad + achHeadH(dl.length);
     // pasek postępu: progi równo rozłożone, trójkąciki w kolorach progów
     if (achBarred(a)) { const bx = tx, bw = xr - 20 - bx, by = yy + 50; let u = 0;
       a.tiers.forEach(([th], k) => { const p0 = k ? a.tiers[k - 1][0] : 0; if (v >= th) u = (k + 1) / a.tiers.length; else if (v > p0 && u === k / a.tiers.length) u = (k + (v - p0) / (th - p0)) / a.tiers.length; });
@@ -4828,7 +4837,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.73.0 · 2026-12-06", "items": ["Nowy wygląd kart osiągnięć (czytelniejszy na telefonie): tytuł wielkimi literami, krótki opis tej samej wielkości co tytuł, większa grafika u góry.", "Progi jako pionowa lista pod tytułem: medal, próg (większa czcionka) i po prawej punkty w kolorze progu.", "Jeden pasek postępu pod opisem, z trójkącikami w kolorach progów; nad paskiem wynik / następny próg (np. 60 / 100). W prawym górnym rogu karty: zebrane / możliwe punkty.", "Wszystkie osiągnięcia z progami mają teraz 5 progów (nowe wartości dla: As przestworzy, Pogromca kamikaze, Nietykalny, Wyścig z czasem, Za jednym zamachem, Snajper, Szkoła lotnicza, Szybki jak błyskawica).", "„Obrona przeciwlotnicza” liczy tylko zestrzelone bomby kasetowe (licznik od zera); nowe osiągnięcie „Tarcza antyrakietowa” – zestrzelone rakiety (te same progi). Nowe obrazki: bomba kasetowa i pocisk rakiety na celowniku."]}, {"v": "v0.72.9 · 2026-12-06", "items": ["Osiągnięcia: przy każdym progu punkty za jego zaliczenie, w kolorze medalu stopnia (niezaliczone – przygaszone).", "Zaliczony stopień: trójkąt w medalu wierzchołkiem do góry (znak „zaliczone”).", "Dotknięcie karty osiągnięcia pokazuje dokładny opis – dymek jak w samouczku, niezależnie od ustawień samouczka; kolejne dotknięcie go zamyka."]}, {"v": "v0.72.8 · 2026-12-06", "items": ["Menu: myśliwce na okręgu zawsze jako modele 3D – także przy wyłączonym Skin 3D (Skin 3D dotyczy już tylko samej gry)."]}, {"v": "v0.72.7 · 2026-12-06", "items": ["Trening: szarża autora przy rekordzie świata – na karcie poziomu (World Record) i na ekranie wyboru trybu. Pojawi się, gdy autor rekordu pobije go w tej wersji albo nowszej; Twoja – od razu."]}, {"v": "v0.72.6 · 2026-12-06", "items": ["Ranking świata: przy nicku gracza jego szarża (dystynkcja rangi z osiągnięć). Szarża zapisuje się przy każdej zakończonej grze – u innych graczy pojawi się, gdy zagrają w tej wersji; Twoja jest zawsze aktualna."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.73.1 · 2026-12-06", "items": ["Nowe osiągnięcie „Ostatni medyk” (30 pkt): zestrzel medyka jako ostatnią jednostkę wroga na poziomie.", "Nowe osiągnięcie „Cele priorytetowe”: pierwsze 3 zestrzelenia na poziomie to strzelcy lub medycy (dowolna mieszanka) – na 1 / 2 / 3 / 4 / 5 poziomach (20 / 40 / 60 / 80 / 100 pkt).", "„Tarcza antyrakietowa”: na obrazku pocisk rakiety jak w wersji 2D, w całości wewnątrz celownika."]}, {"v": "v0.73.0 · 2026-12-06", "items": ["Nowy wygląd kart osiągnięć (czytelniejszy na telefonie): tytuł wielkimi literami, krótki opis tej samej wielkości co tytuł, większa grafika u góry.", "Progi jako pionowa lista pod tytułem: medal, próg (większa czcionka) i po prawej punkty w kolorze progu.", "Jeden pasek postępu pod opisem, z trójkącikami w kolorach progów; nad paskiem wynik / następny próg (np. 60 / 100). W prawym górnym rogu karty: zebrane / możliwe punkty.", "Wszystkie osiągnięcia z progami mają teraz 5 progów (nowe wartości dla: As przestworzy, Pogromca kamikaze, Nietykalny, Wyścig z czasem, Za jednym zamachem, Snajper, Szkoła lotnicza, Szybki jak błyskawica).", "„Obrona przeciwlotnicza” liczy tylko zestrzelone bomby kasetowe (licznik od zera); nowe osiągnięcie „Tarcza antyrakietowa” – zestrzelone rakiety (te same progi). Nowe obrazki: bomba kasetowa i pocisk rakiety na celowniku."]}, {"v": "v0.72.9 · 2026-12-06", "items": ["Osiągnięcia: przy każdym progu punkty za jego zaliczenie, w kolorze medalu stopnia (niezaliczone – przygaszone).", "Zaliczony stopień: trójkąt w medalu wierzchołkiem do góry (znak „zaliczone”).", "Dotknięcie karty osiągnięcia pokazuje dokładny opis – dymek jak w samouczku, niezależnie od ustawień samouczka; kolejne dotknięcie go zamyka."]}, {"v": "v0.72.8 · 2026-12-06", "items": ["Menu: myśliwce na okręgu zawsze jako modele 3D – także przy wyłączonym Skin 3D (Skin 3D dotyczy już tylko samej gry)."]}, {"v": "v0.72.7 · 2026-12-06", "items": ["Trening: szarża autora przy rekordzie świata – na karcie poziomu (World Record) i na ekranie wyboru trybu. Pojawi się, gdy autor rekordu pobije go w tej wersji albo nowszej; Twoja – od razu."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -4970,7 +4979,7 @@ const TELE = (() => {
 // v0.45.3: stan uzbrojenia statku (dane testowe) – na starcie poziomu, przy wlocie każdego statku, przy utracie i na końcu poziomu
 const teleEquip = () => ({ pods: (hasPod('left') ? 1 : 0) + (hasPod('right') ? 1 : 0), podArmor: Math.max(0, podLv('left') - 1) + Math.max(0, podLv('right') - 1), rapid: Math.round((g.rapid || 0) * 100), guard: Math.round(rapidGuardNow() * 100), rockets: !!g.rockets, bomb: Math.round((g.bombCharge || 0) * 100), aura: Math.round((g.pAuraCharge || 0) * 100), auraOn: pAuraOn(), shrunk: !!g.shrunk, full: !!g.fullArm });
 function teleLevelStart() {
-  if (g) g.lvLost = false;                                   // v0.72.0: osiągnięcia – poziom bez utraty statku
+  if (g) { g.lvLost = false; g.firstK = []; g.lastKillT = null; }   // v0.72.0: osiągnięcia – poziom bez utraty statku; v0.73.1: kolejność zestrzeleń
   if (!g || g.test) return;
   g.tl = { level: g.level, t: 0, deaths: [], score0: g.score, sent: false, ships0: g.reserve + 1, shots: 0, hits: 0, frames: 0, rt: 0, hints: [], away: false,
     equip: teleEquip() };
