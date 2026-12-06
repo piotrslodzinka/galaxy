@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.78.1
+//  GALAXY – prototyp v0.78.2
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.78.1',
+  version: 'v0.78.2',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
@@ -4739,7 +4739,7 @@ function drawSubmenu(i, alpha, grow) {                           // v0.76.0: ga�
     ctx.setLineDash([10, 9]); ctx.beginPath(); ctx.moveTo(nx, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.arc(nx, y, 6, 0, Math.PI * 2); ctx.fill();
     if (a2 <= 0) continue;
-    ctx.globalAlpha = alpha * a2; const ac = lit ? mixColor(col, '#ffffff', 0.45) : col, s2 = m.lvl === 2 ? 26 : 32;
+    ctx.globalAlpha = alpha * a2; const ac = col, s2 = m.lvl === 2 ? 26 : 32;   // v0.78.2: strzałka i węzeł bez podświetlenia – świeci tylko etykieta
     let lx;
     if (m.kids) { ctx.fillStyle = ac; ctx.beginPath(); ctx.arc(ex, y, open ? 9 : 7, 0, Math.PI * 2); ctx.fill(); if (!open) { ctx.lineWidth = 3; ctx.strokeStyle = ac; ctx.beginPath(); ctx.arc(ex, y, 12, 0, Math.PI * 2); ctx.stroke(); } lx = ex + s2 + 16; }   // ma poziom 2 – węzeł zamiast strzałki
     else { CLPIECES = 0; ctx.save(); ctx.translate(ex + s2 * 0.45, y); ctx.rotate(-Math.PI / 2); drawTypeShape('normal', 0, 0, s2, s2 * 0.866, ac, alpha * a2); ctx.restore(); CLPIECES = 5; ctx.globalAlpha = alpha * a2; lx = ex + s2 + 16; }   // strzałka = myśliwiec dziobem w prawo
@@ -5171,7 +5171,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.78.1 · 2026-12-06", "items": ["Poprawka: na ekranie powitalnym myśliwiec czołowy w stylu „spirala” zatrzymywał się do góry nogami i przeskakiwał do właściwej pozycji dopiero po pokazaniu menu – teraz kończy lot dziobem w dół."]}, {"v": "v0.78.0 · 2026-12-06", "items": ["Ekran osiągnięć podzielony na sekcje: Kampania, Bossowie, Łowca, Refleks i obrona, Precyzja i tempo, Taktyka, Kapsuły, Trening. Nagłówek sekcji pokazuje zdobyte / wszystkie i punkty; dotknięcie zwija sekcję do jednej linii.", "Pod rangą: licznik „Zdobyte X / 28” i przełącznik „Ukryj zdobyte” – chowa osiągnięcia ze wszystkimi progami.", "Gdy cała sekcja jest zdobyta, a ukrywanie włączone, zostaje złoty nagłówek z ✓ i „wszystko zdobyte”; dotknięcie pokazuje zdobyte karty.", "Gra pamięta zwinięte sekcje i stan przełącznika."]}, {"v": "v0.77.0 · 2026-12-06", "items": ["11 nowych osiągnięć: Łamacz tarcz, W ostatniej chwili, Rozpadający się, Rozbijacz, Mistrz serii, O mały włos, Zaklinacz czasu, Zbieracz kapsuł, Kolekcjoner Basic, Kolekcjoner Premium, Pełna eskadra (razem 1075 pkt – w sumie do zdobycia 5190 pkt).", "Poprawka (zgłoszenie testera): odpalenie bomby uruchamia czas poziomu – nie da się już ukończyć poziomu w 0 s, zrzucając bombę, zanim eskadra stanie w szyku."]}, {"v": "v0.76.7 · 2026-12-06", "items": ["Osiągnięcia zaliczane także w treningu: As przestworzy, Pogromca kamikaze, Łowca nurków, Obrona przeciwlotnicza, Tarcza antyrakietowa, Wyścig z czasem, Za jednym zamachem, Snajper, Cele priorytetowe.", "W opisie osiągnięcia (po dotknięciu karty) na dole informacja: „Liczy się także w trybie treningowym” albo „Tryb treningowy nie jest akceptowany” (Nietykalny, Pogromca bossa, Bez leczenia, Ostatni medyk).", "Za jednym zamachem: progi 1 / 2 / 3 / 4 / 5 przeciwników.", "Snajper: bez minimalnej liczby strzałów – wystarczy ukończyć poziom ze 100% celności.", "Poprawka: karta z otwartym opisem nie jest już przyciemniona."]}, {"v": "v0.76.6 · 2026-12-06", "items": ["Poziom 49 – czwarta wersja układu: w 1. rzędzie dwa myśliwce z pancerzem 4, w 2. rzędzie zwykłe myśliwce zamiast rozdzielaczy, w 4. rzędzie rozdzielacze i kasetowi; układ nie jest już całkiem symetryczny (3. rząd)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.78.2 · 2026-12-06", "items": ["Menu: przy wskazaniu / naciśnięciu pozycji podmenu podświetla się tylko jej nazwa – strzałka i kółko zostają w kolorze gałęzi."]}, {"v": "v0.78.1 · 2026-12-06", "items": ["Poprawka: na ekranie powitalnym myśliwiec czołowy w stylu „spirala” zatrzymywał się do góry nogami i przeskakiwał do właściwej pozycji dopiero po pokazaniu menu – teraz kończy lot dziobem w dół."]}, {"v": "v0.78.0 · 2026-12-06", "items": ["Ekran osiągnięć podzielony na sekcje: Kampania, Bossowie, Łowca, Refleks i obrona, Precyzja i tempo, Taktyka, Kapsuły, Trening. Nagłówek sekcji pokazuje zdobyte / wszystkie i punkty; dotknięcie zwija sekcję do jednej linii.", "Pod rangą: licznik „Zdobyte X / 28” i przełącznik „Ukryj zdobyte” – chowa osiągnięcia ze wszystkimi progami.", "Gdy cała sekcja jest zdobyta, a ukrywanie włączone, zostaje złoty nagłówek z ✓ i „wszystko zdobyte”; dotknięcie pokazuje zdobyte karty.", "Gra pamięta zwinięte sekcje i stan przełącznika."]}, {"v": "v0.77.0 · 2026-12-06", "items": ["11 nowych osiągnięć: Łamacz tarcz, W ostatniej chwili, Rozpadający się, Rozbijacz, Mistrz serii, O mały włos, Zaklinacz czasu, Zbieracz kapsuł, Kolekcjoner Basic, Kolekcjoner Premium, Pełna eskadra (razem 1075 pkt – w sumie do zdobycia 5190 pkt).", "Poprawka (zgłoszenie testera): odpalenie bomby uruchamia czas poziomu – nie da się już ukończyć poziomu w 0 s, zrzucając bombę, zanim eskadra stanie w szyku."]}, {"v": "v0.76.7 · 2026-12-06", "items": ["Osiągnięcia zaliczane także w treningu: As przestworzy, Pogromca kamikaze, Łowca nurków, Obrona przeciwlotnicza, Tarcza antyrakietowa, Wyścig z czasem, Za jednym zamachem, Snajper, Cele priorytetowe.", "W opisie osiągnięcia (po dotknięciu karty) na dole informacja: „Liczy się także w trybie treningowym” albo „Tryb treningowy nie jest akceptowany” (Nietykalny, Pogromca bossa, Bez leczenia, Ostatni medyk).", "Za jednym zamachem: progi 1 / 2 / 3 / 4 / 5 przeciwników.", "Snajper: bez minimalnej liczby strzałów – wystarczy ukończyć poziom ze 100% celności.", "Poprawka: karta z otwartym opisem nie jest już przyciemniona."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
