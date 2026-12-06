@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.75.0
+//  GALAXY – prototyp v0.76.0
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.75.0',
+  version: 'v0.76.0',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
@@ -152,7 +152,7 @@ const CFG = {
   loadingMax: 6.0,                  // [s] v0.69.0: najdłużej – potem gra rusza, choćby coś (np. serwer rankingów) nie odpowiedziało
   loadingFade: 0.5,
   menuLinkStyle: 'galaz',
-  menuBranch: { top: 46, step: 99, step2: 84, infoH: 40, noteH: 56, spineDx: -170, stub: 70, stub2: 120, speed: 700, stubT: 0.22 },   // v0.75.0: gałąź podmenu – odstępy, przesunięcie pionu w lewo od osi, długość odnóg, tempo rozwijania [px/s], czas odnogi [s]
+  menuBranch: { top: 46, step: 99, step2: 84, infoH: 32, spineDx: -200, stub: 70, stub2: 64, speed: 900, reveal: 70, appearT: 0.6, follow: 2.4 },   // follow: ile razy szybciej od myśliwca przesuwa się podmenu przy obrocie   // v0.76.0: gałąź podmenu – odstępy, przesunięcie pionu od osi, odnogi, tempo poziomu 2 [px/s], odcinek odsłaniania [px], pojawienie po wejściu [s]   // v0.75.0: gałąź podmenu – odstępy, przesunięcie pionu w lewo od osi, długość odnóg, tempo rozwijania [px/s], czas odnogi [s]
   menuOrb: { r: 92, r2: 74, nodeY: 34, seg: 12 },   // v0.75.0: koła podmenu – promień (podpoziom), węzeł pod nazwą, segmenty łuku; rozmieszczenie losowe, odstęp ≥ 5% średnicy   // v0.75.0: koła podmenu – promień, odstęp od osi, krok w pionie, segmenty łuku          // v0.75.0: połączenie okręgu z podmenu: 'pion' | 'klamra' | 'belka'
   menuLinkDark: 0.45,               // v0.75.0: przyciemnienie koloru myśliwca dla linii (najciemniejsza ściana bryły)
   menuLinkFlow: 14,                 // [px/s] v0.75.0: płynięcie kresek w dół
@@ -4583,8 +4583,34 @@ function menuChevron(x, y, s, c, open) {
   else { ctx.moveTo(x - s * 0.12, y - s * 0.28); ctx.lineTo(x + s * 0.16, y); ctx.lineTo(x - s * 0.12, y + s * 0.28); }
   ctx.stroke(); ctx.restore();
 }
-const ABOUT_SECTIONS = [['play', 'Jak grać'], ['ship', 'Statek i ulepszenia'], ['caps', 'Kapsuły'], ['enemies', 'Wrogowie'], ['boss', 'Bossowie'], ['camp', 'Kampania'], ['score', 'Punktacja'], ['news', 'Co nowego']];
-function menuItems() {
+const ABOUT_SECTIONS = [['play', 'Jak grać'], ['shipS', 'Statek'], ['upg', 'Ulepszenia'], ['caps', 'Kapsuły'], ['enemies', 'Podstawowe jednostki'], ['boss', 'Bossowie'], ['camp', 'Kampania'], ['score', 'Punktacja'], ['news', 'Co nowego']];   // v0.76.0: działy „O grze”
+const ABOUT_TREE = [['play'], ['grp:ship', 'Statek i ulepszenia', ['shipS', 'upg', 'caps']], ['grp:en', 'Wrogowie', ['enemies', 'boss']], ['camp'], ['score'], ['news']];   // v0.76.0: podmenu „O grze” z poziomem 2
+function menuItems() { return menuItemsFor(menu.open, true); }
+function menuItemsFor(key, live) {                                // v0.76.0: podmenu dowolnej pozycji okręgu (live – otwarta, z rozwiniętym poziomem 2)
+  const it = [], sub = live ? menu.sub : null, A0 = menuArea(), B = CFG.menuBranch;
+  if (!key) return it;
+  if (MENU_SINGLE[key]) it.push({ key: 'go:' + key, lvl: 1, label: MENU_SINGLE[key] });
+  else if (key === 'wyniki') it.push({ key: 'go:wyniki', lvl: 1, label: 'tablica wyników' }, { key: 'go:ach', lvl: 1, label: 'osiągnięcia', info: achInfo() });
+  else if (key === 'graj') {
+    if (resumeSave && START_LEVEL === 1) it.push({ key: 'cont', lvl: 1, label: 'Kontynuuj', info: `L${resumeSave.level} · ${fmtPts(resumeSave.score)} pkt` });
+    it.push({ key: 'new', lvl: 1, label: 'Nowa gra' });
+    const cps = START_LEVEL === 1 ? cpLevels() : [];
+    if (cps.length) { it.push({ key: 'from', lvl: 1, label: 'Start od poziomu', kids: true, note: 'nie liczy się do rankingu świata – wynik zobaczysz w „Twoje”' });
+      if (sub === 'from') for (const l of cps) it.push({ key: 'lv' + l, lvl: 2, label: `Level ${l}`, info: `${fmtPts(cpScore(l))} pkt`, level: l, par: 'from' }); }
+  } else if (key === 'about') for (const [id, name, kids] of ABOUT_TREE) {
+    if (!kids) { it.push({ key: 'page:' + id, lvl: 1, label: ABOUT_SECTIONS.find(q => q[0] === id)[1], page: id }); continue; }
+    it.push({ key: id, lvl: 1, label: name, kids: true });
+    if (sub === id) for (const k of kids) it.push({ key: 'page:' + k, lvl: 2, label: ABOUT_SECTIONS.find(q => q[0] === k)[1], page: k, par: id });
+  }
+  let y = B.top;
+  for (const m of it) { const w = menuBranchTextW(m); m.sub = []; if (m.info) m.sub.push([m.info, false]); if (m.note) for (const ln of wrapLines(m.note, w, 22)) m.sub.push([ln, true]);
+    m.h = (m.lvl === 2 ? B.step2 : B.step) + Math.max(0, m.sub.length) * B.infoH; m.ty = A0.top + y + (m.lvl === 2 ? B.step2 : B.step) / 2; y += m.h; }
+  it.contentH = y + 30;
+  return it;
+}
+function menuBranchTextW(m) { const B = CFG.menuBranch; return L.fx + L.fw - 40 - (L.fx + L.fw / 2 + B.spineDx + B.stub + 56 + (m.lvl === 2 ? B.stub2 : 0)); }
+function ringSlotD(i) { const S = RING_SLOT(); let o = (S * i + ring.ang) % (2 * Math.PI); if (o > Math.PI) o -= 2 * Math.PI; if (o <= -Math.PI) o += 2 * Math.PI; return o / S; }   // v0.76.0: odległość pozycji od czoła okręgu w slotach (0 = czoło)
+function menuItemsOld() {
   const it = [], M = [['play', 'Graj', 'graj'], ['target', 'Trening', 'trening'], ['premium', 'Premium', 'premium'], ['cup', 'Wyniki', 'wyniki'], ['chart', 'Statystyki', 'stats'], ['gear', 'Ustawienia', 'settings'], ['info', 'O grze', 'about']];
   for (const [icon, label, key] of M) {                         // v0.65.0: pozycje główne są na okręgu – tu tylko podmenu wybranej
     if (menu.open !== key) continue;
@@ -4689,7 +4715,48 @@ function drawMenuLink(items, A) {                               // v0.75.0: prze
     for (const sx of [-1, 1]) drawPoly([[cx + sx * half, yh - 7], [cx + sx * (half + 10), yh], [cx + sx * half, yh + 7]], col); ctx.beginPath(); ctx.arc(cx, yh, 6, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
 }
+function drawSubmenu(i, alpha, grow) {                           // v0.76.0: gałąź podmenu pozycji i okręgu – podąża za okręgiem, gaśnie na pozycjach ±1
+  const key = MENU_KEYS[i], live = menu.open === key && ringSettled() && !introOn(), items = live ? menuItems() : menuItemsFor(key, false); if (!items.length) return;
+  const B = CFG.menuBranch, A = menuArea(), G = MENU_RING(), fp = ringPoints().find(q => q.i === i), ms = live ? menu.ms : 0, t = MENU_TYPES[i];
+  const col = t === 'normal' ? CFG.colors.fighter : t === 'bonus' ? CFG.colors.bonus : typeColor(t), dx = (fp.x - G.cx) * B.follow, cx = fp.x, y0 = fp.ly + 30 * fp.sc * 0.5 + 14;
+  const sx = G.cx + B.spineDx + dx, L1 = items.filter(m => m.lvl === 1), Y = m => m.ty - ms, lastY = Y(L1[L1.length - 1]), turnY = A.top + B.top * 0.35;
+  const yNow = turnY + (lastY - turnY + B.reveal * 2) * grow, rvOf = (y, yn) => clamp((yn - y) / B.reveal, 0, 2);
+  ctx.save(); ctx.beginPath(); ctx.rect(L.fx, y0 - 4, L.fw, A.bottom - y0 + 4); ctx.clip(); ctx.globalAlpha = alpha;
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.setLineDash([10, 9]); ctx.lineDashOffset = 0;   // linia nie płynie
+  const pLen = grow * 3; ctx.beginPath(); ctx.moveTo(cx, y0); ctx.lineTo(cx, y0 + (turnY - y0) * clamp(pLen, 0, 1)); if (pLen > 1) ctx.lineTo(cx + (sx - cx) * clamp(pLen - 1, 0, 1), turnY); if (pLen > 2) ctx.lineTo(sx, Math.min(yNow, lastY)); ctx.stroke();
+  const subT = live ? menu.subT : 0, hov = live ? (menu.hover || (menu.flash && performance.now() - menu.flash.t < 350 ? menu.flash.key : null)) : null;
+  for (const m of items) {
+    let rv, nx, ex, y = Y(m);
+    if (m.lvl === 1) { rv = pLen > 2 ? rvOf(y, yNow) : 0; nx = sx; ex = sx + B.stub; }
+    else { const P = items.find(q => q.key === m.par), py = Y(P), px = sx + B.stub; rv = rvOf(y, py + subT * B.speed); nx = px; ex = px + B.stub2;
+      if (m === items.filter(q => q.par === m.par).pop() || true) { ctx.setLineDash([10, 9]); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, Math.min(y, py + subT * B.speed)); ctx.stroke(); } }
+    if (rv <= 0) continue;
+    const u = easeOut3(Math.min(1, rv)), a2 = clamp(rv - 1, 0, 1), x1 = nx + (ex - nx) * u, lit = m.key === hov, open = m.kids && live && menu.sub === m.key;
+    ctx.setLineDash([10, 9]); ctx.beginPath(); ctx.moveTo(nx, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(nx, y, 6, 0, Math.PI * 2); ctx.fill();
+    if (a2 <= 0) continue;
+    ctx.globalAlpha = alpha * a2; const ac = lit ? mixColor(col, '#ffffff', 0.45) : col, s2 = m.lvl === 2 ? 26 : 32;
+    let lx;
+    if (m.kids) { ctx.fillStyle = ac; ctx.beginPath(); ctx.arc(ex, y, open ? 9 : 7, 0, Math.PI * 2); ctx.fill(); if (!open) { ctx.lineWidth = 3; ctx.strokeStyle = ac; ctx.beginPath(); ctx.arc(ex, y, 12, 0, Math.PI * 2); ctx.stroke(); } lx = ex + s2 + 16; }   // ma poziom 2 – węzeł zamiast strzałki
+    else { CLPIECES = 0; ctx.save(); ctx.translate(ex + s2 * 0.45, y); ctx.rotate(-Math.PI / 2); drawTypeShape('normal', 0, 0, s2, s2 * 0.866, ac, alpha * a2); ctx.restore(); CLPIECES = 5; ctx.globalAlpha = alpha * a2; lx = ex + s2 + 16; }   // strzałka = myśliwiec dziobem w prawo
+    if (lit) { ctx.save(); ctx.shadowColor = CFG.colors.ship; ctx.shadowBlur = 18; text(m.label.toUpperCase(), lx, y + 1, m.lvl === 2 ? 30 : 34, CFG.colors.ship, '700', 'left'); ctx.restore(); }
+    else text(m.label.toUpperCase(), lx, y + 1, m.lvl === 2 ? 30 : 34, open ? CFG.colors.ship : CFG.colors.text, '600', 'left');
+    m.sub.forEach(([ln, gold], k) => text(ln, lx, y + B.infoH * (k + 0.95), gold ? 22 : 24, gold ? PREM_GOLD : CFG.colors.muted, '400', 'left'));   // informacje pod napisem – drugorzędne
+    ctx.globalAlpha = alpha; ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 3;
+  }
+  ctx.restore();
+}
 function drawMenu(now) {
+  if (CFG.menuLinkStyle === 'galaz') {                          // v0.76.0: podmenu-gałęzie dla pozycji w odległości < 1 slotu od czoła
+    const dt = Math.min(0.05, menu.last ? (now - menu.last) / 1000 : 0); menu.last = now; ringUpdate(dt);
+    menu.appear = introOn() ? 0 : Math.min(1, (menu.appear || 0) + dt / CFG.menuBranch.appearT);
+    if (menu.subFor !== menu.sub) { menu.subFor = menu.sub; menu.subT = 0; } menu.subT = (menu.subT || 0) + dt;
+    const it = menuItems(), A = menuArea(), viewH = A.bottom - A.top, maxS = Math.max(0, (it.contentH || 0) - viewH);
+    if (!menuDrag) menu.msT = clamp(menu.msT, 0, maxS); menu.ms += (menu.msT - menu.ms) * Math.min(1, dt * 14); if (menuDrag) menu.ms = menu.msT;
+    if (!introOn()) for (let i = 0; i < MENU_KEYS.length; i++) { const d = Math.abs(ringSlotD(i)); if (d < 1) drawSubmenu(i, Math.pow(1 - d, 1.6), menu.appear); }   // przesuwa się z okręgiem i gaśnie; rozwija się tylko po wejściu menu
+    if (maxS > 0) { const bh = viewH * viewH / it.contentH, byy = A.top + (viewH - bh) * (menu.ms / maxS); ctx.fillStyle = BTN.line; ctx.fillRect(L.fx + L.fw - 24, byy, 8, bh); }
+    drawMenuRing(); return;
+  }
   const dt = Math.min(0.05, menu.last ? (now - menu.last) / 1000 : 0); menu.last = now;
   ringUpdate(dt);
   const items0 = menuItems(); if (menu.linkFor !== menu.open) { menu.linkFor = menu.open; menu.linkT = 0; } menu.linkT = (menu.linkT || 0) + dt;   // v0.75.0: czas rozwijania gałęzi
@@ -4758,8 +4825,10 @@ function menuOrbLayout(it, A0) {                                 // v0.75.0: los
     else if (m.note) { m.cx = L.fx + L.fw / 2; m.r = 0; m.ty = A0.bottom - 34; m.h = 60; } }
   it.contentH = A0.bottom - A0.top;
 }
+function menuHover(p) { menu.hover = null; if (!menu.open || !ringSettled() || introOn()) return; const A = menuArea(); if (p.y < A.top || p.y > A.bottom) return; const m = menuHit(menuItems(), { x: p.x, y: p.y + menu.ms }); if (m) menu.hover = m.key; }   // v0.76.0
 function menuHit(items, p) {                                    // v0.75.0: trafienie w pozycję (koło albo wiersz); p – we współrzędnych listy (z przewinięciem)
   if (CFG.menuLinkStyle === 'kola') return items.find(q => q.r && Math.hypot(p.x - q.cx, p.y - q.ty) <= q.r * 1.15);
+  if (CFG.menuLinkStyle === 'galaz') { const B = CFG.menuBranch; return items.find(q => { const t0 = q.ty - (q.lvl === 2 ? B.step2 : B.step) / 2; return p.y >= t0 && p.y <= t0 + q.h; }); }   // v0.76.0: wiersz z drugą linią
   return items.find(q => p.y >= q.ty - q.h / 2 && p.y <= q.ty + q.h / 2 && p.x >= L.fx && p.x <= L.fx + L.fw);
 }
 function menuTap(p) {
@@ -4776,7 +4845,7 @@ function menuTap(p) {
   if (m.key === 'settings') { settingsOpen = true; return; }
   if (m.key === 'cont') { startGame(resumeSave.level, resumeSave); return; }
   if (m.key === 'new') { startGame(1); return; }
-  if (m.key === 'from') { menu.sub = menu.sub === 'from' ? null : 'from'; return; }
+  if (m.kids) { menu.sub = menu.sub === m.key ? null : m.key; return; }   // v0.76.0: pozycja z poziomem 2 – rozwiń / zwiń
   if (m.note) return;
   if (m.level) { startGame(m.level); return; }
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
@@ -5019,7 +5088,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.75.0 · 2026-12-06", "items": ["Podmenu wielkimi literami; większe odstępy między pozycjami (+50%) – łatwiej trafić.", "Podmenu jako „gałąź”: spod nazwy na okręgu schodzi przerywana linia w kolorze myśliwca, rośnie płynnie w dół; przy każdej pozycji węzeł, odnoga w prawo, strzałka w kształcie myśliwca i napis. Bez ramek i kontenerów – same napisy.", "Dodatkowe informacje (np. przy „Kontynuuj” poziom i punkty) w drugiej linii – mniejsze i szare."]}, {"v": "v0.74.2 · 2026-12-06", "items": ["Powitanie w menu w czterech liniach: szarża, „Witaj {ranga w wołaczu}” (np. Witaj Starszy Pilocie), nick, losowe hasło zagrzewające (26 haseł, np. „Daj czadu!”, „Cała naprzód!”, „Jupikajej!”).", "Pełne nazwy rang w wołaczu zamiast skrótów; skróty zostają w tabeli rang na przyszłość."]}, {"v": "v0.74.1 · 2026-12-06", "items": ["Powitanie w menu: ranga jako skrót (pil., st. pil., por., kpt., mjr, kmdr, płk, gen., marsz., adm.) – bez odmiany i łatwe do przetłumaczenia.", "Długi nick (do 16 znaków) zawsze się mieści – napis powitania sam się zmniejsza, gdy trzeba."]}, {"v": "v0.74.0 · 2026-12-06", "items": ["Nowe wejście menu po załadowaniu gry: czerwony myśliwiec z paska ładowania wlatuje na czoło okręgu jednym z 10 losowanych stylów (łuk, beczka, zygzak, pętla, spirala, przelot, nurkowanie, esownica, odbicie, teleport).", "Gdy się zatrzyma, pojawia się powitanie „Witaj [ranga] [nick]! Życzymy Ci powodzenia!”, które po chwili znika.", "Potem pozostałe myśliwce wlatują na swoje miejsca jednym z 8 losowanych stylów (zewsząd, deszcz, z boków, z centrum, od dołu, teleport, wir, za liderem); na końcu pojawiają się napisy i menu działa.", "Dotknięcie ekranu w czasie wejścia przyspiesza je (od razu napisy i aktywne menu)."]}, {"v": "v0.73.2 · 2026-12-06", "items": ["„Cele priorytetowe” – nowa zasada: na jednym poziomie zestrzel jako pierwsze jednostki strzelców lub medyków – 1 / 2 / 3 / 4 / 5 z rzędu, zanim trafisz innego wroga (20 / 40 / 60 / 80 / 100 pkt). Postęp z v0.73.1 wyzerowany."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.76.0 · 2026-12-06", "items": ["Podmenu: linia nie płynie (kreski stoją).", "Pozycja podświetla się pod palcem / myszką; akcja rusza po puszczeniu.", "Podmenu przesuwa się razem z obrotem okręgu i gaśnie, gdy myśliwiec odjeżdża z czoła (zanika całkiem o jedną pozycję dalej); podmenu sąsiada pojawia się z drugiej strony.", "„O grze” z drugim poziomem: Jak grać; Statek i ulepszenia → Statek, Ulepszenia, Kapsuły; Wrogowie → Podstawowe jednostki, Bossowie; Kampania; Punktacja; Co nowego. Pozycja z drugim poziomem kończy się węzłem, a jej podmenu rozwija się w dół od tego węzła.", "Pionowa linia kończy się na ostatniej pozycji pierwszego poziomu.", "Dodatkowe informacje zawsze pod napisem pozycji (np. przy „Start od poziomu” – że gra nie liczy się do rankingu świata)."]}, {"v": "v0.75.0 · 2026-12-06", "items": ["Podmenu wielkimi literami; większe odstępy między pozycjami (+50%) – łatwiej trafić.", "Podmenu jako „gałąź”: spod nazwy na okręgu schodzi przerywana linia w kolorze myśliwca, rośnie płynnie w dół; przy każdej pozycji węzeł, odnoga w prawo, strzałka w kształcie myśliwca i napis. Bez ramek i kontenerów – same napisy.", "Dodatkowe informacje (np. przy „Kontynuuj” poziom i punkty) w drugiej linii – mniejsze i szare."]}, {"v": "v0.74.2 · 2026-12-06", "items": ["Powitanie w menu w czterech liniach: szarża, „Witaj {ranga w wołaczu}” (np. Witaj Starszy Pilocie), nick, losowe hasło zagrzewające (26 haseł, np. „Daj czadu!”, „Cała naprzód!”, „Jupikajej!”).", "Pełne nazwy rang w wołaczu zamiast skrótów; skróty zostają w tabeli rang na przyszłość."]}, {"v": "v0.74.1 · 2026-12-06", "items": ["Powitanie w menu: ranga jako skrót (pil., st. pil., por., kpt., mjr, kmdr, płk, gen., marsz., adm.) – bez odmiany i łatwe do przetłumaczenia.", "Długi nick (do 16 znaków) zawsze się mieści – napis powitania sam się zmniejsza, gdy trzeba."]}, {"v": "v0.74.0 · 2026-12-06", "items": ["Nowe wejście menu po załadowaniu gry: czerwony myśliwiec z paska ładowania wlatuje na czoło okręgu jednym z 10 losowanych stylów (łuk, beczka, zygzak, pętla, spirala, przelot, nurkowanie, esownica, odbicie, teleport).", "Gdy się zatrzyma, pojawia się powitanie „Witaj [ranga] [nick]! Życzymy Ci powodzenia!”, które po chwili znika.", "Potem pozostałe myśliwce wlatują na swoje miejsca jednym z 8 losowanych stylów (zewsząd, deszcz, z boków, z centrum, od dołu, teleport, wir, za liderem); na końcu pojawiają się napisy i menu działa.", "Dotknięcie ekranu w czasie wejścia przyspiesza je (od razu napisy i aktywne menu)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -5074,6 +5143,7 @@ const ABOUT = {
     { t: 'Bonus za czas', d: '60 pkt minus czas poziomu w sekundach (bez bossów).' },
     { t: 'Podsumowanie', d: 'Bonusy z poziomu doliczają się na ekranie przejścia. Kapsuły ponad komplet dają +25 / +50 pkt.' }],
 };
+ABOUT.shipS = ABOUT.ship.filter(r => !r.ic || r.ic === 'ship'); ABOUT.upg = ABOUT.ship.filter(r => r.ic && r.ic !== 'ship');   // v0.76.0: „Statek” i „Ulepszenia” osobno
 function aboutRows(id) { return id === 'news' ? NEWS.map(n => ({ t: n.v, d: n.items.join(' • ') })) : (ABOUT[id] || []); }
 function drawAboutIcon(r, x, y, s) {
   if (r.en) {
@@ -6984,7 +7054,7 @@ canvas.addEventListener('pointerdown', e => {
   if (state === 'start') {                                   // v0.46.0: menu (pozycje rozwijane w miejscu) i działy „O grze”
     if (menu.page) { aboutDrag = { y0: p.y, s0: menu.scroll, moved: false, p0: p }; flingDown('about', aboutDrag); return; }
     const RB = ringBand(); if (p.y >= RB.top && p.y <= RB.bottom) { ring.drag = { x0: p.x, a0: ring.ang, lx: p.x, lt: performance.now(), moved: false, p0: p }; return; }   // v0.65.0: pas okręgu
-    menuDrag = { y0: p.y, s0: menu.msT, moved: false, p0: p }; flingDown('menu', menuDrag); return;   // v0.46.1: przeciągnięcie przewija, dotknięcie wybiera
+    menuDrag = { y0: p.y, s0: menu.msT, moved: false, p0: p }; flingDown('menu', menuDrag); menuHover(p); return;   // v0.46.1: przeciągnięcie przewija, dotknięcie wybiera
   }
 
   else if (state === 'playing') {
@@ -7010,7 +7080,8 @@ canvas.addEventListener('pointermove', e => {
     if (!d.moved && Math.abs(q.x - d.x0) > 10) { d.moved = true; ring.tgt = null; d.a0 = ring.ang + (q.x - d.x0) / G.R; }
     if (d.moved) { ring.ang = d.a0 - (q.x - d.x0) / G.R; const dtm = (now - d.lt) / 1000; if (dtm > 0.004) { const v = -(q.x - d.lx) / G.R / dtm; ring.vel = clamp(0.6 * v + 0.4 * ring.vel, -30, 30); d.lx = q.x; d.lt = now; } }
     return; }
-  if (menuDrag) { const q = toLogical(e), dy = q.y - menuDrag.y0; if (Math.abs(dy) > 12) menuDrag.moved = true; if (menuDrag.moved) menu.msT = menuDrag.s0 - dy; flingMove(menuDrag, q.y); return; }
+  if (!pointerDown && state === 'start' && !menu.page && e.pointerType === 'mouse') menuHover(toLogical(e));   // v0.76.0: podświetlenie pod myszką
+  if (menuDrag) { const q = toLogical(e), dy = q.y - menuDrag.y0; if (Math.abs(dy) > 12) { menuDrag.moved = true; menu.hover = null; } if (menuDrag.moved) menu.msT = menuDrag.s0 - dy; flingMove(menuDrag, q.y); return; }
   if (aboutDrag) { const q = toLogical(e), dy = q.y - aboutDrag.y0; if (Math.abs(dy) > 12) aboutDrag.moved = true; if (aboutDrag.moved) menu.scroll = aboutDrag.s0 - dy; flingMove(aboutDrag, q.y); return; }   // v0.46.0
   if (settingsOpen && settingsDrag) { sliderSet(settingsDrag, toLogical(e)); return; }
   if (trainDrag) { const d = trainDrag, q = toLogical(e), dy = q.y - d.y0, now = performance.now(); if (Math.abs(dy) > 12) d.moved = true; if (d.moved) trainScroll = trainClamp(d.s0 - dy);
@@ -7020,7 +7091,7 @@ canvas.addEventListener('pointermove', e => {
   if (statsOpen) { if (statsDrag) { const q = toLogical(e), dy = q.y - statsDrag.y0; if (Math.abs(dy) > 12) statsDrag.moved = true; if (statsDrag.moved) statsScroll = statsDrag.s0 - dy; flingMove(statsDrag, q.y); } return; }
   if (state === 'playing' && !paused && !hint && (pointerDown || e.pointerType === 'mouse')) g.targetX = toField(toLogical(e));   // v0.31.0: przy podpowiedzi statek stoi
 });
-window.addEventListener('pointerup', () => { if (ring.drag) { const d = ring.drag; ring.drag = null; pointerDown = false; if (!d.moved) ringTap(d.p0); else { if (performance.now() - d.lt > 90) ring.vel = 0; ring.tgt = null; } return; } if (trainDrag) { const d = trainDrag; trainDrag = null; pointerDown = false; if (!d.moved && trainOpen === 'grid') trainGridTap(d.p0); if (!d.moved || performance.now() - d.lt > 90) trainVel = 0; trainVelT = performance.now(); return; } if (premiumDrag) { const d = premiumDrag; premiumDrag = null; pointerDown = false; flingUp(d); if (!d.moved) premiumTap(d.p0); return; } if (menuDrag) { const d = menuDrag; menuDrag = null; pointerDown = false; flingUp(d); if (!d.moved) menuTap(d.p0); return; } if (aboutDrag) { const d = aboutDrag; aboutDrag = null; flingUp(d); if (!d.moved) aboutTap(d.p0); } if (statsDrag) { const d = statsDrag; statsDrag = null; flingUp(d); if (!d.moved && statsOpen) statsTap(d.p0); } if (achDrag) { const d = achDrag; achDrag = null; flingUp(d); if (!d.moved && achOpen) achTap(d.p0); } pointerDown = false; if (settingsDrag === 'sfx') SFX.preview('capsule'); settingsDrag = null; });
+window.addEventListener('pointerup', () => { if (ring.drag) { const d = ring.drag; ring.drag = null; pointerDown = false; if (!d.moved) ringTap(d.p0); else { if (performance.now() - d.lt > 90) ring.vel = 0; ring.tgt = null; } return; } if (trainDrag) { const d = trainDrag; trainDrag = null; pointerDown = false; if (!d.moved && trainOpen === 'grid') trainGridTap(d.p0); if (!d.moved || performance.now() - d.lt > 90) trainVel = 0; trainVelT = performance.now(); return; } if (premiumDrag) { const d = premiumDrag; premiumDrag = null; pointerDown = false; flingUp(d); if (!d.moved) premiumTap(d.p0); return; } if (menuDrag) { const d = menuDrag; menuDrag = null; pointerDown = false; flingUp(d); if (!d.moved) menuTap(d.p0); menu.hover = null; return; } if (aboutDrag) { const d = aboutDrag; aboutDrag = null; flingUp(d); if (!d.moved) aboutTap(d.p0); } if (statsDrag) { const d = statsDrag; statsDrag = null; flingUp(d); if (!d.moved && statsOpen) statsTap(d.p0); } if (achDrag) { const d = achDrag; achDrag = null; flingUp(d); if (!d.moved && achOpen) achTap(d.p0); } pointerDown = false; if (settingsDrag === 'sfx') SFX.preview('capsule'); settingsDrag = null; });
 window.addEventListener('pointercancel', () => { for (const k in FL) { FL[k].drag = false; FL[k].v = 0; } if (ring.drag) { ring.drag = null; ring.tgt = null; } pointerDown = false; trainDrag = null; premiumDrag = null; statsDrag = null; achDrag = null; menuDrag = null; aboutDrag = null; });
 canvas.addEventListener('wheel', e => { if (state === 'start' && trainOpen === 'grid') { trainScroll = trainClamp(trainScroll + e.deltaY); e.preventDefault(); return; } if (state === 'start' && premiumOpen && !hint) { premiumScroll = premiumClamp(premiumScroll + e.deltaY); e.preventDefault(); return; } if (achOpen) { achScroll += e.deltaY * 1.5; e.preventDefault(); return; } if (state === 'start' && !trainOpen && !menu.page && !statsOpen && !boardOpen && !settingsOpen) { menu.msT += e.deltaY; e.preventDefault(); return; } if (state === 'start' && menu.page && !statsOpen) { menu.scroll += e.deltaY * 1.5; e.preventDefault(); return; } if (statsOpen) { statsScroll += e.deltaY * 1.5; e.preventDefault(); } }, { passive: false });   // v0.39.0: przewijanie statystyk kółkiem
 // Pauza automatycznie, gdy aplikacja/karta przechodzi w tło
