@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.76.1
+//  GALAXY – prototyp v0.76.2
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.76.1',
+  version: 'v0.76.2',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
@@ -5089,7 +5089,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.76.1 · 2026-12-06", "items": ["Szarże innych graczy na listach wyników i przy rekordach świata w Treningu są aktualne: każdy gracz przy uruchomieniu gry (i po awansie) zapisuje swoją szarżę na serwerze, a lista ją doczytuje. Szarża pojawi się przy graczu, który uruchomi tę wersję gry."]}, {"v": "v0.76.0 · 2026-12-06", "items": ["Podmenu: linia nie płynie (kreski stoją).", "Pozycja podświetla się pod palcem / myszką; akcja rusza po puszczeniu.", "Podmenu przesuwa się razem z obrotem okręgu i gaśnie, gdy myśliwiec odjeżdża z czoła (zanika całkiem o jedną pozycję dalej); podmenu sąsiada pojawia się z drugiej strony.", "„O grze” z drugim poziomem: Jak grać; Statek i ulepszenia → Statek, Ulepszenia, Kapsuły; Wrogowie → Podstawowe jednostki, Bossowie; Kampania; Punktacja; Co nowego. Pozycja z drugim poziomem kończy się węzłem, a jej podmenu rozwija się w dół od tego węzła.", "Pionowa linia kończy się na ostatniej pozycji pierwszego poziomu.", "Dodatkowe informacje zawsze pod napisem pozycji (np. przy „Start od poziomu” – że gra nie liczy się do rankingu świata)."]}, {"v": "v0.75.0 · 2026-12-06", "items": ["Podmenu wielkimi literami; większe odstępy między pozycjami (+50%) – łatwiej trafić.", "Podmenu jako „gałąź”: spod nazwy na okręgu schodzi przerywana linia w kolorze myśliwca, rośnie płynnie w dół; przy każdej pozycji węzeł, odnoga w prawo, strzałka w kształcie myśliwca i napis. Bez ramek i kontenerów – same napisy.", "Dodatkowe informacje (np. przy „Kontynuuj” poziom i punkty) w drugiej linii – mniejsze i szare."]}, {"v": "v0.74.2 · 2026-12-06", "items": ["Powitanie w menu w czterech liniach: szarża, „Witaj {ranga w wołaczu}” (np. Witaj Starszy Pilocie), nick, losowe hasło zagrzewające (26 haseł, np. „Daj czadu!”, „Cała naprzód!”, „Jupikajej!”).", "Pełne nazwy rang w wołaczu zamiast skrótów; skróty zostają w tabeli rang na przyszłość."]}, {"v": "v0.74.1 · 2026-12-06", "items": ["Powitanie w menu: ranga jako skrót (pil., st. pil., por., kpt., mjr, kmdr, płk, gen., marsz., adm.) – bez odmiany i łatwe do przetłumaczenia.", "Długi nick (do 16 znaków) zawsze się mieści – napis powitania sam się zmniejsza, gdy trzeba."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.76.2 · 2026-12-06", "items": ["Trening: w menu pauzy nowa pozycja „Zacznij od nowa” – poziom startuje od początku z tymi samymi ustawieniami."]}, {"v": "v0.76.1 · 2026-12-06", "items": ["Szarże innych graczy na listach wyników i przy rekordach świata w Treningu są aktualne: każdy gracz przy uruchomieniu gry (i po awansie) zapisuje swoją szarżę na serwerze, a lista ją doczytuje. Szarża pojawi się przy graczu, który uruchomi tę wersję gry."]}, {"v": "v0.76.0 · 2026-12-06", "items": ["Podmenu: linia nie płynie (kreski stoją).", "Pozycja podświetla się pod palcem / myszką; akcja rusza po puszczeniu.", "Podmenu przesuwa się razem z obrotem okręgu i gaśnie, gdy myśliwiec odjeżdża z czoła (zanika całkiem o jedną pozycję dalej); podmenu sąsiada pojawia się z drugiej strony.", "„O grze” z drugim poziomem: Jak grać; Statek i ulepszenia → Statek, Ulepszenia, Kapsuły; Wrogowie → Podstawowe jednostki, Bossowie; Kampania; Punktacja; Co nowego. Pozycja z drugim poziomem kończy się węzłem, a jej podmenu rozwija się w dół od tego węzła.", "Pionowa linia kończy się na ostatniej pozycji pierwszego poziomu.", "Dodatkowe informacje zawsze pod napisem pozycji (np. przy „Start od poziomu” – że gra nie liczy się do rankingu świata)."]}, {"v": "v0.75.0 · 2026-12-06", "items": ["Podmenu wielkimi literami; większe odstępy między pozycjami (+50%) – łatwiej trafić.", "Podmenu jako „gałąź”: spod nazwy na okręgu schodzi przerywana linia w kolorze myśliwca, rośnie płynnie w dół; przy każdej pozycji węzeł, odnoga w prawo, strzałka w kształcie myśliwca i napis. Bez ramek i kontenerów – same napisy.", "Dodatkowe informacje (np. przy „Kontynuuj” poziom i punkty) w drugiej linii – mniejsze i szare."]}, {"v": "v0.74.2 · 2026-12-06", "items": ["Powitanie w menu w czterech liniach: szarża, „Witaj {ranga w wołaczu}” (np. Witaj Starszy Pilocie), nick, losowe hasło zagrzewające (26 haseł, np. „Daj czadu!”, „Cała naprzód!”, „Jupikajej!”).", "Pełne nazwy rang w wołaczu zamiast skrótów; skróty zostają w tabeli rang na przyszłość."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -5996,9 +5996,10 @@ function drawMuteButton() {
 function pauseItems() {                                          // v0.47.0: menu pauzy
   const y0 = L.fy + 260, st = 112, it = [
     { key: 'resume', icon: 'play', label: 'Wznów', col: CFG.colors.ship },
+    ...(g && g.train ? [{ key: 'restart', icon: 'resume', label: 'Zacznij od nowa', col: CFG.colors.ship }] : []),   // v0.76.2: trening – restart poziomu
     { key: 'settings', icon: 'gear', label: 'Ustawienia' }, { key: 'board', icon: 'cup', label: 'Wyniki' }, { key: 'stats', icon: 'chart', label: 'Statystyki' }];
   it.forEach((m, i) => m.y = y0 + i * st);
-  it.push({ key: 'quit', icon: 'exit', label: quitArmed() ? 'Dotknij jeszcze raz' : 'Wyjdź do menu', col: '#ff6b6b', y: y0 + 4 * st + 40,
+  it.push({ key: 'quit', icon: 'exit', label: quitArmed() ? 'Dotknij jeszcze raz' : 'Wyjdź do menu', col: '#ff6b6b', y: y0 + it.length * st + 40,
     sub: g && g.train ? (quitArmed() ? 'aby przerwać trening' : 'trening nie jest zapisywany') : quitArmed() ? 'aby wyjść – gra zostanie w „Kontynuuj”' : 'gra zostanie w „Kontynuuj”' });
   return it;
 }
@@ -6006,7 +6007,7 @@ function drawPaused() {
   ctx.fillStyle = 'rgba(7,11,24,0.78)'; ctx.fillRect(L.fx, L.fy, L.fw, L.fh);
   drawHeader('Pauza', false, g && !g.test ? `LEVEL ${g.level} · ${fmtPts(g.score)}` : null);
   const it = pauseItems();
-  ctx.fillStyle = '#1d2440'; ctx.fillRect(SX(), it[4].y - 96, L.fw - 140, 3);
+  ctx.fillStyle = '#1d2440'; ctx.fillRect(SX(), it[it.length - 1].y - 96, L.fw - 140, 3);
   for (const m of it) m.r = listItem(m.y, m.icon, m.label, { col: m.col, icol: m.col, sub: m.sub });
   text('dotknięcie poza menu wznawia grę', SX(), L.fy + L.fh - 60, 28, CFG.colors.muted, '500', 'left');
 }
@@ -6014,6 +6015,7 @@ function pauseTap(p) {
   const m = pauseItems().find(q => p.y >= q.y - 56 && p.y <= q.y + (q.sub ? 84 : 56));
   if (m) SFX.play('menu');
   if (!m || m.key === 'resume') { paused = false; quitArmedAt = -1e9; return; }
+  if (m.key === 'restart') { teleLevelEnd('quit'); paused = false; quitArmedAt = -1e9; hint = null; trainStart(); return; }   // v0.76.2: trening od nowa – te same ustawienia
   if (m.key === 'settings') { settingsOpen = true; quitArmedAt = -1e9; return; }
   if (m.key === 'board') { boardOpen = true; quitArmedAt = -1e9; return; }
   if (m.key === 'stats') { openStats(0); return; }
@@ -7260,7 +7262,7 @@ buildDevPanel();
 
 // Hak testowy
 achInit();                                                    // v0.72.0
-window.__galaxy = { get CFG() { return CFG; }, get menu() { return menu; }, get INTRO() { return INTRO; }, set achOpen(v) { achOpen = v; }, get achOpen() { return achOpen; }, set achMock(v) { ACH_MOCK = v; }, get ACHV() { return ACHV; }, set ACHV(v) { ACHV = v; }, get achToasts() { return achToasts; }, achCheck, achPoints, rankOf, achVal: id => achVal(ACH.find(a => a.id === id)), menuItems, menuGo, INTRO, FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
+window.__galaxy = { pauseItems, get CFG() { return CFG; }, get menu() { return menu; }, get INTRO() { return INTRO; }, set achOpen(v) { achOpen = v; }, get achOpen() { return achOpen; }, set achMock(v) { ACH_MOCK = v; }, get ACHV() { return ACHV; }, set ACHV(v) { ACHV = v; }, get achToasts() { return achToasts; }, achCheck, achPoints, rankOf, achVal: id => achVal(ACH.find(a => a.id === id)), menuItems, menuGo, INTRO, FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
   setDiffMode(m) { DIFF_MODE = m; }, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, ring, ringPoints, ringTap, ringBand, ringGo, ringUpdate, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
   trainStart, openTrain, trainTap: p => trainTap(p), trainOpt, trainEff, trainMaxLv, get trainOpen() { return trainOpen; }, set trainOpen(v) { trainOpen = v; }, get trainRec() { return trainRec; }, get endInfo() { return endInfo; }, trainSetupLayout, trainList, trainGridTap: p => trainGridTap(p), get trainScroll() { return trainScroll; }, set trainScroll(v) { trainScroll = v; }, trainShrinkOk, trainPrepare, trainEndTap: p => trainEndTap(p),
   startGame, newGame, update, render, addScore, destroyPlayer, destroyFighter, setupLevel, bossDie, openStats, statsRows, get statsOpen() { return statsOpen; }, set statsScroll(v) { statsScroll = v; }, get lastStats() { return lastStats; },
