@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.72.9
+//  GALAXY – prototyp v0.73.0
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.72.9',
+  version: 'v0.73.0',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
@@ -2463,7 +2463,7 @@ function update(dt) {
       if (barrierHit(s, top, bottom, true)) { s.dead = true; stHit(s); continue; }   // v0.39.1: trafienie w barierę liczy się jako celne
       // od v0.15.0: rakieta, bomba i mina do zestrzelenia (+2); łuk osłaniacza zatrzymuje strzał
       const proj = !s.rocketP && g.shots.find(o => o.owner === 'enemy' && o.shootable && !o.dead && polysOverlap(r, shotRect(o)));
-      if (proj) { s.dead = true; stHit(s); if (!g.test) { stInc(ST().moving, proj.kind); ST().pts.kills += NT.shotKillBonus; if (proj.kind === 'rocket' || proj.kind === 'bomb') achAdd('proj'); } proj.dead = true; shotDownFx(proj); addScore(NT.shotKillBonus); g.floaters.push({ x: proj.x + 10, y: proj.y - 6, t: 0, text: `+${NT.shotKillBonus}` }); SFX.play('hit'); continue; }   // v0.72.3: rakieta/bomba – osiągnięcie
+      if (proj) { s.dead = true; stHit(s); if (!g.test) { stInc(ST().moving, proj.kind); ST().pts.kills += NT.shotKillBonus; if (proj.kind === 'bomb') achAdd('proj'); else if (proj.kind === 'rocket') achAdd('rock'); } proj.dead = true; shotDownFx(proj); addScore(NT.shotKillBonus); g.floaters.push({ x: proj.x + 10, y: proj.y - 6, t: 0, text: `+${NT.shotKillBonus}` }); SFX.play('hit'); continue; }   // v0.72.3: rakieta/bomba – osiągnięcie
       const shd = shieldHit(s, top, bottom);
       if (shd) { s.dead = true; stHit(s); breakShieldPlate(shd.f, shd.i); SFX.play('hit'); continue; }   // v0.39.1: trafienie w łuk liczy się jako celne; v0.42.0: pęka 1 płyta
       let hit = null;
@@ -4606,18 +4606,19 @@ const RANKS = [['Pilot', 100], ['Starszy pilot', 250], ['Porucznik', 450], ['Kap
 const ACH = [
   { id: 'camp', t: 'Pierwsza inwazja', d: 'Ukończ poziom 50 razem z ostatnią falą', kind: 'flag', tiers: [[1, 100]] },
   { id: 'campNC', t: 'Bez powrotu', d: 'Ukończ kampanię bez „Kontynuuj”', kind: 'flag', tiers: [[1, 150]] },
-  { id: 'kills', t: 'As przestworzy', d: 'Zestrzel myśliwce (łącznie, wszystkie gry)', kind: 'count', tiers: [[1000, 20], [10000, 50], [20000, 100], [100000, 250]] },
-  { id: 'kami', t: 'Pogromca kamikaze', d: 'Zestrzel kamikaze (łącznie)', kind: 'count', tiers: [[10, 15], [50, 40], [100, 80]] },
-  { id: 'clean', t: 'Nietykalny', d: 'Poziomy z rzędu bez utraty statku', kind: 'best', tiers: [[10, 30], [35, 70], [50, 150]] },   // v0.72.1: progi 10 / 35 / 50
+  { id: 'kills', t: 'As przestworzy', d: 'Zestrzel myśliwce (łącznie, wszystkie gry)', kind: 'count', tiers: [[1000, 20], [5000, 40], [10000, 60], [25000, 100], [100000, 250]] },
+  { id: 'kami', t: 'Pogromca kamikaze', d: 'Zestrzel kamikaze (łącznie)', kind: 'count', tiers: [[10, 15], [25, 25], [50, 40], [100, 80], [250, 120]] },
+  { id: 'clean', t: 'Nietykalny', d: 'Poziomy z rzędu bez utraty statku', kind: 'best', tiers: [[10, 30], [20, 50], [35, 70], [45, 100], [50, 150]] },   // v0.72.1: progi 10 / 35 / 50
   { id: 'bossClean', t: 'Pogromca bossa', d: 'Pokonaj bossa bez utraty statku na poziomie', kind: 'set', tiers: [[10, 10], [20, 20], [30, 30], [40, 40], [50, 50]] },   // v0.72.2: osobno boss L10–L50
   { id: 'diveArm', t: 'Łowca nurków', d: 'Zestrzel nurkującego myśliwca z pancerzem', kind: 'best', tiers: [[1, 10], [2, 20], [3, 30], [4, 40], [5, 50]] },   // v0.72.2: pancerz 5 zalicza też niższe
-  { id: 'proj', t: 'Obrona przeciwlotnicza', d: 'Zestrzel bomby kasetowe lub rakiety (łącznie)', kind: 'count', tiers: [[100, 10], [200, 20], [500, 30], [1000, 40], [2500, 50]] },   // v0.72.3
-  { id: 'bonus', t: 'Wyścig z czasem', d: 'Zyskaj bonus za czas na jednym poziomie', kind: 'best', unit: 'pkt', tiers: [[30, 15], [45, 40], [51, 80]] },
-  { id: 'bossLeft', t: 'Za jednym zamachem', d: 'Pokonaj bossa, gdy żyją jeszcze przeciwnicy', kind: 'best', tiers: [[1, 20], [2, 40], [3, 60]] },
-  { id: 'acc100', t: 'Snajper', d: 'Ukończ poziomy z celnością 100%', kind: 'count', tiers: [[1, 20], [2, 40], [3, 60]] },   // v0.72.2: liczba poziomów ze 100%
+  { id: 'proj', t: 'Obrona przeciwlotnicza', d: 'Zestrzel bomby kasetowe (łącznie)', kind: 'count', tiers: [[100, 10], [200, 20], [500, 30], [1000, 40], [2500, 50]] },   // v0.73.0: tylko bomby kasetowe
+  { id: 'rock', t: 'Tarcza antyrakietowa', d: 'Zestrzel rakiety (łącznie)', kind: 'count', tiers: [[100, 10], [200, 20], [500, 30], [1000, 40], [2500, 50]] },   // v0.73.0
+  { id: 'bonus', t: 'Wyścig z czasem', d: 'Zyskaj bonus za czas na jednym poziomie', kind: 'best', unit: 'pkt', tiers: [[30, 15], [40, 25], [45, 40], [51, 80], [55, 120]] },
+  { id: 'bossLeft', t: 'Za jednym zamachem', d: 'Pokonaj bossa, gdy żyją jeszcze przeciwnicy', kind: 'best', tiers: [[1, 20], [2, 40], [3, 60], [5, 80], [8, 100]] },
+  { id: 'acc100', t: 'Snajper', d: 'Ukończ poziomy z celnością 100%', kind: 'count', tiers: [[1, 20], [2, 40], [3, 60], [5, 80], [10, 120]] },   // v0.72.2: liczba poziomów ze 100%
   { id: 'medic', t: 'Bez leczenia', d: 'Zestrzel medyka, zanim kogoś uleczy', kind: 'flag', tiers: [[1, 20]] },
-  { id: 'trainB', t: 'Szkoła lotnicza', d: 'Ukończ trening Basic na tylu poziomach', kind: 'count', unit: '/ 50', tiers: [[25, 60], [40, 120], [50, 250]] },
-  { id: 'trainBoss', t: 'Szybki jak błyskawica', d: 'Trening Basic – Boss 1 (poziom 10) poniżej', kind: 'time', tiers: [[20, 30], [16, 60], [13, 100]] },
+  { id: 'trainB', t: 'Szkoła lotnicza', d: 'Ukończ trening Basic na tylu poziomach', kind: 'count', unit: '/ 50', tiers: [[10, 30], [25, 60], [35, 90], [40, 120], [50, 250]] },
+  { id: 'trainBoss', t: 'Szybki jak błyskawica', d: 'Trening Basic – Boss 1 (poziom 10) poniżej', kind: 'time', tiers: [[20, 30], [18, 45], [16, 60], [14, 80], [13, 100]] },
 ];
 let achOpen = false, achScroll = 0, achDrag = null;
 const ACH_INFO = {"camp": "Ukończ całą kampanię: przejdź poziom 50 razem z ostatnią, dodatkową falą. Liczy się też gra po „Kontynuuj” i gra rozpoczęta od poziomu.", "campNC": "Ukończ kampanię (poziom 50 z ostatnią falą) w jednej grze rozpoczętej od poziomu 1 – bez „Kontynuuj” i bez startu od poziomu.", "kills": "Liczą się wszystkie zestrzelone myśliwce – w kampanii i w treningu, łącznie ze wszystkich gier. Postęp nigdy nie przepada.", "kami": "Zestrzel pomarańczowego kamikaze w trakcie jego lotu, zanim w Ciebie uderzy. Liczy się łącznie – kampania i trening.", "clean": "Przejdź tyle poziomów kampanii z rzędu w jednej grze, nie tracąc żadnego statku. Utrata statku zeruje serię; liczy się Twoja najdłuższa seria.", "bossClean": "Pokonaj bossa na poziomie 10, 20, 30, 40 lub 50, nie tracąc na tym poziomie żadnego statku. Każdy boss to osobny stopień – w dowolnej kolejności. Tylko kampania.", "diveArm": "Zestrzel myśliwca w trakcie nurkowania (także kamikaze). Stopień to liczba kropek pancerza nad nim; wyższy pancerz zalicza też wszystkie niższe stopnie. Tylko kampania.", "proj": "Zestrzel spadającą bombę kasetową albo rakietę, zanim do Ciebie doleci. Liczy się łącznie – kampania i trening. Miny się nie liczą.", "bonus": "Przejdź poziom kampanii tak szybko, by zdobyć tyle punktów bonusu za czas (pokazuje się na końcu poziomu). Liczy się najlepszy bonus z jednego poziomu.", "bossLeft": "Zestrzel bossa, zanim zniszczysz całą eskortę – liczy się, ilu przeciwników jeszcze żyje w chwili jego zestrzelenia. Tylko kampania.", "acc100": "Ukończ poziom kampanii, trafiając każdym strzałem (100% celności, co najmniej 20 strzałów na poziomie). Liczy się liczba takich poziomów.", "medic": "Zestrzel medyka (z czerwonym krzyżem), zanim uleczy pierwszego myśliwca. Tylko kampania.", "trainB": "Zdobądź rekord czasu w kategorii Basic (zwykłe ulepszenia, bez Premium) na tylu poziomach 1–50. Liczy się trening Basic i przejścia w kampanii z takimi ulepszeniami.", "trainBoss": "W treningu Basic przejdź poziom 10 (Boss 1) szybciej niż podany czas. Liczy się Twój najlepszy czas."};   // v0.72.9: opis po dotknięciu karty
@@ -4639,6 +4640,8 @@ function achCheck(silent) {                                      // nowe stopnie
   if (ACH_MOCK) return; const got = ACHV._got || (ACHV._got = {}), r0 = ACHV._rank == null ? -2 : ACHV._rank;
   if (!ACHV._v) { for (const k in got) got[k] = (1 << got[k]) - 1; ACHV._v = 2; }   // v0.72.1: liczba stopni → maska
   if (ACHV._v === 2) { const B = ACH.find(q => q.id === 'bossClean'), v = ACHV.bossCleanLv || []; got.bossClean = B.tiers.reduce((m, t, k) => v.includes(t[0]) ? m | 1 << k : m, 0); ACHV._v = 3; }   // v0.72.2: Pogromca bossa – nowe stopnie L10–L50
+  if (ACHV._v === 3) { delete ACHV.proj; delete got.proj; ACHV._v = 4; }   // v0.73.0: „Obrona przeciwlotnicza” liczy od nowa tylko bomby
+  if (ACHV._v === 4) { for (const a of ACH) { const v = achVal(a); got[a.id] = a.tiers.reduce((m, t, k) => achTier(a, k, v) ? m | 1 << k : m, 0); } ACHV._v = 5; }   // v0.73.0: 5 progów – maski od nowa, bez komunikatów
   if (ACHV.acc != null) { delete ACHV.acc; delete got.acc; }   // v0.72.2: stary „Snajper” (najlepsza celność) – zastąpiony liczbą poziomów ze 100%
   if (ACHV.bossClean === 1 && !ACHV.bossCleanLv) { delete ACHV.bossClean; got.bossClean = 0; }   // v0.72.1: stary jednostopniowy „Pogromca bossa”
   for (const a of ACH) { const v = achVal(a), was = got[a.id] || 0; let mask = 0, pts = 0, top = -1;   // _got: maska zdobytych stopni (bit k = stopień k)
@@ -4683,7 +4686,7 @@ function achInfo() { const P = achPoints(), r = rankOf(P); return (r >= 0 ? RANK
 function achTap(p) {
   if (achPop >= 0) { achPop = -1; return; }                      // v0.72.9: opis zamyka każde dotknięcie
   if (backHit(p)) { achOpen = false; SFX.play('menu'); return; }
-  const A = achLayout(); if (p.y < A.top || p.y > A.bot) return; const i = Math.floor((p.y - A.top + achScroll) / ACH_ROW);
+  const A = achLayout(); if (p.y < A.top || p.y > A.bot) return; const yc = p.y - A.top + achScroll; let i = -1; A.ys.forEach((y0, k) => { if (yc >= y0) i = k; });
   if (i >= 0 && i < ACH.length) { achPop = i; SFX.play('menu'); }
 }
 function achTier(a, k, v = achVal(a)) { const th = a.tiers[k][0]; return a.kind === 'set' ? (v || []).includes(th) : a.kind === 'time' ? v > 0 && v < th : a.kind === 'flag' ? v >= 1 : v >= th; }
@@ -4718,6 +4721,7 @@ function achIcon(id, x, y, s, on) {                              // v0.72.0: gra
     for (const q of cells) { const pts = q.tri.map(([px, py]) => [cx + px * k, cy - hh / 2 + py * k]); ctx.fillStyle = q.armor ? arm : C.boss; ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.8;
       ctx.beginPath(); pts.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); ctx.fill(); ctx.stroke(); }
   };
+  const sight = () => { ring(38 * u, C.ship, 4 * u); ctx.beginPath(); ctx.moveTo(x - 46 * u, y); ctx.lineTo(x - 30 * u, y); ctx.moveTo(x + 30 * u, y); ctx.lineTo(x + 46 * u, y); ctx.moveTo(x, y - 46 * u); ctx.lineTo(x, y - 30 * u); ctx.moveTo(x, y + 30 * u); ctx.lineTo(x, y + 46 * u); ctx.stroke(); };   // celownik
   switch (id) {
     case 'camp': tri(x - 26 * u, y - 18 * u, 26 * u, C.fighter); tri(x, y - 18 * u, 26 * u, C.fighter); tri(x + 26 * u, y - 18 * u, 26 * u, C.fighter); tri(x, y + 26 * u, 38 * u, C.ship, true);
       text('50', x, y - 40 * u, 22 * u, PREM_GOLD, '800'); break;
@@ -4738,23 +4742,29 @@ function achIcon(id, x, y, s, on) {                              // v0.72.0: gra
     case 'diveArm': { const dc = C.diver; tri(x, y + 6 * u, 36 * u, dc); ctx.fillStyle = dc; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(x + (k - 1.5) * 10 * u, y - 20 * u, 3.6 * u, 0, Math.PI * 2); ctx.fill(); }   // v0.72.5: fioletowy nurek z 4 kropkami na celowniku
       ring(38 * u, C.ship, 4 * u); ctx.beginPath(); ctx.moveTo(x - 46 * u, y); ctx.lineTo(x - 30 * u, y); ctx.moveTo(x + 30 * u, y); ctx.lineTo(x + 46 * u, y); ctx.moveTo(x, y - 46 * u); ctx.lineTo(x, y - 30 * u); ctx.moveTo(x, y + 30 * u); ctx.lineTo(x, y + 46 * u); ctx.stroke(); break; }
 
-    case 'proj': { const bc = typeColor('cluster'), R = 26 * u, cx = x + 18 * u, cy = y + 4 * u, gp = 4 * u;   // v0.72.5: uzbrojona bomba kasetowa (5 części) i pocisk rakiety
-      const V = k => { const a = (-90 + 72 * k) * Math.PI / 180; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; };
-      for (let k = 0; k < 5; k++) { const a = (-54 + 72 * k) * Math.PI / 180, dx = Math.cos(a) * gp, dy = Math.sin(a) * gp, [x1, y1] = V(k), [x2, y2] = V(k + 1); drawPoly([[cx + dx, cy + dy], [x1 + dx, y1 + dy], [x2 + dx, y2 + dy]], clShade(bc, a)); }
-      { const rc = typeColor('rocket'), rx = x - 28 * u; drawPoly([[rx - 6 * u, y - 30 * u], [rx + 6 * u, y - 30 * u], [rx + 6 * u, y + 14 * u], [rx, y + 28 * u], [rx - 6 * u, y + 14 * u]], rc);   // pocisk dziobem w dół, stateczniki z tyłu
-        drawPoly([[rx - 6 * u, y - 30 * u], [rx - 14 * u, y - 40 * u], [rx - 6 * u, y - 18 * u]], clShade(rc, Math.PI)); drawPoly([[rx + 6 * u, y - 30 * u], [rx + 14 * u, y - 40 * u], [rx + 6 * u, y - 18 * u]], rc); } break; }
-
+    case 'proj': { const bc = typeColor('cluster'), R = 24 * u, gp = 3.6 * u;   // v0.73.0: uzbrojona bomba kasetowa na celowniku
+      const V = k => { const a = (-90 + 72 * k) * Math.PI / 180; return [x + R * Math.cos(a), y + 2 * u + R * Math.sin(a)]; };
+      for (let k = 0; k < 5; k++) { const a = (-54 + 72 * k) * Math.PI / 180, dx = Math.cos(a) * gp, dy = Math.sin(a) * gp, [x1, y1] = V(k), [x2, y2] = V(k + 1); drawPoly([[x + dx, y + 2 * u + dy], [x1 + dx, y1 + dy], [x2 + dx, y2 + dy]], clShade(bc, a)); }
+      sight(); break; }
+    case 'rock': { const rc = typeColor('rocket'), Lr = 64 * u, Wr = Lr * ROCK.w / ROCK.h;   // v0.73.0: pocisk rakiety (kształt z gry) na celowniku
+      if (!(R3.ok() && R3.render([{ m: 'rmis', down: true, rot: Math.PI, roll: 0.5, x, y, w: Wr, h: Lr, col: rc }], x - Lr, y - Lr, 2 * Lr, 2 * Lr))) { ctx.fillStyle = rc; roundRectPath(x - 7 * u, y - 30 * u, 14 * u, 60 * u, 7 * u); ctx.fill(); }
+      sight(); break; }
     case 'trainBoss': drawPoly([[x + 6.4 * u, y - 35.2 * u], [x - 17.6 * u, y + 3.2 * u], [x - 1.6 * u, y + 3.2 * u], [x - 8 * u, y + 35.2 * u], [x + 17.6 * u, y - 6.4 * u], [x + 1.6 * u, y - 6.4 * u]], C.laser); break;
   }
   ctx.restore();
 }
 function drawMedal(x, y, r, kind, got) {                          // medal stopnia: koło z trójkątem; niezdobyty – kontur
   ctx.save();
-  if (got) { ctx.fillStyle = MEDAL[kind]; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); drawPoly([[x - r * 0.5, y + r * 0.3], [x + r * 0.5, y + r * 0.3], [x, y - r * 0.5]], '#0b1020'); }   // v0.72.9: trójkąt wierzchołkiem w górę (znak „zaliczone”)
+  if (got) { ctx.fillStyle = MEDAL[kind]; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); drawPoly([[x - r * 0.5, y - r * 0.3], [x + r * 0.5, y - r * 0.3], [x, y + r * 0.5]], '#0b1020'); }   // v0.73.0: znów wierzchołkiem w dół
   else { ctx.strokeStyle = MEDAL[kind]; ctx.globalAlpha = 0.35; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r - 1.5, 0, Math.PI * 2); ctx.stroke(); }
   ctx.restore();
 }
-function achLayout() { const top = L.fy + 380, bot = L.fy + L.fh - 30; return { top, bot, contentH: ACH.length * ACH_ROW }; }
+const ACHC = { icon: 124, title: 32, desc: 30, descLh: 38, bar: 82, tier: 28, tierLh: 50, pad: 22 };   // v0.73.0: karta osiągnięcia – rozmiary (logiczne px)
+function achBarred(a) { return a.kind === 'count' || a.kind === 'best'; }   // pasek postępu z progami
+function achDescLines(a) { return wrapLines(a.d, L.fx + L.fw - 70 - 10 - (SX() + 144), ACHC.desc); }
+function achCardH(a) { const hh = Math.max(ACHC.icon, 8 + ACHC.title + 12 + achDescLines(a).length * ACHC.descLh);
+  return ACHC.pad + hh + (achBarred(a) ? ACHC.bar : a.kind === 'time' ? 60 : 8) + a.tiers.length * ACHC.tierLh + ACHC.pad + 12; }
+function achLayout() { const top = L.fy + 380, bot = L.fy + L.fh - 30, ys = []; let acc = 0; for (const a of ACH) { ys.push(acc); acc += achCardH(a); } return { top, bot, ys, contentH: acc }; }
 function drawAch() {
   drawScreenBg(); const x0 = SX(), xr = L.fx + L.fw - 70, P = achPoints(), r = rankOf(P), nx = RANKS[r + 1];
   drawHeader('Osiągnięcia', true, `${fmtPts(P)} pkt`);
@@ -4771,42 +4781,41 @@ function drawAch() {
   const A = achLayout(); achScroll = clamp(achScroll, 0, Math.max(0, A.contentH - (A.bot - A.top)));
   ctx.save(); ctx.beginPath(); ctx.rect(L.fx, A.top, L.fw, A.bot - A.top); ctx.clip();
   ACH.forEach((a, i) => {
-    const y = A.top + i * ACH_ROW - achScroll; if (y > A.bot || y + ACH_ROW < A.top) return;
-    const v = achVal(a), n = achDone(a), all = n === a.tiers.length, nk = a.tiers.findIndex((t, k) => !achTier(a, k, v)), nextT = a.tiers[nk], kinds = medalsFor(a.tiers.length);
+    const y = A.top + A.ys[i] - achScroll, H = achCardH(a); if (y > A.bot || y + H < A.top) return;
+    const v = achVal(a), n = achDone(a), all = n === a.tiers.length, kinds = medalsFor(a.tiers.length);
     let hk = -1; a.tiers.forEach((t, k) => { if (achTier(a, k, v)) hk = k; });
-    const top = kinds[Math.max(0, hk)], frame = n === 0 ? '#202842' : all ? '#6a5520' : '#2a3352';
-    roundRectPath(x0 - 20, y + 6, L.fw - 100, ACH_ROW - 12, 18); ctx.lineWidth = 2; ctx.strokeStyle = frame; ctx.stroke();
-    // grafika w kafelku
-    const ix = x0 + 44, iy = y + ACH_ROW / 2; roundRectPath(ix - 52, iy - 52, 104, 104, 18); ctx.fillStyle = n ? '#141b33' : '#0e1428'; ctx.fill();
+    const top = kinds[Math.max(0, hk)], frame = n === 0 ? '#202842' : all ? '#6a5520' : '#2a3352', cw = L.fw - 100;
+    roundRectPath(x0 - 20, y + 6, cw, H - 12, 18); ctx.lineWidth = 2; ctx.strokeStyle = frame; ctx.stroke();
+    // grafika u góry – jej wysokość wyznacza miejsce na tytuł i opis
+    const I = ACHC.icon, ix = x0 + I / 2 - 4, iy = y + ACHC.pad + I / 2; roundRectPath(ix - I / 2, iy - I / 2, I, I, 20); ctx.fillStyle = n ? '#141b33' : '#0e1428'; ctx.fill();
     if (n) { ctx.lineWidth = 3; ctx.strokeStyle = MEDAL[top]; ctx.stroke(); }
-    achIcon(a.id, ix, iy, 100, n > 0);
-    const tx = x0 + 122;
-    text(a.t, tx, y + 44, 30, n ? CFG.colors.text : '#aab3c8', '700', 'left');
-    text(a.d, tx, y + 76, 21, CFG.colors.muted, '500', 'left');
-    // medale stopni z progami
-    { const my = y + 122, labOf = (th, on) => a.kind === 'flag' ? (on ? 'zdobyte' : 'do zdobycia') : a.kind === 'set' ? `L${th}` : a.kind === 'time' ? `< ${th} s` : th >= 1000 ? `${String(th / 1000).replace('.', ',')} tys.` : `${th}${a.unit === '%' ? '%' : ''}`;   // v0.72.9: przy każdym progu punkty (kolor stopnia)
-      let fs = 19, gap = 30; const wOf = () => { ctx.font = `800 ${fs}px ${FONT}`; return a.tiers.reduce((W, [th, pt], k) => W + 15 + 22 + ctx.measureText(labOf(th, achTier(a, k, v))).width + 8 + ctx.measureText(`+${pt}`).width + gap, -gap); };
-      while (wOf() > xr - 10 - tx && fs > 15) { if (gap > 14) gap -= 8; else fs -= 1; }       // za ciasno – mniejsze odstępy, potem mniejsze litery
-      let mx = tx + 16;
-      a.tiers.forEach(([th, pt], k) => { const on = achTier(a, k, v), mc = MEDAL[kinds[k]], lab = labOf(th, on); drawMedal(mx, my, 15, kinds[k], on);
-        text(lab, mx + 22, my + 1, fs, on ? mc : '#5a6480', '700', 'left'); const lw = ctx.measureText(lab).width;
-        ctx.save(); if (!on) ctx.globalAlpha = 0.6; text(`+${pt}`, mx + 22 + lw + 8, my + 1, fs, mc, '800', 'left'); const pw = ctx.measureText(`+${pt}`).width; ctx.restore();
-        mx += 22 + lw + 8 + pw + gap + 15; }); }
-    // postęp do następnego stopnia
-    if (a.kind === 'time') text(v > 0 ? `Twój rekord: ${fmtTime(v)}` : 'brak rekordu Basic na poziomie 10', tx, y + 169, 19, CFG.colors.muted, '600', 'left');   // v0.72.1: czas – bez paska
-    else if (!all && a.kind !== 'flag' && a.kind !== 'set') { const tgt = nextT[0], bx = tx, bw = xr - 200 - bx, u = a.kind === 'time' ? (v > 0 ? clamp(tgt / v, 0, 1) : 0) : clamp(v / tgt, 0, 1);
-      ctx.fillStyle = '#1c2440'; ctx.fillRect(bx, y + 164, bw, 8); ctx.fillStyle = MEDAL[kinds[n]]; ctx.fillRect(bx, y + 164, bw * u, 8);
-      text(a.kind === 'time' ? (v > 0 ? fmtTime(v) : '—') : `${fmtPts(v)} / ${fmtPts(tgt)}${a.unit === '%' ? '%' : ''}`, bx + bw + 12, y + 169, 19, CFG.colors.muted, '600', 'left'); }
-    // punkty
-    const sum = a.tiers.reduce((s2, t, k) => s2 + (achTier(a, k, v) ? t[1] : 0), 0);
-    text(all ? `✓ ${sum}` : `+${nextT[1]}`, xr - 10, y + 44, 28, all ? PREM_GOLD : CFG.colors.ship, '800', 'right');
-    text(all ? 'pkt' : n ? `pkt · masz ${sum}` : 'pkt', xr - 10, y + 74, 18, CFG.colors.muted, '600', 'right');
+    achIcon(a.id, ix, iy, I - 4, n > 0);
+    const tx = x0 + 144, sum = a.tiers.reduce((s2, t, k) => s2 + (achTier(a, k, v) ? t[1] : 0), 0), max = a.tiers.reduce((s2, t) => s2 + t[1], 0);
+    text(a.t.toUpperCase(), tx, y + ACHC.pad + 8 + ACHC.title / 2, ACHC.title, n ? CFG.colors.text : '#aab3c8', '800', 'left');
+    const dl = achDescLines(a); dl.forEach((ln, k) => text(ln, tx, y + ACHC.pad + 8 + ACHC.title + 12 + ACHC.descLh / 2 + k * ACHC.descLh, ACHC.desc, CFG.colors.muted, '500', 'left'));
+    let yy = y + ACHC.pad + Math.max(I, 8 + ACHC.title + 12 + dl.length * ACHC.descLh);
+    // pasek postępu: progi równo rozłożone, trójkąciki w kolorach progów
+    if (achBarred(a)) { const bx = tx, bw = xr - 20 - bx, by = yy + 50; let u = 0;
+      a.tiers.forEach(([th], k) => { const p0 = k ? a.tiers[k - 1][0] : 0; if (v >= th) u = (k + 1) / a.tiers.length; else if (v > p0 && u === k / a.tiers.length) u = (k + (v - p0) / (th - p0)) / a.tiers.length; });
+      ctx.fillStyle = '#1c2440'; ctx.fillRect(bx, by, bw, 10); ctx.fillStyle = MEDAL[kinds[Math.min(n, kinds.length - 1)]]; ctx.fillRect(bx, by, bw * u, 10);
+      a.tiers.forEach((t, k) => { const px = bx + bw * (k + 1) / a.tiers.length; drawPoly([[px, by + 13], [px + 9, by + 27], [px - 9, by + 27]], MEDAL[kinds[k]]); });
+      const nt = a.tiers.find(([th]) => !(v >= th)) || a.tiers[a.tiers.length - 1]; text(`${fmtPts(v)} / ${fmtPts(nt[0])}`, bx, by - 22, 28, CFG.colors.text, '700', 'left'); yy += ACHC.bar; }   // postęp nad paskiem: wynik / następny próg
+    else if (a.kind === 'time') { text(v > 0 ? `Twój rekord: ${fmtTime(v)}` : 'brak rekordu Basic na poziomie 10', tx, yy + 30, 28, CFG.colors.muted, '600', 'left'); yy += 60; }
+    else yy += 8;
+    // progi – lista pionowa w kolumnie tytułu; po prawej punkty w kolorze progu
+    a.tiers.forEach(([th, pt], k) => { const on = achTier(a, k, v), mc = MEDAL[kinds[k]], ry = yy + ACHC.tierLh / 2 + k * ACHC.tierLh;
+      const lab = a.kind === 'flag' ? (on ? 'zdobyte' : 'do zdobycia') : a.kind === 'set' ? `poziom ${th}` : a.kind === 'time' ? `poniżej ${th} s` : th >= 1000 ? `${String(th / 1000).replace('.', ',')} tys.` : `${th}${a.unit === '%' ? '%' : ''}`;
+      drawMedal(tx + 17, ry, 17, kinds[k], on);
+      text(lab, tx + 50, ry + 1, ACHC.tier, on ? mc : '#7a849e', '700', 'left');
+      ctx.save(); if (!on) ctx.globalAlpha = 0.6; text(`+${pt} pkt`, xr - 10, ry + 1, ACHC.tier, mc, '800', 'right'); ctx.restore(); });
+    // prawy górny róg: zebrane / możliwe punkty
+    text(`${sum} / ${max}`, xr - 10, y + ACHC.pad + 8 + ACHC.title / 2, 26, all ? PREM_GOLD : n ? CFG.colors.ship : '#5a6480', '800', 'right');
   });
   ctx.restore();
   if (achPop >= 0) drawAchPop(A, x0);
 }
 function drawAchPop(A, x0) {                                     // v0.72.9: opis osiągnięcia jak podpowiedź samouczka (niezależnie od ustawień)
-  const a = ACH[achPop], cy0 = A.top + achPop * ACH_ROW - achScroll, card = { x: x0 - 20, y: cy0 + 6, w: L.fw - 100, h: ACH_ROW - 12 };
+  const a = ACH[achPop], cy0 = A.top + A.ys[achPop] - achScroll, card = { x: x0 - 20, y: cy0 + 6, w: L.fw - 100, h: achCardH(a) - 12 };
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, LW, LH); roundRectPath(card.x - 6, card.y - 6, card.w + 12, card.h + 12, 22); ctx.fillStyle = 'rgba(7,11,24,0.74)'; ctx.fill('evenodd');
   ctx.setLineDash([14, 10]); ctx.lineWidth = 4; ctx.strokeStyle = CFG.colors.ship; roundRectPath(card.x - 6, card.y - 6, card.w + 12, card.h + 12, 22); ctx.stroke(); ctx.setLineDash([]);
   const pad = 34, w = L.fw - 100, lines = wrapLines(ACH_INFO[a.id] || a.d, w - 2 * pad, 32), lh = 44, h = pad * 2 + 52 + lines.length * lh + 46;
@@ -4819,7 +4828,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.72.9 · 2026-12-06", "items": ["Osiągnięcia: przy każdym progu punkty za jego zaliczenie, w kolorze medalu stopnia (niezaliczone – przygaszone).", "Zaliczony stopień: trójkąt w medalu wierzchołkiem do góry (znak „zaliczone”).", "Dotknięcie karty osiągnięcia pokazuje dokładny opis – dymek jak w samouczku, niezależnie od ustawień samouczka; kolejne dotknięcie go zamyka."]}, {"v": "v0.72.8 · 2026-12-06", "items": ["Menu: myśliwce na okręgu zawsze jako modele 3D – także przy wyłączonym Skin 3D (Skin 3D dotyczy już tylko samej gry)."]}, {"v": "v0.72.7 · 2026-12-06", "items": ["Trening: szarża autora przy rekordzie świata – na karcie poziomu (World Record) i na ekranie wyboru trybu. Pojawi się, gdy autor rekordu pobije go w tej wersji albo nowszej; Twoja – od razu."]}, {"v": "v0.72.6 · 2026-12-06", "items": ["Ranking świata: przy nicku gracza jego szarża (dystynkcja rangi z osiągnięć). Szarża zapisuje się przy każdej zakończonej grze – u innych graczy pojawi się, gdy zagrają w tej wersji; Twoja jest zawsze aktualna."]}, {"v": "v0.72.5 · 2026-12-06", "items": ["Osiągnięcia – obrazki: boss dokładnie jak w grze (czerwony kadłub z fioletowym pancerzem z trójkątów); „Łowca nurków” – fioletowy nurek z 4 kropkami pancerza na celowniku; „Obrona przeciwlotnicza” – uzbrojona bomba kasetowa i pocisk rakiety; „Bez leczenia” i „Snajper” zawsze w pełnym kolorze; mniejsza błyskawica w „Szybki jak błyskawica”."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.73.0 · 2026-12-06", "items": ["Nowy wygląd kart osiągnięć (czytelniejszy na telefonie): tytuł wielkimi literami, krótki opis tej samej wielkości co tytuł, większa grafika u góry.", "Progi jako pionowa lista pod tytułem: medal, próg (większa czcionka) i po prawej punkty w kolorze progu.", "Jeden pasek postępu pod opisem, z trójkącikami w kolorach progów; nad paskiem wynik / następny próg (np. 60 / 100). W prawym górnym rogu karty: zebrane / możliwe punkty.", "Wszystkie osiągnięcia z progami mają teraz 5 progów (nowe wartości dla: As przestworzy, Pogromca kamikaze, Nietykalny, Wyścig z czasem, Za jednym zamachem, Snajper, Szkoła lotnicza, Szybki jak błyskawica).", "„Obrona przeciwlotnicza” liczy tylko zestrzelone bomby kasetowe (licznik od zera); nowe osiągnięcie „Tarcza antyrakietowa” – zestrzelone rakiety (te same progi). Nowe obrazki: bomba kasetowa i pocisk rakiety na celowniku."]}, {"v": "v0.72.9 · 2026-12-06", "items": ["Osiągnięcia: przy każdym progu punkty za jego zaliczenie, w kolorze medalu stopnia (niezaliczone – przygaszone).", "Zaliczony stopień: trójkąt w medalu wierzchołkiem do góry (znak „zaliczone”).", "Dotknięcie karty osiągnięcia pokazuje dokładny opis – dymek jak w samouczku, niezależnie od ustawień samouczka; kolejne dotknięcie go zamyka."]}, {"v": "v0.72.8 · 2026-12-06", "items": ["Menu: myśliwce na okręgu zawsze jako modele 3D – także przy wyłączonym Skin 3D (Skin 3D dotyczy już tylko samej gry)."]}, {"v": "v0.72.7 · 2026-12-06", "items": ["Trening: szarża autora przy rekordzie świata – na karcie poziomu (World Record) i na ekranie wyboru trybu. Pojawi się, gdy autor rekordu pobije go w tej wersji albo nowszej; Twoja – od razu."]}, {"v": "v0.72.6 · 2026-12-06", "items": ["Ranking świata: przy nicku gracza jego szarża (dystynkcja rangi z osiągnięć). Szarża zapisuje się przy każdej zakończonej grze – u innych graczy pojawi się, gdy zagrają w tej wersji; Twoja jest zawsze aktualna."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
