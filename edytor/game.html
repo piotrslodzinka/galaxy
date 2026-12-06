@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.72.3
+//  GALAXY – prototyp v0.72.4
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.72.3',
+  version: 'v0.72.4',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
@@ -4700,6 +4700,7 @@ function achIcon(id, x, y, s, on) {                              // v0.72.0: gra
   const C = CFG.colors, tri = (cx, cy, w, col, up) => drawPoly(up ? [[cx, cy - w * 0.5], [cx + w * 0.55, cy + w * 0.45], [cx - w * 0.55, cy + w * 0.45]] : [[cx - w * 0.55, cy - w * 0.45], [cx + w * 0.55, cy - w * 0.45], [cx, cy + w * 0.5]], col);
   const ring = (r, col, lw) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); };
   const u = s / 100;
+  const boss = (cx, cy, w) => { const k = w / 40; drawPoly(DIFF_ICONS.boss[0].pts.map(([px, py]) => [cx + (px - 24) * k, cy + (py - 24) * k]), C.boss); };   // sylwetka bossa (jak ikona utrudnień)
   switch (id) {
     case 'camp': tri(x - 26 * u, y - 18 * u, 26 * u, C.fighter); tri(x, y - 18 * u, 26 * u, C.fighter); tri(x + 26 * u, y - 18 * u, 26 * u, C.fighter); tri(x, y + 26 * u, 38 * u, C.ship, true);
       text('50', x, y - 40 * u, 22 * u, PREM_GOLD, '800'); break;
@@ -4708,12 +4709,13 @@ function achIcon(id, x, y, s, on) {                              // v0.72.0: gra
     case 'kills': tri(x, y, 44 * u, C.fighter); ring(32 * u, C.ship, 4 * u); ctx.beginPath(); ctx.moveTo(x - 42 * u, y); ctx.lineTo(x - 22 * u, y); ctx.moveTo(x + 22 * u, y); ctx.lineTo(x + 42 * u, y); ctx.moveTo(x, y - 42 * u); ctx.lineTo(x, y - 22 * u); ctx.moveTo(x, y + 22 * u); ctx.lineTo(x, y + 42 * u); ctx.stroke(); break;
     case 'kami': tri(x + 6 * u, y + 6 * u, 46 * u, C.kamikaze); for (let k = 0; k < 3; k++) { ctx.fillStyle = C.kamikaze; ctx.globalAlpha = (on ? 1 : 0.45) * (0.5 - k * 0.14); ctx.fillRect(x - 30 * u - k * 9 * u, y - 30 * u - k * 9 * u, 8 * u, 8 * u); } break;
     case 'clean': ctx.fillStyle = 'rgba(63,208,255,0.18)'; ctx.beginPath(); ctx.arc(x, y + 4 * u, 38 * u, 0, Math.PI * 2); ctx.fill(); tri(x, y + 4 * u, 48 * u, C.ship, true); break;
-    case 'bossClean': drawPoly([[x - 40 * u, y - 30 * u], [x + 40 * u, y - 30 * u], [x + 24 * u, y - 4 * u], [x - 24 * u, y - 4 * u]], C.boss); tri(x, y + 28 * u, 30 * u, C.ship, true); break;
+    case 'bossClean': boss(x, y - 16 * u, 66 * u); tri(x, y + 34 * u, 28 * u, C.ship, true); break;   // v0.72.4: kształt bossa
     case 'bonus': ring(32 * u, C.bonus, 6 * u); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 20 * u); ctx.moveTo(x, y); ctx.lineTo(x + 15 * u, y + 8 * u); ctx.stroke(); break;
-    case 'bossLeft': drawPoly([[x - 38 * u, y - 36 * u], [x + 38 * u, y - 36 * u], [x + 22 * u, y - 12 * u], [x - 22 * u, y - 12 * u]], C.boss); for (let k = -1; k <= 1; k++) tri(x + k * 26 * u, y + 22 * u, 22 * u, C.fighter); break;
+    case 'bossLeft': boss(x, y - 22 * u, 62 * u); for (let k = -1; k <= 1; k++) tri(x + k * 26 * u, y + 30 * u, 22 * u, C.fighter); break;
     case 'acc100': ring(36 * u, C.fighter, 5 * u); ring(22 * u, '#e8ecf4', 5 * u); ctx.fillStyle = C.fighter; ctx.beginPath(); ctx.arc(x, y, 9 * u, 0, Math.PI * 2); ctx.fill(); break;
-    case 'medic': CLPIECES = 0; drawTypeShape('medic', x, y, 56 * u, 50 * u, typeColor('medic'), on ? 1 : 0.45); CLPIECES = 5; ctx.strokeStyle = C.fighter; ctx.lineWidth = 6 * u; ctx.beginPath(); ctx.moveTo(x - 36 * u, y - 36 * u); ctx.lineTo(x + 36 * u, y + 36 * u); ctx.stroke(); break;
-    case 'trainB': for (let k = 0; k < 3; k++) for (let c = 0; c < 3 - k; c++) tri(x + (c - (2 - k) / 2) * 24 * u, y - 24 * u + k * 22 * u, 20 * u, k === 2 ? PREM_GOLD : C.fighter); tri(x, y + 40 * u, 20 * u, C.ship, true); break;
+    case 'medic': ctx.strokeStyle = C.fighter; ctx.lineWidth = 6 * u; ctx.beginPath(); ctx.moveTo(x - 40 * u, y - 40 * u); ctx.lineTo(x + 40 * u, y + 40 * u); ctx.stroke();   // v0.72.4: przekreślenie pod medykiem – krzyż widoczny
+      { const nc = NOCROSS, cp = CLPIECES; NOCROSS = false; CLPIECES = 0; drawTypeShape('medic', x, y, 60 * u, 54 * u, typeColor('medic'), on ? 1 : 0.45); NOCROSS = nc; CLPIECES = cp; } break;
+    case 'trainB': for (let c = -1; c <= 1; c++) tri(x + c * 30 * u, y - 18 * u, 26 * u, C.fighter); tri(x, y + 30 * u, 34 * u, C.ship, true); break;   // v0.72.4: eskadra 3 myśliwców i statek
     case 'diveArm': tri(x, y + 4 * u, 44 * u, C.fighter); for (let k = 0; k < 5; k++) { ctx.fillStyle = '#e8ecf4'; ctx.beginPath(); ctx.arc(x + (k - 2) * 12 * u, y - 30 * u, 4 * u, 0, Math.PI * 2); ctx.fill(); }
       ctx.strokeStyle = C.diveA || '#ab5aff'; ctx.lineWidth = 5 * u; ctx.beginPath(); ctx.moveTo(x - 34 * u, y - 6 * u); ctx.lineTo(x - 34 * u, y + 34 * u); ctx.moveTo(x + 34 * u, y - 6 * u); ctx.lineTo(x + 34 * u, y + 34 * u); ctx.stroke(); break;
     case 'proj': ctx.fillStyle = '#e8ecf4'; ctx.fillRect(x - 20 * u, y - 40 * u, 10 * u, 34 * u); drawPoly([[x - 22 * u, y - 6 * u], [x - 8 * u, y - 6 * u], [x - 15 * u, y + 6 * u]], C.fighter);
@@ -4775,7 +4777,7 @@ function drawAch() {
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.72.3 · 2026-12-06", "items": ["Nowe osiągnięcie „Obrona przeciwlotnicza”: zestrzel bomby kasetowe lub rakiety – łącznie 100 / 200 / 500 / 1000 / 2500 (10 / 20 / 30 / 40 / 50 pkt)."]}, {"v": "v0.72.2 · 2026-12-06", "items": ["Nowe osiągnięcie „Łowca nurków”: zestrzel nurkującego myśliwca z pancerzem 1 / 2 / 3 / 4 / 5 (10 / 20 / 30 / 40 / 50 pkt). Wyższy pancerz zalicza też niższe stopnie – zestrzelenie nurka z pancerzem 5 daje od razu wszystkie.", "„Pogromca bossa”: pięć stopni – boss na poziomie 10, 20, 30, 40 i 50 pokonany bez utraty statku (10 / 20 / 30 / 40 / 50 pkt), w dowolnej kolejności.", "„Snajper”: ukończ 1 / 2 / 3 poziomy z celnością 100% (20 / 40 / 60 pkt).", "Nowe opisy: „Wyścig z czasem” – Zyskaj bonus za czas na jednym poziomie; „Szkoła lotnicza” – Ukończ trening Basic na tylu poziomach.", "Piąty stopień osiągnięcia ma medal diamentowy (różowy)."]}, {"v": "v0.72.1 · 2026-12-06", "items": ["Osiągnięcie „Nietykalny”: progi 10 / 35 / 50 poziomów z rzędu bez utraty statku (było 5 / 10 / 20).", "Osiągnięcie „Pogromca bossa”: trzy stopnie – boss na poziomie 20, 30 i 40 pokonany bez utraty statku (10 / 20 / 30 pkt; każdy stopień zdobywa się osobno, w dowolnej kolejności).", "„Szybki jak błyskawica”: zamiast paska postępu Twój rekord czasu."]}, {"v": "v0.72.0 · 2026-12-06", "items": ["Nowość: Osiągnięcia i rangi. W menu „wyniki” → „osiągnięcia”: 12 osiągnięć z medalami stopni (brąz, srebro, złoto, platyna), postęp do następnego stopnia i punkty. Punkty z osiągnięć dają rangę: Pilot (100 pkt), Starszy pilot, Porucznik, Kapitan, Major, Komandor, Pułkownik, Generał, Marszałek, Admirał Galaktyki (4000 pkt).", "Przy zdobyciu osiągnięcia albo nowej rangi w grze pojawia się komunikat (pod eskadrą, ok. 3,5 s).", "Postęp liczy się od tej wersji; rekordy treningu Basic, które już masz, wliczają się od razu."]}, {"v": "v0.71.0 · 2026-12-06", "items": ["Gra rozpoczęta od poziomu (Start od poziomu, „Od poziomu N” na końcu gry) nie liczy się do rankingu świata – wynik trafia tylko do „Twoje”. Informacja przy „Start od poziomu” i przy „Od poziomu N”; na końcu takiej gry „Świat dziś: nie liczy się”. Kontynuacja takiej gry też się nie liczy."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.72.4 · 2026-12-06", "items": ["Osiągnięcia – nowe obrazki: „Bez leczenia” – medyk z widocznym krzyżem; „Szkoła lotnicza” – eskadra 3 myśliwców i statek; „Pogromca bossa” i „Za jednym zamachem” – boss w swoim kształcie."]}, {"v": "v0.72.3 · 2026-12-06", "items": ["Nowe osiągnięcie „Obrona przeciwlotnicza”: zestrzel bomby kasetowe lub rakiety – łącznie 100 / 200 / 500 / 1000 / 2500 (10 / 20 / 30 / 40 / 50 pkt)."]}, {"v": "v0.72.2 · 2026-12-06", "items": ["Nowe osiągnięcie „Łowca nurków”: zestrzel nurkującego myśliwca z pancerzem 1 / 2 / 3 / 4 / 5 (10 / 20 / 30 / 40 / 50 pkt). Wyższy pancerz zalicza też niższe stopnie – zestrzelenie nurka z pancerzem 5 daje od razu wszystkie.", "„Pogromca bossa”: pięć stopni – boss na poziomie 10, 20, 30, 40 i 50 pokonany bez utraty statku (10 / 20 / 30 / 40 / 50 pkt), w dowolnej kolejności.", "„Snajper”: ukończ 1 / 2 / 3 poziomy z celnością 100% (20 / 40 / 60 pkt).", "Nowe opisy: „Wyścig z czasem” – Zyskaj bonus za czas na jednym poziomie; „Szkoła lotnicza” – Ukończ trening Basic na tylu poziomach.", "Piąty stopień osiągnięcia ma medal diamentowy (różowy)."]}, {"v": "v0.72.1 · 2026-12-06", "items": ["Osiągnięcie „Nietykalny”: progi 10 / 35 / 50 poziomów z rzędu bez utraty statku (było 5 / 10 / 20).", "Osiągnięcie „Pogromca bossa”: trzy stopnie – boss na poziomie 20, 30 i 40 pokonany bez utraty statku (10 / 20 / 30 pkt; każdy stopień zdobywa się osobno, w dowolnej kolejności).", "„Szybki jak błyskawica”: zamiast paska postępu Twój rekord czasu."]}, {"v": "v0.72.0 · 2026-12-06", "items": ["Nowość: Osiągnięcia i rangi. W menu „wyniki” → „osiągnięcia”: 12 osiągnięć z medalami stopni (brąz, srebro, złoto, platyna), postęp do następnego stopnia i punkty. Punkty z osiągnięć dają rangę: Pilot (100 pkt), Starszy pilot, Porucznik, Kapitan, Major, Komandor, Pułkownik, Generał, Marszałek, Admirał Galaktyki (4000 pkt).", "Przy zdobyciu osiągnięcia albo nowej rangi w grze pojawia się komunikat (pod eskadrą, ok. 3,5 s).", "Postęp liczy się od tej wersji; rekordy treningu Basic, które już masz, wliczają się od razu."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
