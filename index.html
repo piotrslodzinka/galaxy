@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.72.7
+//  GALAXY – prototyp v0.72.8
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.72.7',
+  version: 'v0.72.8',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
@@ -3631,7 +3631,8 @@ const LOAD = { started: false, tasks: [], p: 0,
   start() {
     this.started = true; const wait = ms => new Promise(r => setTimeout(r, ms)), race = (pr, ms) => Promise.race([pr, wait(ms)]);
     this.add('font', 3, () => document.fonts ? race(Promise.all([document.fonts.load('800 40px Oxanium'), document.fonts.load('500 30px Oxanium')]).then(() => document.fonts.ready), 3000) : 0);
-    this.add('3d', 4, () => wait(30).then(() => { if (!skin3d()) return; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    this.add('3d', 4, () => wait(30).then(() => { if (!R3.ok()) return;   // v0.72.8: menu zawsze w 3D – rozgrzewka zawsze
+      const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
       for (const m of ['ship', 'normal', 'gunner', 'cluster', 'medic']) if (MD[m]) R3.render([{ m, x: 32, y: 32, w: 30, h: 26, col: '#ff3b47', down: true }], 0, 0, 64, 64, x); }));
     this.add('net', 2, () => FB.on ? race(FB.warm(), 2500) : 0);
   },
@@ -4460,7 +4461,7 @@ function introStep(dt) {
 function drawMenuRing() {                                       // v0.64.0: typy myśliwców w okręgu, dziobem w dół; Skin 3D – bryły z gry
   // v0.64.3: okrąg pochylony przodem do patrzącego (CFG.menuRingTiltDeg) i obraca się (CFG.menuRingTurn s na obrót); bliższe większe i na wierzchu
   // v0.65.0: obrót tylko palcem (ring.ang), pod każdym myśliwcem nazwa pozycji menu
-  const G = MENU_RING(), sk = skin3d(), P = ringPoints().sort((p, q) => p.z - q.z), sel = ringSettled() && !introOn() ? ringFront() : -1, IT = INTRO.t;
+  const G = MENU_RING(), sk = R3.ok(), P = ringPoints().sort((p, q) => p.z - q.z), sel = ringSettled() && !introOn() ? ringFront() : -1, IT = INTRO.t;   // v0.72.8: menu zawsze z modelami 3D (niezależnie od Skin 3D)
   for (let { t, i, key, x, y, sc, f, ly } of P) {
     let introRot = null, a2d = 0, la = 1;
     if (IT !== null && IT < CFG.introTime) {                   // v0.70.0: wejście menu
@@ -4792,7 +4793,7 @@ function drawAch() {
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.72.7 · 2026-12-06", "items": ["Trening: szarża autora przy rekordzie świata – na karcie poziomu (World Record) i na ekranie wyboru trybu. Pojawi się, gdy autor rekordu pobije go w tej wersji albo nowszej; Twoja – od razu."]}, {"v": "v0.72.6 · 2026-12-06", "items": ["Ranking świata: przy nicku gracza jego szarża (dystynkcja rangi z osiągnięć). Szarża zapisuje się przy każdej zakończonej grze – u innych graczy pojawi się, gdy zagrają w tej wersji; Twoja jest zawsze aktualna."]}, {"v": "v0.72.5 · 2026-12-06", "items": ["Osiągnięcia – obrazki: boss dokładnie jak w grze (czerwony kadłub z fioletowym pancerzem z trójkątów); „Łowca nurków” – fioletowy nurek z 4 kropkami pancerza na celowniku; „Obrona przeciwlotnicza” – uzbrojona bomba kasetowa i pocisk rakiety; „Bez leczenia” i „Snajper” zawsze w pełnym kolorze; mniejsza błyskawica w „Szybki jak błyskawica”."]}, {"v": "v0.72.4 · 2026-12-06", "items": ["Osiągnięcia – nowe obrazki: „Bez leczenia” – medyk z widocznym krzyżem; „Szkoła lotnicza” – eskadra 3 myśliwców i statek; „Pogromca bossa” i „Za jednym zamachem” – boss w swoim kształcie."]}, {"v": "v0.72.3 · 2026-12-06", "items": ["Nowe osiągnięcie „Obrona przeciwlotnicza”: zestrzel bomby kasetowe lub rakiety – łącznie 100 / 200 / 500 / 1000 / 2500 (10 / 20 / 30 / 40 / 50 pkt)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.72.8 · 2026-12-06", "items": ["Menu: myśliwce na okręgu zawsze jako modele 3D – także przy wyłączonym Skin 3D (Skin 3D dotyczy już tylko samej gry)."]}, {"v": "v0.72.7 · 2026-12-06", "items": ["Trening: szarża autora przy rekordzie świata – na karcie poziomu (World Record) i na ekranie wyboru trybu. Pojawi się, gdy autor rekordu pobije go w tej wersji albo nowszej; Twoja – od razu."]}, {"v": "v0.72.6 · 2026-12-06", "items": ["Ranking świata: przy nicku gracza jego szarża (dystynkcja rangi z osiągnięć). Szarża zapisuje się przy każdej zakończonej grze – u innych graczy pojawi się, gdy zagrają w tej wersji; Twoja jest zawsze aktualna."]}, {"v": "v0.72.5 · 2026-12-06", "items": ["Osiągnięcia – obrazki: boss dokładnie jak w grze (czerwony kadłub z fioletowym pancerzem z trójkątów); „Łowca nurków” – fioletowy nurek z 4 kropkami pancerza na celowniku; „Obrona przeciwlotnicza” – uzbrojona bomba kasetowa i pocisk rakiety; „Bez leczenia” i „Snajper” zawsze w pełnym kolorze; mniejsza błyskawica w „Szybki jak błyskawica”."]}, {"v": "v0.72.4 · 2026-12-06", "items": ["Osiągnięcia – nowe obrazki: „Bez leczenia” – medyk z widocznym krzyżem; „Szkoła lotnicza” – eskadra 3 myśliwców i statek; „Pogromca bossa” i „Za jednym zamachem” – boss w swoim kształcie."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
