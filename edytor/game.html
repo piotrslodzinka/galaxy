@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.73.2
+//  GALAXY – prototyp v0.74.0
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.73.2',
+  version: 'v0.74.0',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
@@ -151,7 +151,12 @@ const CFG = {
   loadingMin: 1.0,                  // [s] v0.69.0: ekran ładowania trwa co najmniej tyle (żeby logo było widać), nawet gdy wszystko gotowe
   loadingMax: 6.0,                  // [s] v0.69.0: najdłużej – potem gra rusza, choćby coś (np. serwer rankingów) nie odpowiedziało
   loadingFade: 0.5,
-  introTime: 2.6,                   // [s] v0.70.0: wejście menu po ładowaniu – myśliwiec z paska ładowania leci na czoło okręgu, reszta wlatuje, potem napisy
+  introTime: 6.6,                   // v0.74.0: dłuższe wejście – czołowy myśliwiec, powitanie, reszta eskadry, napisy
+  introLead: [0.35, 1.45],          // [s] v0.74.0: wlot czołowego myśliwca (start, czas)
+  introHello: [1.9, 0.35, 1.7, 0.45],   // [s] v0.74.0: powitanie (start, pojawienie, wyświetlanie, zanikanie)
+  introOthers: [4.45, 1.0, 0.1],    // [s] v0.74.0: wlot pozostałych (start, czas lotu, odstęp między myśliwcami)
+  introLabels: 0.55,                // [s] v0.74.0: pojawianie się napisów po zatrzymaniu wszystkich
+  _introTimeOld: 2.6,                   // [s] v0.70.0: wejście menu po ładowaniu – myśliwiec z paska ładowania leci na czoło okręgu, reszta wlatuje, potem napisy
   introLayerGap: 0.35,              // [s] v0.70.0: tło rusza warstwami – każda wyższa (bliższa) o tyle później                 // [s] v0.40.0: płynne rozjaśnienie ekranu startowego po ładowaniu
   startRampGame: 5.0,               // [s] v0.32.0: po starcie gry czas gry przyspiesza od zera do pełnej prędkości (łagodnie)
   bonusMorphTime: 0.6,              // [s] napis „BONUS 0” zamienia się w statek
@@ -4450,13 +4455,56 @@ const INTRO = { t: null, dirs: null };
 const introOn = () => INTRO.t !== null && INTRO.t < CFG.introTime;
 const ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, easeOut3 = u => { u = clamp(u, 0, 1); return 1 - Math.pow(1 - u, 3); };
 function loadLastTri() { const n = 10, tw = 46, th = 40, gap = 22, y = LH * 0.535, x0 = LW / 2 - (n * tw + (n - 1) * gap) / 2; return { x: x0 + (n - 1) * (tw + gap) + tw / 2, y: y + th / 2, w: tw, h: th / 0.866 * 0.866 }; }
+const INTRO_LEAD = ['łuk', 'beczka', 'zygzak', 'pętla', 'spirala', 'przelot', 'nurkowanie', 'esownica', 'odbicie', 'teleport'];   // v0.74.0: style wlotu czołowego (losowany)
+const INTRO_OTHERS = ['zewsząd', 'deszcz', 'z boków', 'z centrum', 'od dołu', 'teleport', 'wir', 'za liderem'];   // v0.74.0: style wlotu reszty (losowany)
 function introStart() {
   INTRO.t = 0; INTRO.dirs = MENU_TYPES.map(() => Math.random() * Math.PI * 2);
+  INTRO.ls = INTRO.forceLead ?? Math.floor(Math.random() * INTRO_LEAD.length); INTRO.os = INTRO.forceOthers ?? Math.floor(Math.random() * INTRO_OTHERS.length);
   BG.setWake(li => { const t0 = 0.15 + li * CFG.introLayerGap; return INTRO.t === null ? 1 : clamp((INTRO.t - t0) / 0.8, 0, 1); });
 }
+function introSkip() { const [o0, od, ost] = CFG.introOthers, tl = o0 + od + ost * (MENU_TYPES.length - 2); if (INTRO.t !== null && INTRO.t < tl) INTRO.t = tl; }   // v0.74.0
 function introStep(dt) {
   if (INTRO.t === null) return; INTRO.t += dt;
   if (INTRO.t >= CFG.introTime + (BG.layerCount + 1) * CFG.introLayerGap + 1) { INTRO.t = null; BG.setWake(null); }
+}
+function introLead(u, S, E, s, st) {                             // v0.74.0: czołowy myśliwiec – pozycja, obrót, skala (u: 0…1 czasu lotu)
+  const e = ease(u), lx = S.x + (E.x - S.x) * e, ly = S.y + (E.y - S.y) * e, dist = Math.hypot(E.x - S.x, E.y - S.y);
+  switch (INTRO_LEAD[st]) {
+    case 'beczka': return { x: lx, y: ly, rot: (1 - e) * Math.PI * 6, k: 1 };
+    case 'zygzak': return { x: lx + Math.sin(u * Math.PI * 4) * s * 1.4 * (1 - e), y: ly, rot: Math.sin(u * Math.PI * 4) * 0.8 * (1 - e), k: 1 };
+    case 'pętla': { const a = clamp((u - 0.25) / 0.5, 0, 1) * Math.PI * 2, r = s * 1.5; return { x: lx + Math.sin(a) * r, y: ly - (1 - Math.cos(a)) * r, rot: a, k: 1 }; }
+    case 'spirala': { const a0 = Math.atan2(S.y - E.y, S.x - E.x), a = a0 + e * Math.PI * 3, r = dist * (1 - e); return { x: E.x + Math.cos(a) * r, y: E.y + Math.sin(a) * r, rot: e * Math.PI * 3, k: 1 }; }
+    case 'przelot': { const b = u < 1 ? 1 + 2.7 * Math.pow(u - 1, 3) + 1.7 * Math.pow(u - 1, 2) : 1; return { x: S.x + (E.x - S.x) * b, y: S.y + (E.y - S.y) * b, rot: (1 - u) * Math.PI, k: 1 }; }
+    case 'nurkowanie': { if (u < 0.4) { const v = ease(u / 0.4); return { x: S.x, y: S.y + (-s * 2 - S.y) * v, rot: v * Math.PI, k: 1 }; } const v = easeOut3((u - 0.4) / 0.6); return { x: E.x, y: -s * 2 + (E.y + s * 2) * v, rot: Math.PI + v * Math.PI, k: 1 }; }
+    case 'esownica': return { x: lx + Math.sin(e * Math.PI * 2) * LW * 0.28, y: ly, rot: Math.cos(e * Math.PI * 2) * 0.6 * (1 - e), k: 1 };
+    case 'odbicie': { let b = u; const n1 = 7.5625, d1 = 2.75; b = b < 1 / d1 ? n1 * b * b : b < 2 / d1 ? n1 * (b -= 1.5 / d1) * b + 0.75 : b < 2.5 / d1 ? n1 * (b -= 2.25 / d1) * b + 0.9375 : n1 * (b -= 2.625 / d1) * b + 0.984375; return { x: S.x + (E.x - S.x) * e, y: S.y + (E.y - S.y) * b, rot: 0, k: 1 }; }
+    case 'teleport': { if (u < 0.35) return { x: S.x, y: S.y, rot: u * 12, k: Math.max(0.05, 1 - u / 0.35) }; const v = (u - 0.35) / 0.65, k = v < 0.6 ? v / 0.6 * 1.25 : 1.25 - 0.25 * (v - 0.6) / 0.4; return { x: E.x, y: E.y, rot: (1 - v) * 4, k: Math.max(0.05, k), flash: v < 0.5 ? 1 - v * 2 : 0 }; }
+    default: return { x: lx, y: ly - Math.sin(e * Math.PI) * s * 1.2, rot: (1 - e) * Math.PI * 2, k: 1 };   // łuk
+  }
+}
+function introOther(u, E, C, i, n, st) {                         // v0.74.0: pozostałe – pozycja, obrót, skala (E: cel, C: środek okręgu)
+  const e = easeOut3(u), far = Math.max(LW, LH) * 0.75;
+  switch (INTRO_OTHERS[st]) {
+    case 'deszcz': return { x: E.x, y: E.y - (1 - e) * (E.y + 200), rot: (1 - e) * 0.6, k: 1 };
+    case 'z boków': { const sd = i % 2 ? 1 : -1; return { x: E.x + sd * (1 - e) * LW * 0.9, y: E.y - Math.sin(e * Math.PI) * 60, rot: sd * (1 - e) * Math.PI, k: 1 }; }
+    case 'z centrum': { const a = Math.atan2(E.y - C.y, E.x - C.x), r = Math.hypot(E.x - C.x, E.y - C.y) * e, aa = a - (1 - e) * Math.PI; return { x: C.x + Math.cos(aa) * r, y: C.y + Math.sin(aa) * r * 0.6 + (E.y - C.y) * e * 0.4 * 0, rot: (1 - e) * Math.PI * 2, k: Math.max(0.05, e) }; }
+    case 'od dołu': return { x: E.x + Math.sin((1 - e) * Math.PI * 2) * 80, y: E.y + (1 - e) * (LH - E.y + 200), rot: (1 - e) * Math.PI, k: 1 };
+    case 'teleport': { const k = u < 0.6 ? u / 0.6 * 1.3 : 1.3 - 0.3 * (u - 0.6) / 0.4; return { x: E.x, y: E.y, rot: (1 - u) * 3, k: Math.max(0.05, k), flash: u < 0.5 ? 1 - u * 2 : 0 }; }
+    case 'wir': { const a0 = INTRO.dirs[i], a = a0 + (1 - e) * Math.PI * 1.5, D = far * (1 - e); return { x: E.x + Math.cos(a) * D, y: E.y + Math.sin(a) * D, rot: (1 - e) * Math.PI * 3, k: 1 }; }
+    case 'za liderem': { const L0 = C.front, a = Math.atan2(E.y - L0.y, E.x - L0.x), d = Math.hypot(E.x - L0.x, E.y - L0.y); return { x: L0.x + Math.cos(a) * d * e, y: L0.y + Math.sin(a) * d * e - Math.sin(e * Math.PI) * 120, rot: (1 - e) * Math.PI * 2, k: 0.4 + 0.6 * e }; }
+    default: { const d = INTRO.dirs[i], D = far * (1 - e); return { x: E.x + Math.cos(d) * D, y: E.y + Math.sin(d) * D, rot: (1 - e) * Math.PI * (i % 2 ? 1 : -1), k: 1 }; }   // zewsząd
+  }
+}
+function drawIntroHello() {                                      // v0.74.0: powitanie po zatrzymaniu czołowego myśliwca
+  const [t0, ti, th, to] = CFG.introHello, t = INTRO.t; if (t === null || t < t0 || t > t0 + ti + th + to) return;
+  const a = t < t0 + ti ? (t - t0) / ti : t > t0 + ti + th ? 1 - (t - t0 - ti - th) / to : 1, r = myRank(), nick = TELE.nick || 'pilocie', y = menuArea().top + 40;
+  const l1 = TELE.nick ? `Witaj ${r >= 0 ? RANKS[r][0] + ' ' : ''}${nick}!` : 'Witaj, pilocie!';
+  ctx.save(); ctx.globalAlpha = clamp(a, 0, 1);
+  ctx.font = `800 50px ${FONT}`; const w1 = ctx.measureText(l1).width, bs = r >= 0 && TELE.nick ? 64 : 0, x1 = LW / 2 - (w1 + bs) / 2;
+  if (bs) drawRankBadge(r, x1 + bs / 2 - 6, y, 56);
+  text(l1, x1 + bs, y, 50, CFG.colors.ship, '800', 'left');
+  text('Życzymy Ci powodzenia!', LW / 2, y + 66, 38, CFG.colors.text, '500', 'center');
+  ctx.restore();
 }
 function drawMenuRing() {                                       // v0.64.0: typy myśliwców w okręgu, dziobem w dół; Skin 3D – bryły z gry
   // v0.64.3: okrąg pochylony przodem do patrzącego (CFG.menuRingTiltDeg) i obraca się (CFG.menuRingTurn s na obrót); bliższe większe i na wierzchu
@@ -4464,17 +4512,19 @@ function drawMenuRing() {                                       // v0.64.0: typy
   const G = MENU_RING(), sk = R3.ok(), P = ringPoints().sort((p, q) => p.z - q.z), sel = ringSettled() && !introOn() ? ringFront() : -1, IT = INTRO.t;   // v0.72.8: menu zawsze z modelami 3D (niezależnie od Skin 3D)
   for (let { t, i, key, x, y, sc, f, ly } of P) {
     let introRot = null, a2d = 0, la = 1;
-    if (IT !== null && IT < CFG.introTime) {                   // v0.70.0: wejście menu
-      la = clamp((IT - 1.75) / 0.6, 0, 1);
-      if (i === 0) {                                          // czołowy (graj) – z ostatniego trójkąta paska ładowania, obraca się w locie
-        const S = loadLastTri(), u = ease((IT - 0.35) / 1.1), s0 = S.w / G.s;
-        x = S.x + (x - S.x) * u; y = S.y + (y - S.y) * u - Math.sin(u * Math.PI) * G.s * 1.2; sc = s0 + (sc - s0) * u; ly = y + (ly - (y)) ;
-        introRot = (1 - u) * Math.PI * 2; a2d = 1 - clamp(IT / 0.45, 0, 1);
-      } else {                                                // pozostałe wlatują z losowych kierunków
-        const u = easeOut3((IT - 0.55 - i * 0.09) / 0.95), d = INTRO.dirs[i], D = Math.max(LW, LH) * 0.75 * (1 - u);
-        if (u <= 0) continue; x += Math.cos(d) * D; y += Math.sin(d) * D; introRot = (1 - u) * Math.PI * (i % 2 ? 1 : -1);
+    let flash = 0;
+    if (IT !== null && IT < CFG.introTime) {                   // v0.70.0: wejście menu; v0.74.0: losowe style, powitanie między czołowym a resztą
+      const [o0, od, ost] = CFG.introOthers, nO = P.length - 1, tl = o0 + od + ost * (nO - 1); la = clamp((IT - tl) / CFG.introLabels, 0, 1);
+      if (i === 0) {                                          // czołowy (graj) – z ostatniego trójkąta paska ładowania
+        const S = loadLastTri(), [l0, ld] = CFG.introLead, u = clamp((IT - l0) / ld, 0, 1), s0 = S.w / G.s, q = introLead(u, S, { x, y }, G.s * sc, INTRO.ls);
+        x = q.x; y = q.y; sc = (s0 + (sc - s0) * ease(u)) * q.k; introRot = q.rot; a2d = 1 - clamp(IT / 0.45, 0, 1); flash = q.flash || 0;
+      } else {                                                // pozostałe – po powitaniu, jeden po drugim
+        const u = clamp((IT - o0 - (i - 1) * ost) / od, 0, 1); if (u <= 0) continue;
+        const front = P.find(q => q.i === 0), q = introOther(u, { x, y }, { x: G.cx, y: G.cy, front }, i, nO, INTRO.os);
+        x = q.x; y = q.y; sc *= q.k; introRot = q.rot; flash = q.flash || 0;
       }
     }
+    if (flash > 0) { ctx.save(); ctx.globalAlpha = flash; ctx.strokeStyle = CFG.colors.ship; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, G.s * (1.6 - flash), 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }   // v0.74.0: błysk teleportu
     // v0.64.5: z tyłu poziomo na kole (CFG.menuPitchBack°), z przodu – jak w eskadrze (CFG.menuPitchFront°); kąt patrzenia na bryłę, co 3° (gotowe obrazki)
     const ang = Math.round((CFG.menuPitchBack + (CFG.menuPitchFront - CFG.menuPitchBack) * f) / 3) * 3, pitch = (ang - CFG.skin3dTiltDeg) * Math.PI / 180;
     const w = G.s, h = G.s * 0.866, col = t === 'normal' ? CFG.colors.fighter : t === 'bonus' ? CFG.colors.bonus : typeColor(t), m = SKIN3D_TYPES[t];
@@ -4486,6 +4536,7 @@ function drawMenuRing() {                                       // v0.64.0: typy
     const lc = i === sel ? CFG.colors.ship : key === 'premium' ? PREM_GOLD : CFG.colors.text;
     text(MENU_LABEL[key], x, ly, 30 * sc, mixColor(lc, '#000000', (1 - CFG.menuRingFarLight) * (1 - Math.pow(f, CFG.menuLabelFade))), '400', 'center'); ctx.globalAlpha = 1;
   }
+  drawIntroHello();
 }
 const fmtPts = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 function menuIcon(name, x, y, s, c) {                           // x, y – środek ikonki; linie jak w mockupie
@@ -4838,7 +4889,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.73.2 · 2026-12-06", "items": ["„Cele priorytetowe” – nowa zasada: na jednym poziomie zestrzel jako pierwsze jednostki strzelców lub medyków – 1 / 2 / 3 / 4 / 5 z rzędu, zanim trafisz innego wroga (20 / 40 / 60 / 80 / 100 pkt). Postęp z v0.73.1 wyzerowany."]}, {"v": "v0.73.1 · 2026-12-06", "items": ["Nowe osiągnięcie „Ostatni medyk” (30 pkt): zestrzel medyka jako ostatnią jednostkę wroga na poziomie.", "Nowe osiągnięcie „Cele priorytetowe”: pierwsze 3 zestrzelenia na poziomie to strzelcy lub medycy (dowolna mieszanka) – na 1 / 2 / 3 / 4 / 5 poziomach (20 / 40 / 60 / 80 / 100 pkt).", "„Tarcza antyrakietowa”: na obrazku pocisk rakiety jak w wersji 2D, w całości wewnątrz celownika."]}, {"v": "v0.73.0 · 2026-12-06", "items": ["Nowy wygląd kart osiągnięć (czytelniejszy na telefonie): tytuł wielkimi literami, krótki opis tej samej wielkości co tytuł, większa grafika u góry.", "Progi jako pionowa lista pod tytułem: medal, próg (większa czcionka) i po prawej punkty w kolorze progu.", "Jeden pasek postępu pod opisem, z trójkącikami w kolorach progów; nad paskiem wynik / następny próg (np. 60 / 100). W prawym górnym rogu karty: zebrane / możliwe punkty.", "Wszystkie osiągnięcia z progami mają teraz 5 progów (nowe wartości dla: As przestworzy, Pogromca kamikaze, Nietykalny, Wyścig z czasem, Za jednym zamachem, Snajper, Szkoła lotnicza, Szybki jak błyskawica).", "„Obrona przeciwlotnicza” liczy tylko zestrzelone bomby kasetowe (licznik od zera); nowe osiągnięcie „Tarcza antyrakietowa” – zestrzelone rakiety (te same progi). Nowe obrazki: bomba kasetowa i pocisk rakiety na celowniku."]}, {"v": "v0.72.9 · 2026-12-06", "items": ["Osiągnięcia: przy każdym progu punkty za jego zaliczenie, w kolorze medalu stopnia (niezaliczone – przygaszone).", "Zaliczony stopień: trójkąt w medalu wierzchołkiem do góry (znak „zaliczone”).", "Dotknięcie karty osiągnięcia pokazuje dokładny opis – dymek jak w samouczku, niezależnie od ustawień samouczka; kolejne dotknięcie go zamyka."]}, {"v": "v0.72.8 · 2026-12-06", "items": ["Menu: myśliwce na okręgu zawsze jako modele 3D – także przy wyłączonym Skin 3D (Skin 3D dotyczy już tylko samej gry)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.74.0 · 2026-12-06", "items": ["Nowe wejście menu po załadowaniu gry: czerwony myśliwiec z paska ładowania wlatuje na czoło okręgu jednym z 10 losowanych stylów (łuk, beczka, zygzak, pętla, spirala, przelot, nurkowanie, esownica, odbicie, teleport).", "Gdy się zatrzyma, pojawia się powitanie „Witaj [ranga] [nick]! Życzymy Ci powodzenia!”, które po chwili znika.", "Potem pozostałe myśliwce wlatują na swoje miejsca jednym z 8 losowanych stylów (zewsząd, deszcz, z boków, z centrum, od dołu, teleport, wir, za liderem); na końcu pojawiają się napisy i menu działa.", "Dotknięcie ekranu w czasie wejścia przyspiesza je (od razu napisy i aktywne menu)."]}, {"v": "v0.73.2 · 2026-12-06", "items": ["„Cele priorytetowe” – nowa zasada: na jednym poziomie zestrzel jako pierwsze jednostki strzelców lub medyków – 1 / 2 / 3 / 4 / 5 z rzędu, zanim trafisz innego wroga (20 / 40 / 60 / 80 / 100 pkt). Postęp z v0.73.1 wyzerowany."]}, {"v": "v0.73.1 · 2026-12-06", "items": ["Nowe osiągnięcie „Ostatni medyk” (30 pkt): zestrzel medyka jako ostatnią jednostkę wroga na poziomie.", "Nowe osiągnięcie „Cele priorytetowe”: pierwsze 3 zestrzelenia na poziomie to strzelcy lub medycy (dowolna mieszanka) – na 1 / 2 / 3 / 4 / 5 poziomach (20 / 40 / 60 / 80 / 100 pkt).", "„Tarcza antyrakietowa”: na obrazku pocisk rakiety jak w wersji 2D, w całości wewnątrz celownika."]}, {"v": "v0.73.0 · 2026-12-06", "items": ["Nowy wygląd kart osiągnięć (czytelniejszy na telefonie): tytuł wielkimi literami, krótki opis tej samej wielkości co tytuł, większa grafika u góry.", "Progi jako pionowa lista pod tytułem: medal, próg (większa czcionka) i po prawej punkty w kolorze progu.", "Jeden pasek postępu pod opisem, z trójkącikami w kolorach progów; nad paskiem wynik / następny próg (np. 60 / 100). W prawym górnym rogu karty: zebrane / możliwe punkty.", "Wszystkie osiągnięcia z progami mają teraz 5 progów (nowe wartości dla: As przestworzy, Pogromca kamikaze, Nietykalny, Wyścig z czasem, Za jednym zamachem, Snajper, Szkoła lotnicza, Szybki jak błyskawica).", "„Obrona przeciwlotnicza” liczy tylko zestrzelone bomby kasetowe (licznik od zera); nowe osiągnięcie „Tarcza antyrakietowa” – zestrzelone rakiety (te same progi). Nowe obrazki: bomba kasetowa i pocisk rakiety na celowniku."]}, {"v": "v0.72.9 · 2026-12-06", "items": ["Osiągnięcia: przy każdym progu punkty za jego zaliczenie, w kolorze medalu stopnia (niezaliczone – przygaszone).", "Zaliczony stopień: trójkąt w medalu wierzchołkiem do góry (znak „zaliczone”).", "Dotknięcie karty osiągnięcia pokazuje dokładny opis – dymek jak w samouczku, niezależnie od ustawień samouczka; kolejne dotknięcie go zamyka."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -6785,6 +6836,7 @@ canvas.addEventListener('pointerdown', e => {
   e.preventDefault();
   try { window.focus(); canvas.focus({ preventScroll: true }); } catch (err) { }   // kliknięcie w grę zabiera fokus z czatu (skróty działają w podglądzie)
   SFX.unlock();                                              // telefon pozwala na dźwięk dopiero po dotknięciu
+  if (state === 'start' && introOn()) { introSkip(); return; }   // v0.74.0: dotknięcie przyspiesza wejście menu
   if (state === 'loading' || startFadeT > 0 || introOn()) return;          // v0.40.0: w czasie ładowania dotyk nic nie robi; v0.70.0: ani w czasie wejścia menu
   pointerDown = true;
   const p = toLogical(e);
@@ -6998,7 +7050,7 @@ buildDevPanel();
 
 // Hak testowy
 achInit();                                                    // v0.72.0
-window.__galaxy = { set achOpen(v) { achOpen = v; }, get achOpen() { return achOpen; }, set achMock(v) { ACH_MOCK = v; }, get ACHV() { return ACHV; }, set ACHV(v) { ACHV = v; }, get achToasts() { return achToasts; }, achCheck, achPoints, rankOf, achVal: id => achVal(ACH.find(a => a.id === id)), menuItems, menuGo, INTRO, FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
+window.__galaxy = { get INTRO() { return INTRO; }, set achOpen(v) { achOpen = v; }, get achOpen() { return achOpen; }, set achMock(v) { ACH_MOCK = v; }, get ACHV() { return ACHV; }, set ACHV(v) { ACHV = v; }, get achToasts() { return achToasts; }, achCheck, achPoints, rankOf, achVal: id => achVal(ACH.find(a => a.id === id)), menuItems, menuGo, INTRO, FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
   setDiffMode(m) { DIFF_MODE = m; }, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, ring, ringPoints, ringTap, ringBand, ringGo, ringUpdate, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
   trainStart, openTrain, trainTap: p => trainTap(p), trainOpt, trainEff, trainMaxLv, get trainOpen() { return trainOpen; }, set trainOpen(v) { trainOpen = v; }, get trainRec() { return trainRec; }, get endInfo() { return endInfo; }, trainSetupLayout, trainList, trainGridTap: p => trainGridTap(p), get trainScroll() { return trainScroll; }, set trainScroll(v) { trainScroll = v; }, trainShrinkOk, trainPrepare, trainEndTap: p => trainEndTap(p),
   startGame, newGame, update, render, addScore, destroyPlayer, destroyFighter, setupLevel, bossDie, openStats, statsRows, get statsOpen() { return statsOpen; }, set statsScroll(v) { statsScroll = v; }, get lastStats() { return lastStats; },
