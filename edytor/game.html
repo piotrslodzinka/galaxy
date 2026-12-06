@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.74.1
+//  GALAXY – prototyp v0.74.2
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.74.1',
+  version: 'v0.74.2',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
@@ -151,10 +151,10 @@ const CFG = {
   loadingMin: 1.0,                  // [s] v0.69.0: ekran ładowania trwa co najmniej tyle (żeby logo było widać), nawet gdy wszystko gotowe
   loadingMax: 6.0,                  // [s] v0.69.0: najdłużej – potem gra rusza, choćby coś (np. serwer rankingów) nie odpowiedziało
   loadingFade: 0.5,
-  introTime: 6.6,                   // v0.74.0: dłuższe wejście – czołowy myśliwiec, powitanie, reszta eskadry, napisy
+  introTime: 6.9,                   // v0.74.0: dłuższe wejście – czołowy myśliwiec, powitanie, reszta eskadry, napisy
   introLead: [0.35, 1.45],          // [s] v0.74.0: wlot czołowego myśliwca (start, czas)
-  introHello: [1.9, 0.35, 1.7, 0.45],   // [s] v0.74.0: powitanie (start, pojawienie, wyświetlanie, zanikanie)
-  introOthers: [4.45, 1.0, 0.1],    // [s] v0.74.0: wlot pozostałych (start, czas lotu, odstęp między myśliwcami)
+  introHello: [1.9, 0.35, 2.0, 0.45],   // [s] v0.74.0: powitanie (start, pojawienie, wyświetlanie, zanikanie)
+  introOthers: [4.75, 1.0, 0.1],    // [s] v0.74.0: wlot pozostałych (start, czas lotu, odstęp między myśliwcami)
   introLabels: 0.55,                // [s] v0.74.0: pojawianie się napisów po zatrzymaniu wszystkich
   _introTimeOld: 2.6,                   // [s] v0.70.0: wejście menu po ładowaniu – myśliwiec z paska ładowania leci na czoło okręgu, reszta wlatuje, potem napisy
   introLayerGap: 0.35,              // [s] v0.70.0: tło rusza warstwami – każda wyższa (bliższa) o tyle później                 // [s] v0.40.0: płynne rozjaśnienie ekranu startowego po ładowaniu
@@ -4458,7 +4458,7 @@ function loadLastTri() { const n = 10, tw = 46, th = 40, gap = 22, y = LH * 0.53
 const INTRO_LEAD = ['łuk', 'beczka', 'zygzak', 'pętla', 'spirala', 'przelot', 'nurkowanie', 'esownica', 'odbicie', 'teleport'];   // v0.74.0: style wlotu czołowego (losowany)
 const INTRO_OTHERS = ['zewsząd', 'deszcz', 'z boków', 'z centrum', 'od dołu', 'teleport', 'wir', 'za liderem'];   // v0.74.0: style wlotu reszty (losowany)
 function introStart() {
-  INTRO.t = 0; INTRO.dirs = MENU_TYPES.map(() => Math.random() * Math.PI * 2);
+  INTRO.t = 0; INTRO.cheer = null; INTRO.dirs = MENU_TYPES.map(() => Math.random() * Math.PI * 2);
   INTRO.ls = INTRO.forceLead ?? Math.floor(Math.random() * INTRO_LEAD.length); INTRO.os = INTRO.forceOthers ?? Math.floor(Math.random() * INTRO_OTHERS.length);
   BG.setWake(li => { const t0 = 0.15 + li * CFG.introLayerGap; return INTRO.t === null ? 1 : clamp((INTRO.t - t0) / 0.8, 0, 1); });
 }
@@ -4495,17 +4495,24 @@ function introOther(u, E, C, i, n, st) {                         // v0.74.0: poz
     default: { const d = INTRO.dirs[i], D = far * (1 - e); return { x: E.x + Math.cos(d) * D, y: E.y + Math.sin(d) * D, rot: (1 - e) * Math.PI * (i % 2 ? 1 : -1), k: 1 }; }   // zewsząd
   }
 }
-const RANK_ABBR = ['pil.', 'st. pil.', 'por.', 'kpt.', 'mjr', 'kmdr', 'płk', 'gen.', 'marsz.', 'adm.'];   // v0.74.1: skróty rang (bez odmiany, łatwe do tłumaczenia)
-function drawIntroHello() {                                      // v0.74.0: powitanie po zatrzymaniu czołowego myśliwca
+const RANK_ABBR = ['pil.', 'st. pil.', 'por.', 'kpt.', 'mjr', 'kmdr', 'płk', 'gen.', 'marsz.', 'adm.'];   // v0.74.1: skróty rang
+const RANK_VOC = ['Pilocie', 'Starszy Pilocie', 'Poruczniku', 'Kapitanie', 'Majorze', 'Komandorze', 'Pułkowniku', 'Generale', 'Marszałku', 'Admirale Galaktyki'];   // v0.74.2: wołacz (powitanie)
+const HELLO_CHEERS = ['Życzymy Ci powodzenia!', 'Daj czadu!', 'Czuję, że dziś jest Twój dzień!', 'Cała naprzód!', 'Jupikajej!', 'Dalej, dalej skrzydłowi!',   // v0.74.2: losowe zagrzewanie
+  'Galaktyka na Ciebie liczy!', 'Pokaż im, kto tu rządzi!', 'Celuj pewnie, strzelaj szybko!', 'Najeźdźcy już drżą!', 'Czas na nowy rekord!', 'Pełna moc w silnikach!',
+  'Eskadra czeka na rozkazy!', 'Niebo należy do Ciebie!', 'Odpalamy silniki!', 'Trzymaj kurs!', 'Gaz do dechy!', 'Tylko odważni zdobywają gwiazdy!',
+  'Dziś bijemy rekordy!', 'Ziemia liczy na Ciebie!', 'Leć wysoko, strzelaj celnie!', 'Do boju!', 'Zróbmy to!', 'Najeźdźcy nie mają szans!',
+  'Niech działa nie zawiodą!', 'Gwiazdy są po Twojej stronie!'];
+function drawIntroHello() {                                      // v0.74.0: powitanie po zatrzymaniu czołowego myśliwca; v0.74.2: szarża, „Witaj {wołacz}”, nick, losowe zagrzewanie
   const [t0, ti, th, to] = CFG.introHello, t = INTRO.t; if (t === null || t < t0 || t > t0 + ti + th + to) return;
-  const a = t < t0 + ti ? (t - t0) / ti : t > t0 + ti + th ? 1 - (t - t0 - ti - th) / to : 1, r = myRank(), nick = TELE.nick || 'pilocie', y = menuArea().top + 40;
-  const l1 = TELE.nick ? `Witaj ${r >= 0 ? RANK_ABBR[r] + ' ' : ''}${nick}!` : 'Witaj, pilocie!';
-  ctx.save(); ctx.globalAlpha = clamp(a, 0, 1);
-  ctx.font = `800 50px ${FONT}`; const bs0 = r >= 0 && TELE.nick ? 64 : 0, k = Math.min(1, (LW - 80) / (ctx.measureText(l1).width + bs0)), fs = 50 * k;   // v0.74.1: długi nick – mniejsza czcionka, mieści się zawsze
-  ctx.font = `800 ${fs}px ${FONT}`; const w1 = ctx.measureText(l1).width, bs = bs0 * k, x1 = LW / 2 - (w1 + bs) / 2;
-  if (bs) drawRankBadge(r, x1 + bs / 2 - 6 * k, y, 56 * k);
-  text(l1, x1 + bs, y, fs, CFG.colors.ship, '800', 'left');
-  text('Życzymy Ci powodzenia!', LW / 2, y + 66, 38, CFG.colors.text, '500', 'center');
+  const a = t < t0 + ti ? (t - t0) / ti : t > t0 + ti + th ? 1 - (t - t0 - ti - th) / to : 1, r = TELE.nick ? myRank() : -1;
+  if (INTRO.cheer == null) INTRO.cheer = Math.floor(Math.random() * HELLO_CHEERS.length);
+  const fit = (str, size, w = '800') => { ctx.font = `${w} ${size}px ${FONT}`; return size * Math.min(1, (LW - 80) / ctx.measureText(str).width); };   // długi tekst – mniejsza czcionka
+  let y = menuArea().top + 10; ctx.save(); ctx.globalAlpha = clamp(a, 0, 1);
+  if (r >= 0) { drawRankBadge(r, LW / 2, y, 76); y += 70; }
+  const l1 = !TELE.nick ? 'Witaj, pilocie!' : r >= 0 ? `Witaj ${RANK_VOC[r]}` : 'Witaj';
+  text(l1, LW / 2, y, fit(l1, 44, '600'), CFG.colors.text, '600', 'center'); y += 62;
+  if (TELE.nick) { text(TELE.nick, LW / 2, y, fit(TELE.nick, 56), CFG.colors.ship, '800', 'center'); y += 66; }
+  const c = HELLO_CHEERS[INTRO.cheer]; text(c, LW / 2, y, fit(c, 38, '500'), r >= 7 ? PREM_GOLD : CFG.colors.text, '500', 'center');
   ctx.restore();
 }
 function drawMenuRing() {                                       // v0.64.0: typy myśliwców w okręgu, dziobem w dół; Skin 3D – bryły z gry
@@ -4891,7 +4898,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.74.1 · 2026-12-06", "items": ["Powitanie w menu: ranga jako skrót (pil., st. pil., por., kpt., mjr, kmdr, płk, gen., marsz., adm.) – bez odmiany i łatwe do przetłumaczenia.", "Długi nick (do 16 znaków) zawsze się mieści – napis powitania sam się zmniejsza, gdy trzeba."]}, {"v": "v0.74.0 · 2026-12-06", "items": ["Nowe wejście menu po załadowaniu gry: czerwony myśliwiec z paska ładowania wlatuje na czoło okręgu jednym z 10 losowanych stylów (łuk, beczka, zygzak, pętla, spirala, przelot, nurkowanie, esownica, odbicie, teleport).", "Gdy się zatrzyma, pojawia się powitanie „Witaj [ranga] [nick]! Życzymy Ci powodzenia!”, które po chwili znika.", "Potem pozostałe myśliwce wlatują na swoje miejsca jednym z 8 losowanych stylów (zewsząd, deszcz, z boków, z centrum, od dołu, teleport, wir, za liderem); na końcu pojawiają się napisy i menu działa.", "Dotknięcie ekranu w czasie wejścia przyspiesza je (od razu napisy i aktywne menu)."]}, {"v": "v0.73.2 · 2026-12-06", "items": ["„Cele priorytetowe” – nowa zasada: na jednym poziomie zestrzel jako pierwsze jednostki strzelców lub medyków – 1 / 2 / 3 / 4 / 5 z rzędu, zanim trafisz innego wroga (20 / 40 / 60 / 80 / 100 pkt). Postęp z v0.73.1 wyzerowany."]}, {"v": "v0.73.1 · 2026-12-06", "items": ["Nowe osiągnięcie „Ostatni medyk” (30 pkt): zestrzel medyka jako ostatnią jednostkę wroga na poziomie.", "Nowe osiągnięcie „Cele priorytetowe”: pierwsze 3 zestrzelenia na poziomie to strzelcy lub medycy (dowolna mieszanka) – na 1 / 2 / 3 / 4 / 5 poziomach (20 / 40 / 60 / 80 / 100 pkt).", "„Tarcza antyrakietowa”: na obrazku pocisk rakiety jak w wersji 2D, w całości wewnątrz celownika."]}, {"v": "v0.73.0 · 2026-12-06", "items": ["Nowy wygląd kart osiągnięć (czytelniejszy na telefonie): tytuł wielkimi literami, krótki opis tej samej wielkości co tytuł, większa grafika u góry.", "Progi jako pionowa lista pod tytułem: medal, próg (większa czcionka) i po prawej punkty w kolorze progu.", "Jeden pasek postępu pod opisem, z trójkącikami w kolorach progów; nad paskiem wynik / następny próg (np. 60 / 100). W prawym górnym rogu karty: zebrane / możliwe punkty.", "Wszystkie osiągnięcia z progami mają teraz 5 progów (nowe wartości dla: As przestworzy, Pogromca kamikaze, Nietykalny, Wyścig z czasem, Za jednym zamachem, Snajper, Szkoła lotnicza, Szybki jak błyskawica).", "„Obrona przeciwlotnicza” liczy tylko zestrzelone bomby kasetowe (licznik od zera); nowe osiągnięcie „Tarcza antyrakietowa” – zestrzelone rakiety (te same progi). Nowe obrazki: bomba kasetowa i pocisk rakiety na celowniku."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.74.2 · 2026-12-06", "items": ["Powitanie w menu w czterech liniach: szarża, „Witaj {ranga w wołaczu}” (np. Witaj Starszy Pilocie), nick, losowe hasło zagrzewające (26 haseł, np. „Daj czadu!”, „Cała naprzód!”, „Jupikajej!”).", "Pełne nazwy rang w wołaczu zamiast skrótów; skróty zostają w tabeli rang na przyszłość."]}, {"v": "v0.74.1 · 2026-12-06", "items": ["Powitanie w menu: ranga jako skrót (pil., st. pil., por., kpt., mjr, kmdr, płk, gen., marsz., adm.) – bez odmiany i łatwe do przetłumaczenia.", "Długi nick (do 16 znaków) zawsze się mieści – napis powitania sam się zmniejsza, gdy trzeba."]}, {"v": "v0.74.0 · 2026-12-06", "items": ["Nowe wejście menu po załadowaniu gry: czerwony myśliwiec z paska ładowania wlatuje na czoło okręgu jednym z 10 losowanych stylów (łuk, beczka, zygzak, pętla, spirala, przelot, nurkowanie, esownica, odbicie, teleport).", "Gdy się zatrzyma, pojawia się powitanie „Witaj [ranga] [nick]! Życzymy Ci powodzenia!”, które po chwili znika.", "Potem pozostałe myśliwce wlatują na swoje miejsca jednym z 8 losowanych stylów (zewsząd, deszcz, z boków, z centrum, od dołu, teleport, wir, za liderem); na końcu pojawiają się napisy i menu działa.", "Dotknięcie ekranu w czasie wejścia przyspiesza je (od razu napisy i aktywne menu)."]}, {"v": "v0.73.2 · 2026-12-06", "items": ["„Cele priorytetowe” – nowa zasada: na jednym poziomie zestrzel jako pierwsze jednostki strzelców lub medyków – 1 / 2 / 3 / 4 / 5 z rzędu, zanim trafisz innego wroga (20 / 40 / 60 / 80 / 100 pkt). Postęp z v0.73.1 wyzerowany."]}, {"v": "v0.73.1 · 2026-12-06", "items": ["Nowe osiągnięcie „Ostatni medyk” (30 pkt): zestrzel medyka jako ostatnią jednostkę wroga na poziomie.", "Nowe osiągnięcie „Cele priorytetowe”: pierwsze 3 zestrzelenia na poziomie to strzelcy lub medycy (dowolna mieszanka) – na 1 / 2 / 3 / 4 / 5 poziomach (20 / 40 / 60 / 80 / 100 pkt).", "„Tarcza antyrakietowa”: na obrazku pocisk rakiety jak w wersji 2D, w całości wewnątrz celownika."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
