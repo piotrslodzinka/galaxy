@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.76.0
+//  GALAXY – prototyp v0.76.1
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.76.0',
+  version: 'v0.76.1',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
@@ -4902,6 +4902,7 @@ function achCheck(silent) {                                      // nowe stopnie
     if (top >= 0 && !silent) achToasts.push({ a, k: top, kind: medalsFor(a.tiers.length)[top], pts });   // kilka stopni naraz – jeden komunikat (najwyższy nowy medal)
     got[a.id] = was | mask; }
   const r = rankOf(achPoints()); if (r > r0 && r0 !== -2 && !silent && r >= 0) achToasts.push({ rank: r });
+  if (r > (ACHV._rank ?? -1) && !silent) setTimeout(() => FB.syncRank(), 500);   // v0.76.1: awans – zapis szarży na serwerze
   ACHV._rank = Math.max(r, ACHV._rank == null ? -1 : ACHV._rank); achSave();
 }
 function achInit() { if (!ACHV._got) achCheck(true); else if (ACHV._v !== 6) { const q = achToasts.length; achCheck(true); achToasts.length = q; } }   // v0.73.2: migracje od razu przy starcie gry           // pierwsze uruchomienie: rekordy treningu bez komunikatów
@@ -4936,7 +4937,7 @@ function drawAchToasts() {                                       // pasek u gór
     text(`+${q.pts} pkt`, x + w - 24, y + h / 2 + 2, 32, col, '800', 'right'); }
   ctx.restore();
 }
-function wrRank(w) { return FB.uid && w.uid === FB.uid ? myRank() : Number.isInteger(w.r) ? w.r : -1; }   // v0.72.7: szarża autora rekordu świata (własna – bieżąca)
+function wrRank(w) { return FB.uid && w.uid === FB.uid ? myRank() : Math.max(Number.isInteger(w.r) ? w.r : -1, FB.rk(w.uid)); }   // v0.76.1: aktualna szarża autora   // v0.72.7: szarża autora rekordu świata (własna – bieżąca)
 function myRank() { return ACH_MOCK ? -1 : rankOf(achPoints()); }   // v0.72.6: szarża gracza (-1 = bez)
 function achInfo() { const P = achPoints(), r = rankOf(P); return (r >= 0 ? RANKS[r][0] + ' · ' : '') + fmtPts(P) + ' pkt'; }
 function achTap(p) {
@@ -5088,7 +5089,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.76.0 · 2026-12-06", "items": ["Podmenu: linia nie płynie (kreski stoją).", "Pozycja podświetla się pod palcem / myszką; akcja rusza po puszczeniu.", "Podmenu przesuwa się razem z obrotem okręgu i gaśnie, gdy myśliwiec odjeżdża z czoła (zanika całkiem o jedną pozycję dalej); podmenu sąsiada pojawia się z drugiej strony.", "„O grze” z drugim poziomem: Jak grać; Statek i ulepszenia → Statek, Ulepszenia, Kapsuły; Wrogowie → Podstawowe jednostki, Bossowie; Kampania; Punktacja; Co nowego. Pozycja z drugim poziomem kończy się węzłem, a jej podmenu rozwija się w dół od tego węzła.", "Pionowa linia kończy się na ostatniej pozycji pierwszego poziomu.", "Dodatkowe informacje zawsze pod napisem pozycji (np. przy „Start od poziomu” – że gra nie liczy się do rankingu świata)."]}, {"v": "v0.75.0 · 2026-12-06", "items": ["Podmenu wielkimi literami; większe odstępy między pozycjami (+50%) – łatwiej trafić.", "Podmenu jako „gałąź”: spod nazwy na okręgu schodzi przerywana linia w kolorze myśliwca, rośnie płynnie w dół; przy każdej pozycji węzeł, odnoga w prawo, strzałka w kształcie myśliwca i napis. Bez ramek i kontenerów – same napisy.", "Dodatkowe informacje (np. przy „Kontynuuj” poziom i punkty) w drugiej linii – mniejsze i szare."]}, {"v": "v0.74.2 · 2026-12-06", "items": ["Powitanie w menu w czterech liniach: szarża, „Witaj {ranga w wołaczu}” (np. Witaj Starszy Pilocie), nick, losowe hasło zagrzewające (26 haseł, np. „Daj czadu!”, „Cała naprzód!”, „Jupikajej!”).", "Pełne nazwy rang w wołaczu zamiast skrótów; skróty zostają w tabeli rang na przyszłość."]}, {"v": "v0.74.1 · 2026-12-06", "items": ["Powitanie w menu: ranga jako skrót (pil., st. pil., por., kpt., mjr, kmdr, płk, gen., marsz., adm.) – bez odmiany i łatwe do przetłumaczenia.", "Długi nick (do 16 znaków) zawsze się mieści – napis powitania sam się zmniejsza, gdy trzeba."]}, {"v": "v0.74.0 · 2026-12-06", "items": ["Nowe wejście menu po załadowaniu gry: czerwony myśliwiec z paska ładowania wlatuje na czoło okręgu jednym z 10 losowanych stylów (łuk, beczka, zygzak, pętla, spirala, przelot, nurkowanie, esownica, odbicie, teleport).", "Gdy się zatrzyma, pojawia się powitanie „Witaj [ranga] [nick]! Życzymy Ci powodzenia!”, które po chwili znika.", "Potem pozostałe myśliwce wlatują na swoje miejsca jednym z 8 losowanych stylów (zewsząd, deszcz, z boków, z centrum, od dołu, teleport, wir, za liderem); na końcu pojawiają się napisy i menu działa.", "Dotknięcie ekranu w czasie wejścia przyspiesza je (od razu napisy i aktywne menu)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.76.1 · 2026-12-06", "items": ["Szarże innych graczy na listach wyników i przy rekordach świata w Treningu są aktualne: każdy gracz przy uruchomieniu gry (i po awansie) zapisuje swoją szarżę na serwerze, a lista ją doczytuje. Szarża pojawi się przy graczu, który uruchomi tę wersję gry."]}, {"v": "v0.76.0 · 2026-12-06", "items": ["Podmenu: linia nie płynie (kreski stoją).", "Pozycja podświetla się pod palcem / myszką; akcja rusza po puszczeniu.", "Podmenu przesuwa się razem z obrotem okręgu i gaśnie, gdy myśliwiec odjeżdża z czoła (zanika całkiem o jedną pozycję dalej); podmenu sąsiada pojawia się z drugiej strony.", "„O grze” z drugim poziomem: Jak grać; Statek i ulepszenia → Statek, Ulepszenia, Kapsuły; Wrogowie → Podstawowe jednostki, Bossowie; Kampania; Punktacja; Co nowego. Pozycja z drugim poziomem kończy się węzłem, a jej podmenu rozwija się w dół od tego węzła.", "Pionowa linia kończy się na ostatniej pozycji pierwszego poziomu.", "Dodatkowe informacje zawsze pod napisem pozycji (np. przy „Start od poziomu” – że gra nie liczy się do rankingu świata)."]}, {"v": "v0.75.0 · 2026-12-06", "items": ["Podmenu wielkimi literami; większe odstępy między pozycjami (+50%) – łatwiej trafić.", "Podmenu jako „gałąź”: spod nazwy na okręgu schodzi przerywana linia w kolorze myśliwca, rośnie płynnie w dół; przy każdej pozycji węzeł, odnoga w prawo, strzałka w kształcie myśliwca i napis. Bez ramek i kontenerów – same napisy.", "Dodatkowe informacje (np. przy „Kontynuuj” poziom i punkty) w drugiej linii – mniejsze i szare."]}, {"v": "v0.74.2 · 2026-12-06", "items": ["Powitanie w menu w czterech liniach: szarża, „Witaj {ranga w wołaczu}” (np. Witaj Starszy Pilocie), nick, losowe hasło zagrzewające (26 haseł, np. „Daj czadu!”, „Cała naprzód!”, „Jupikajej!”).", "Pełne nazwy rang w wołaczu zamiast skrótów; skróty zostają w tabeli rang na przyszłość."]}, {"v": "v0.74.1 · 2026-12-06", "items": ["Powitanie w menu: ranga jako skrót (pil., st. pil., por., kpt., mjr, kmdr, płk, gen., marsz., adm.) – bez odmiany i łatwe do przetłumaczenia.", "Długi nick (do 16 znaków) zawsze się mieści – napis powitania sam się zmniejsza, gdy trzeba."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -5324,6 +5325,11 @@ const FB = (() => {
   const bg = p => { p.catch(e => { lastErr = e.message; }); };
   const L = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('galaxy_fb_sent') || '{}') || {}; } catch (e) { } return o; })();   // co już wysłane (by nie pisać bez potrzeby)
   const saveL = () => { try { localStorage.setItem('galaxy_fb_sent', JSON.stringify(L)); } catch (e) { } };
+  const RKC = {}, RKQ = new Set(); let rkT = null;            // v0.76.1: szarże innych graczy (uid → numer rangi)
+  async function rkLoad() { rkT = null; const ids = [...RKQ].filter(u => !(u in RKC)).slice(0, 30); RKQ.clear(); if (!ids.length) return;
+    for (const u of ids) RKC[u] = -1;
+    try { const a = await query({ from: [{ collectionId: 'best' }], where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'IN', value: { arrayValue: { values: ids.map(enc) } } } }, limit: 30 });
+      for (const d of a) if (Number.isInteger(d.r)) RKC[d.uid] = d.r; } catch (e) { for (const u of ids) delete RKC[u]; } }
   return {
     get on() { return on(); }, get uid() { return au.uid || null; }, get err() { return lastErr; },
     // koniec gry w kampanii: każda gra + najlepszy wynik + najdalszy poziom
@@ -5354,7 +5360,10 @@ const FB = (() => {
         for (const lv in trainRec) for (const cat of TRAIN_MODES) { const t = trainRec[lv][cat]; if (+lv <= 50 && t > 0) await ltSend(+lv, cat, t).catch(() => { }); }
       })());
     },
-    warm() { return on() ? token().then(() => { this.wr(); }).catch(() => { }) : Promise.resolve(); },   // v0.69.0: logowanie i rekordy świata już przy ładowaniu
+    warm() { return on() ? token().then(() => { this.wr(); this.syncRank(); }).catch(() => { }) : Promise.resolve(); },
+    // v0.76.1: szarża gracza w jego wpisie best/{uid} (odświeżana przy starcie i po awansie) – inni czytają ją stamtąd dla każdej listy i rekordu
+    async syncRank() { if (!on() || !TELE.nick) return; try { await token(); const u = au.uid, r = myRank(), cur = await get('best/' + u); if (!cur || cur.r === r) return; await put('best/' + u, { uid: u, nick: cur.nick, s: cur.s, l: cur.l, ts: cur.ts || Date.now(), r }); RKC[u] = r; } catch (e) { } },
+    rk(uid) { if (!uid) return -1; if (uid === au.uid) return myRank(); if (uid in RKC) return RKC[uid]; if (on()) { RKQ.add(uid); if (!rkT) rkT = setTimeout(rkLoad, 150); } return -1; },   // szarża dowolnego gracza (z pamięci; brakujące – doczytanie)   // v0.69.0: logowanie i rekordy świata już przy ładowaniu
     tele(rec) { if (on()) bg(token().then(() => add('tele', { ...rec, uid: au.uid }))); },
     // v0.67.0: unikalny nick – rezerwacja w nicks/{nick małymi literami}; zajęty → propozycja z kolejną liczbą (Piotr → Piotr1, Piotr2…)
     async claimNick(n) {
@@ -6950,7 +6959,7 @@ function drawBoard() {
       if (r.me) { roundRectPath(B.x0 - 16, cy - B.rowH / 2 + 3, B.w + 32, B.rowH - 6, 14); ctx.fillStyle = 'rgba(63,208,255,0.12)'; ctx.fill(); }
       const main = r.me ? CFG.colors.ship : CFG.colors.text;
       text(fmtNum(r.rank), xr, cy, 32, r.rank === 1 ? CFG.colors.gunner : (r.me ? CFG.colors.ship : M), '700', 'left');
-      const rk = r.me || (FB.uid && r.uid === FB.uid) ? myRank() : r.rk;   // v0.72.6: szarża przy nicku (własna – aktualna)
+      const rk = r.me || (FB.uid && r.uid === FB.uid) ? myRank() : Math.max(r.rk ?? -1, FB.rk(r.uid));   // v0.76.1: szarża z wpisu gracza (aktualna)   // v0.72.6: szarża przy nicku (własna – aktualna)
       if (!twoje && rk >= 0) drawRankBadge(rk, xn + 20, cy, 48);
       text(r.name, twoje ? xn : xn + 52, cy, 32, main, r.me ? '700' : '500', 'left');
       text(byLevel ? fmtLv(r.a) : (twoje ? pad6(r.a) : fmtNum(r.a)), xa, cy, 32, main, '700', 'right');   // v0.39.2: bez „L”
