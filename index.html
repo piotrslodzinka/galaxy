@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.76.4
+//  GALAXY – prototyp v0.76.5
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.76.4',
+  version: 'v0.76.5',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
@@ -505,7 +505,7 @@ const CAMPAIGN = {
   46: {"role": "chal", "shape": "Romb", "rows": ["....u.t.u.t.m", "..t.g.t.u.t.u", "s.t.t.u.t.g.t", "..s.o.s.t.s.s"], "label": "Elita · bez zwykłych"},
   47: {"role": "mix", "shape": "Klin V", "rows": ["r.2.k.2.t.m.t.g", "..u.2.k........", "....s.2.g......", "......s.2.k....", "........o.2.s.."]},
   48: {"role": "mix", "shape": "Ramka", "rows": ["k.u.r.t.g.t.m.t", "2.k............", "2.s...........m", "2.u............", "o.s.f.f.s.f.f.o"]},
-  49: {"role": "chal", "shape": "Prostokąt", "rows": ["r.k.r.t.r.k.g.m", "t.t.m.s.s.s.g.m", "k.t.k.t.k.t.k.m", "t.t.t.t.t.t.t.t", "o.t.t.o.t.t.t.t"], "label": "Wyzwanie · ostatni przed finałem"},
+  49: {"role": "chal", "shape": "Prostokąt", "rows": ["r.k.r.t.r.k.g.m", "t.t.m.s.s.s.g.s", "k.t.k.t.k.t.k.m", "t.1.t.t.t.t.t.t", "o.f.f.o.f.f.g.g"], "label": "Wyzwanie · ostatni przed finałem"},
 };
 const CAMP_CH = { g: 'gunner', m: 'medic', t: 'twin', s: 'split', u: 'slash', o: 'shield', k: 'cluster', r: 'rocket' };
 const CAMP_SIZES = [[5, 1.00, 1], [7, 0.80, 3], [9, 0.65, 5], [11, 0.57, 7], [13, 0.50, 9], [15, 0.44, 11]];   // W1–W6: [maks. kolumn, wielkość, etap STAGES]
@@ -5089,7 +5089,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.76.4 · 2026-12-06", "items": ["Poziom 49 – poprawiony układ: w 2. rzędzie rozdzielacze zamiast części dwójkowych, 4. rząd same dwójkowe, medycy tylko w trzech górnych rzędach."]}, {"v": "v0.76.3 · 2026-12-06", "items": ["Poziom 49: nowy układ eskadry (15 × 5) – rakietowce, kasetowi, dwójkowi i tarczownicy, w środku kolumna medyków, strzelcy obok medyka w dwóch górnych rzędach."]}, {"v": "v0.76.2 · 2026-12-06", "items": ["Trening: w menu pauzy nowa pozycja „Zacznij od nowa” – poziom startuje od początku z tymi samymi ustawieniami."]}, {"v": "v0.76.1 · 2026-12-06", "items": ["Szarże innych graczy na listach wyników i przy rekordach świata w Treningu są aktualne: każdy gracz przy uruchomieniu gry (i po awansie) zapisuje swoją szarżę na serwerze, a lista ją doczytuje. Szarża pojawi się przy graczu, który uruchomi tę wersję gry."]}, {"v": "v0.76.0 · 2026-12-06", "items": ["Podmenu: linia nie płynie (kreski stoją).", "Pozycja podświetla się pod palcem / myszką; akcja rusza po puszczeniu.", "Podmenu przesuwa się razem z obrotem okręgu i gaśnie, gdy myśliwiec odjeżdża z czoła (zanika całkiem o jedną pozycję dalej); podmenu sąsiada pojawia się z drugiej strony.", "„O grze” z drugim poziomem: Jak grać; Statek i ulepszenia → Statek, Ulepszenia, Kapsuły; Wrogowie → Podstawowe jednostki, Bossowie; Kampania; Punktacja; Co nowego. Pozycja z drugim poziomem kończy się węzłem, a jej podmenu rozwija się w dół od tego węzła.", "Pionowa linia kończy się na ostatniej pozycji pierwszego poziomu.", "Dodatkowe informacje zawsze pod napisem pozycji (np. przy „Start od poziomu” – że gra nie liczy się do rankingu świata)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.76.5 · 2026-12-06", "items": ["Poziom 49 – kolejna wersja układu: w środku 2. rzędu rozdzielacz, w 4. rzędzie dwa myśliwce pancerne, w 5. rzędzie zwykłe myśliwce i trzech strzelców w środku."]}, {"v": "v0.76.4 · 2026-12-06", "items": ["Poziom 49 – poprawiony układ: w 2. rzędzie rozdzielacze zamiast części dwójkowych, 4. rząd same dwójkowe, medycy tylko w trzech górnych rzędach."]}, {"v": "v0.76.3 · 2026-12-06", "items": ["Poziom 49: nowy układ eskadry (15 × 5) – rakietowce, kasetowi, dwójkowi i tarczownicy, w środku kolumna medyków, strzelcy obok medyka w dwóch górnych rzędach."]}, {"v": "v0.76.2 · 2026-12-06", "items": ["Trening: w menu pauzy nowa pozycja „Zacznij od nowa” – poziom startuje od początku z tymi samymi ustawieniami."]}, {"v": "v0.76.1 · 2026-12-06", "items": ["Szarże innych graczy na listach wyników i przy rekordach świata w Treningu są aktualne: każdy gracz przy uruchomieniu gry (i po awansie) zapisuje swoją szarżę na serwerze, a lista ją doczytuje. Szarża pojawi się przy graczu, który uruchomi tę wersję gry."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
