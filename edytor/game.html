@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.70.2
+//  GALAXY – prototyp v0.70.3
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.70.2',
+  version: 'v0.70.3',
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
@@ -4589,7 +4589,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.70.2 · 2026-12-06", "items": ["Numer wersji w menu jeszcze większy (20); w grze – największy, jaki mieści pas pod ramką (razem z licznikiem klatek)."]}, {"v": "v0.70.1 · 2026-12-06", "items": ["Numer wersji większy (14 zamiast 10); w menu wyżej – nad dolną krawędzią ekranu, żeby był widoczny na telefonie."]}, {"v": "v0.70.0 · 2026-12-06", "items": ["Ekran ładowania: ostatni element paska to myśliwiec.", "Wejście menu po ładowaniu: logo i pasek znikają, a myśliwiec z paska zmienia się w bryłę 3D, obraca w locie i zajmuje czołowe miejsce okręgu (graj); pozostałe myśliwce wlatują na swoje miejsca z losowych kierunków; potem pojawiają się napisy (z przyciemnieniem zależnym od miejsca na okręgu). Dopiero wtedy menu reaguje na dotyk i wysuwa się podmenu.", "Tło rusza warstwami: najpierw najdalsza, każda kolejna (bliższa) trochę później; na końcu planety, asteroidy i eskadry."]}, {"v": "v0.69.0 · 2026-12-06", "items": ["Ekran ładowania pokazuje prawdziwy postęp: font, modele 3D (w Skin 3D z przygotowaniem grafiki) i połączenie z serwerem gry. Trwa co najmniej 1 s (żeby logo było widać), najwyżej 6 s – potem gra rusza, nawet gdy serwer nie odpowiada. Wcześniej zawsze sztuczne 2 s."]}, {"v": "v0.68.4 · 2026-12-06", "items": ["Mocniejszy magnes kapsuł dla wszystkich: kapsuła sama leci do statku, gdy jest bliżej niż 3 szerokości statku (było 2) – ok. 27% szerokości planszy w każdą stronę."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.70.3 · 2026-12-06", "items": ["Przyciski pauzy i dźwięku w czasie gry dwa razy większe (w pauzie i w menu bez zmian)."]}, {"v": "v0.70.2 · 2026-12-06", "items": ["Numer wersji w menu jeszcze większy (20); w grze – największy, jaki mieści pas pod ramką (razem z licznikiem klatek)."]}, {"v": "v0.70.1 · 2026-12-06", "items": ["Numer wersji większy (14 zamiast 10); w menu wyżej – nad dolną krawędzią ekranu, żeby był widoczny na telefonie."]}, {"v": "v0.70.0 · 2026-12-06", "items": ["Ekran ładowania: ostatni element paska to myśliwiec.", "Wejście menu po ładowaniu: logo i pasek znikają, a myśliwiec z paska zmienia się w bryłę 3D, obraca w locie i zajmuje czołowe miejsce okręgu (graj); pozostałe myśliwce wlatują na swoje miejsca z losowych kierunków; potem pojawiają się napisy (z przyciemnieniem zależnym od miejsca na okręgu). Dopiero wtedy menu reaguje na dotyk i wysuwa się podmenu.", "Tło rusza warstwami: najpierw najdalsza, każda kolejna (bliższa) trochę później; na końcu planety, asteroidy i eskadry."]}, {"v": "v0.69.0 · 2026-12-06", "items": ["Ekran ładowania pokazuje prawdziwy postęp: font, modele 3D (w Skin 3D z przygotowaniem grafiki) i połączenie z serwerem gry. Trwa co najmniej 1 s (żeby logo było widać), najwyżej 6 s – potem gra rusza, nawet gdy serwer nie odpowiada. Wcześniej zawsze sztuczne 2 s."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -4684,10 +4684,10 @@ function aboutTap(p) { const A = aboutLayout(); if (inRect(p, A.back) || p.y < A
 // Przycisk pauzy: lewy górny róg pola gry, biały symbol ❚❚ (strefa dotyku ok. 44 dp)
 // Przyciski w lewym górnym rogu ramki (od v0.9.5, styl B z mockupu): szare ikony w kwadratowych ramkach 33 dp;
 // obszar dotyku większy – 44 dp (zalecane minimum na telefonach)
-const BTN = { size: 33, gap: 5, inset: 6, hit: 44, line: '#3a4568', icon: '#8590a8' };
-function pauseRect() { const a = BTN.size / scale, m = BTN.inset / scale; return { x: L.fx + m, y: L.fy + m, w: a, h: a }; }
-function muteRect() { const r = pauseRect(); return { x: r.x + r.w + BTN.gap / scale, y: r.y, w: r.w, h: r.h }; }
-function hitRect(r) { const e = (BTN.hit / scale - r.w) / 2; return { x: r.x - e, y: r.y - e, w: r.w + 2 * e, h: r.h + 2 * e }; }
+const BTN = { size: 33, gap: 5, inset: 6, hit: 44, line: '#3a4568', icon: '#8590a8', game: 2 };   // v0.70.3: game – powiększenie przycisków pauzy i dźwięku w czasie gry
+function pauseRect() { const k = state === 'playing' && !paused ? BTN.game : 1, a = BTN.size * k / scale, m = BTN.inset / scale; return { x: L.fx + m, y: L.fy + m, w: a, h: a }; }
+function muteRect() { const r = pauseRect(), k = r.w * scale / BTN.size; return { x: r.x + r.w + BTN.gap * k / scale, y: r.y, w: r.w, h: r.h }; }
+function hitRect(r) { const e = Math.max(0, (BTN.hit / scale - r.w) / 2); return { x: r.x - e, y: r.y - e, w: r.w + 2 * e, h: r.h + 2 * e }; }
 function btnFrame(r) {
   ctx.lineWidth = 1.5 / scale; ctx.strokeStyle = BTN.line; ctx.beginPath();
   const k = 0.75 / scale; if (ctx.roundRect) ctx.roundRect(r.x + k, r.y + k, r.w - 2 * k, r.h - 2 * k, 7 / scale); else ctx.rect(r.x + k, r.y + k, r.w - 2 * k, r.h - 2 * k); ctx.stroke();
