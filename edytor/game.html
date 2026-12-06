@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.70.1
+//  GALAXY – prototyp v0.70.2
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,10 +69,10 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.70.1',
+  version: 'v0.70.2',
   LW: 1000,
   // Ramka, pasek, wersja
-  frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 14,   // v0.70.1: napis wersji większy (pas pod ramką liczony jak dotąd z versionFontDp)
+  frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
   barFont: 44,
   // Statek
   shipWidthPct: 0.09,               // 9% szerokości ramki
@@ -3661,8 +3661,8 @@ function drawFrame() {
     ctx.lineWidth = CFG.frameLineDp * px; ctx.strokeStyle = CFG.colors.frame; ctx.stroke();
   }
   if (state === 'start') text(CFG.version, L.fx + L.fw - 12, L.fy + L.fh - L.verFont, L.verFont, CFG.colors.muted, '600', 'right');   // v0.70.1: w menu wyżej, nad dolną krawędzią ekranu
-  else text(CFG.version, L.fx + L.fw - 4, L.fy + L.fh + L.bottom / 2, L.verFont, CFG.colors.bar, '500', 'right');
-  if (state === 'playing') text(`${Math.round(R3Q.fps)} kl./s` + (skin3d() ? ` · 3D ${Math.round(R3Q.q * 100)}%` : ''), L.fx + 4, L.fy + L.fh + L.bottom / 2, L.verFont, CFG.colors.bar, '500', 'left');   // v0.63.0: licznik płynności (wersja testowa)
+  else text(CFG.version, L.fx + L.fw - 4, L.fy + L.fh + L.bottom / 2, L.bottom * 0.72, CFG.colors.bar, '500', 'right');   // v0.70.2: w grze – tyle, ile mieści pas pod ramką
+  if (state === 'playing') text(`${Math.round(R3Q.fps)} kl./s` + (skin3d() ? ` · 3D ${Math.round(R3Q.q * 100)}%` : ''), L.fx + 4, L.fy + L.fh + L.bottom / 2, L.bottom * 0.72, CFG.colors.bar, '500', 'left');   // v0.63.0: licznik płynności (wersja testowa)
 }
 function clipField() {
   roundRectPath(L.fx, L.fy, L.fw, L.fh, CFG.frameRadiusDp / scale);
@@ -4589,7 +4589,7 @@ function menuTap(p) {
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.70.1 · 2026-12-06", "items": ["Numer wersji większy (14 zamiast 10); w menu wyżej – nad dolną krawędzią ekranu, żeby był widoczny na telefonie."]}, {"v": "v0.70.0 · 2026-12-06", "items": ["Ekran ładowania: ostatni element paska to myśliwiec.", "Wejście menu po ładowaniu: logo i pasek znikają, a myśliwiec z paska zmienia się w bryłę 3D, obraca w locie i zajmuje czołowe miejsce okręgu (graj); pozostałe myśliwce wlatują na swoje miejsca z losowych kierunków; potem pojawiają się napisy (z przyciemnieniem zależnym od miejsca na okręgu). Dopiero wtedy menu reaguje na dotyk i wysuwa się podmenu.", "Tło rusza warstwami: najpierw najdalsza, każda kolejna (bliższa) trochę później; na końcu planety, asteroidy i eskadry."]}, {"v": "v0.69.0 · 2026-12-06", "items": ["Ekran ładowania pokazuje prawdziwy postęp: font, modele 3D (w Skin 3D z przygotowaniem grafiki) i połączenie z serwerem gry. Trwa co najmniej 1 s (żeby logo było widać), najwyżej 6 s – potem gra rusza, nawet gdy serwer nie odpowiada. Wcześniej zawsze sztuczne 2 s."]}, {"v": "v0.68.4 · 2026-12-06", "items": ["Mocniejszy magnes kapsuł dla wszystkich: kapsuła sama leci do statku, gdy jest bliżej niż 3 szerokości statku (było 2) – ok. 27% szerokości planszy w każdą stronę."]}, {"v": "v0.68.3 · 2026-12-06", "items": ["Ranking świata pokazuje wszystkie gry – jeden gracz może zająć kilka miejsc (wszystkie jego wiersze podświetlone). W „Zawsze” są też rekordy przeniesione wcześniej z telefonów.", "Koniec gry: „Świat dziś” to miejsce tej gry wśród wszystkich dzisiejszych gier – zgodne z listą „Dziś”."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.70.2 · 2026-12-06", "items": ["Numer wersji w menu jeszcze większy (20); w grze – największy, jaki mieści pas pod ramką (razem z licznikiem klatek)."]}, {"v": "v0.70.1 · 2026-12-06", "items": ["Numer wersji większy (14 zamiast 10); w menu wyżej – nad dolną krawędzią ekranu, żeby był widoczny na telefonie."]}, {"v": "v0.70.0 · 2026-12-06", "items": ["Ekran ładowania: ostatni element paska to myśliwiec.", "Wejście menu po ładowaniu: logo i pasek znikają, a myśliwiec z paska zmienia się w bryłę 3D, obraca w locie i zajmuje czołowe miejsce okręgu (graj); pozostałe myśliwce wlatują na swoje miejsca z losowych kierunków; potem pojawiają się napisy (z przyciemnieniem zależnym od miejsca na okręgu). Dopiero wtedy menu reaguje na dotyk i wysuwa się podmenu.", "Tło rusza warstwami: najpierw najdalsza, każda kolejna (bliższa) trochę później; na końcu planety, asteroidy i eskadry."]}, {"v": "v0.69.0 · 2026-12-06", "items": ["Ekran ładowania pokazuje prawdziwy postęp: font, modele 3D (w Skin 3D z przygotowaniem grafiki) i połączenie z serwerem gry. Trwa co najmniej 1 s (żeby logo było widać), najwyżej 6 s – potem gra rusza, nawet gdy serwer nie odpowiada. Wcześniej zawsze sztuczne 2 s."]}, {"v": "v0.68.4 · 2026-12-06", "items": ["Mocniejszy magnes kapsuł dla wszystkich: kapsuła sama leci do statku, gdy jest bliżej niż 3 szerokości statku (było 2) – ok. 27% szerokości planszy w każdą stronę."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
