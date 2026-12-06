@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.78.3
+//  GALAXY – prototyp v0.79.0
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,8 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.78.3',
+  version: 'v0.79.0',
+  pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
@@ -4326,7 +4327,7 @@ function endLayout() {                                         // v0.47.0
   const rows = [['Poziom', endInfo.complete ? '50 + finał' : `LEVEL ${endInfo.level}`], ['Wynik', fmtPts(endInfo.score)],
     ['Najlepszy', endInfo.newRecord ? `${fmtPts(best)} · nowy rekord!` : fmtPts(best), endInfo.newRecord ? CFG.colors.accent : null]];
   if (endInfo.rank) rows.push(['Świat dziś', endInfo.rank.cp ? 'nie liczy się' : endInfo.rank.world ? `${fmtNum(endInfo.rank.world)}. miejsce` : endInfo.rank.done ? '—' : '…', endInfo.rank.cp ? CFG.colors.muted : CFG.colors.ship]);   // v0.71.0   // v0.66.0: z Firebase
-  const sep = L.fy + 220 + rows.length * 62, y0 = sep + 100, items = [{ key: 'new', icon: 'play', label: 'Zagraj od nowa', col: CFG.colors.ship }];
+  const sep = PY() + 220 + rows.length * 62, y0 = sep + 100, items = [{ key: 'new', icon: 'play', label: 'Zagraj od nowa', col: CFG.colors.ship }];
   if (checkpoint > 1) items.push({ key: 'cp', icon: 'lv', label: `Od poziomu ${checkpoint}`, info: `${fmtPts(cpScore(checkpoint))} pkt · bez rankingu`, level: checkpoint });   // v0.71.0
   items.push({ key: 'board', icon: 'cup', label: 'Wyniki' }, { key: 'stats', icon: 'chart', label: 'Statystyki' }, { key: 'menu', icon: 'home', label: 'Menu' });
   const st = Math.min(112, (L.fy + L.fh - 70 - y0) / Math.max(1, items.length - 1));   // niski ekran – ciaśniej
@@ -4370,14 +4371,15 @@ function drawScreenBg(dim = 0) {
   ctx.save(); roundRectPath(L.fx, L.fy, L.fw, L.fh, CFG.frameRadiusDp / scale); ctx.fillStyle = CFG.colors.bg; ctx.fill(); ctx.clip(); ctx.translate(L.fx, L.fy); BG.draw(); ctx.restore();
   drawFrame();
 }
+const PY = () => L.fy - CFG.pageTopUp;   // v0.79.0: góra podstron (nagłówek, listy) – wyżej niż ramka o CFG.pageTopUp
 function drawHeader(title, back = true, right = null) {
-  const x0 = SX(), y = L.fy + 106;
+  const x0 = SX(), y = PY() + 106;
   if (back) { ctx.save(); ctx.strokeStyle = CFG.colors.muted; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(x0 + 18, y - 18); ctx.lineTo(x0, y); ctx.lineTo(x0 + 18, y + 18); ctx.stroke(); ctx.restore(); }
   text(title, back ? x0 + 50 : x0, y, 56, CFG.colors.text, '800', 'left');
   if (right) text(right, L.fx + L.fw - 70, y, 30, CFG.colors.muted, '600', 'right');
 }
-const backHit = p => p.x >= L.fx && p.x < L.fx + L.fw * 0.6 && p.y >= L.fy && p.y < L.fy + 175;
+const backHit = p => p.x >= L.fx && p.x < L.fx + L.fw * 0.6 && p.y >= L.fy && p.y < PY() + 175;
 function textTabs(y, labels, x0 = SX()) {                        // prostokąty zakładek-napisów
   ctx.font = `700 34px ${FONT}`; let x = x0;
   return labels.map(l => { const w = ctx.measureText(l).width, r = { x: x - 14, y: y - 36, w: w + 28, h: 72, tx: x, tw: w, l }; x += w + 52; return r; });
@@ -5078,7 +5080,7 @@ const ACH_SECTIONS = [['Kampania', ['camp', 'campNC', 'clean', 'fullSq', 'streak
 let ACHUI = loadJSON('galaxy_ach_ui', { fold: {}, hide: false });   // zwinięte sekcje, „ukryj zdobyte” – zapamiętane
 const achFull = a => achDone(a) === a.tiers.length;
 const ACH_SEC_H = 92;
-function achLayout() { const top = L.fy + 500, bot = L.fy + L.fh - 30, rows = []; let acc = 0;
+function achLayout() { const top = PY() + 500, bot = L.fy + L.fh - 30, rows = []; let acc = 0;
   ACH_SECTIONS.forEach(([name, ids], si) => { const list = ids.map(id => ACH.find(a => a.id === id)).filter(Boolean);
     rows.push({ sec: true, si, name, list, y: acc, h: ACH_SEC_H }); acc += ACH_SEC_H;
     const full = ACHUI.hide && list.every(achFull), open = full ? achPeek[si] : !ACHUI.fold[si];
@@ -5089,7 +5091,7 @@ let achPeek = {};   // v0.78.0: rozwinięte ukończone sekcje (do zamknięcia ek
 const achSecOpen = si => { const ids = ACH_SECTIONS[si][1], full = ACHUI.hide && ids.every(id => achFull(ACH.find(a => a.id === id))); return full ? !!achPeek[si] : !ACHUI.fold[si]; };   // v0.78.3
 const achAllOpen = () => ACH_SECTIONS.every((x, si) => achSecOpen(si));
 function achFoldAll(open) { ACHUI.fold = {}; achPeek = {}; ACH_SECTIONS.forEach((x, si) => { if (open) achPeek[si] = true; else ACHUI.fold[si] = true; }); saveJSON('galaxy_ach_ui', ACHUI); }   // v0.78.3: rozwiń / zwiń wszystko
-function achAllRect() { return { x: SX() - 20, y: L.fy + 432, w: 330, h: 50 }; }
+function achAllRect() { return { x: SX() - 20, y: PY() + 432, w: 330, h: 50 }; }
 const achSecDone = R => ACHUI.hide && R.list.every(achFull);   // v0.78.0: sekcja ukończona i ukryta – sam nagłówek
 function drawAchSec(R, y, x0, xr) {                                // v0.78.0: nagłówek sekcji – nazwa, zdobyte / wszystkie, punkty, strzałka zwijania
   const done = R.list.filter(achFull).length, pts = R.list.reduce((s2, a) => { const v = achVal(a); return s2 + a.tiers.reduce((q, t, k) => q + (achTier(a, k, v) ? t[1] : 0), 0); }, 0), max = R.list.reduce((s2, a) => s2 + a.tiers.reduce((q, t) => q + t[1], 0), 0), fold = !!ACHUI.fold[R.si], cy = y + R.h / 2 + 4, all = achSecDone(R);
@@ -5101,15 +5103,15 @@ function drawAchSec(R, y, x0, xr) {                                // v0.78.0: n
   text(`${fmtPts(pts)} / ${fmtPts(max)} pkt`, xr - 10, cy + 20, 20, CFG.colors.muted, '600', 'right');
   ctx.fillStyle = '#1d2440'; ctx.fillRect(x0 - 20, y + R.h - 6, L.fw - 100, 2);
 }
-function achSwitchRect() { const x0 = SX(), xr = L.fx + L.fw - 70; return { x: xr - 96, y: L.fy + 372, w: 86, h: 46 }; }
+function achSwitchRect() { const x0 = SX(), xr = L.fx + L.fw - 70; return { x: xr - 96, y: PY() + 372, w: 86, h: 46 }; }
 function drawAchBar(x0, xr) {                                      // v0.78.0: pod rangą – zdobyte / wszystkie i przełącznik „Ukryj zdobyte”
-  const done = ACH.filter(achFull).length, y = L.fy + 395, S = achSwitchRect();
+  const done = ACH.filter(achFull).length, y = PY() + 395, S = achSwitchRect();
   text('Zdobyte', x0, y, 26, CFG.colors.muted, '600', 'left'); ctx.font = `600 26px ${FONT}`; const w0 = ctx.measureText('Zdobyte ').width;
   text(`${done} / ${ACH.length}`, x0 + w0, y, 28, done === ACH.length ? PREM_GOLD : CFG.colors.text, '800', 'left');
   text('Ukryj zdobyte', S.x - 18, y, 26, ACHUI.hide ? CFG.colors.text : CFG.colors.muted, '600', 'right');
   roundRectPath(S.x, S.y, S.w, S.h, S.h / 2); ctx.fillStyle = ACHUI.hide ? CFG.colors.ship : '#1c2440'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = ACHUI.hide ? CFG.colors.ship : '#3a4568'; ctx.stroke();
   ctx.fillStyle = ACHUI.hide ? '#ffffff' : '#8590a8'; ctx.beginPath(); ctx.arc(ACHUI.hide ? S.x + S.w - S.h / 2 : S.x + S.h / 2, S.y + S.h / 2, S.h / 2 - 6, 0, Math.PI * 2); ctx.fill();
-  const op = achAllOpen(), cy = L.fy + 457; ctx.fillStyle = CFG.colors.ship;   // v0.78.3: rozwiń / zwiń wszystko – podwójna strzałka + napis
+  const op = achAllOpen(), cy = PY() + 457; ctx.fillStyle = CFG.colors.ship;   // v0.78.3: rozwiń / zwiń wszystko – podwójna strzałka + napis
   for (const d of [-7, 7]) { ctx.save(); ctx.translate(x0 - 2, cy + d * (op ? -1 : 1)); ctx.rotate(op ? -Math.PI / 2 : Math.PI / 2); ctx.beginPath(); ctx.moveTo(-6, -9); ctx.lineTo(7, 0); ctx.lineTo(-6, 9); ctx.closePath(); ctx.fill(); ctx.restore(); }
   text(op ? 'ZWIŃ WSZYSTKO' : 'ROZWIŃ WSZYSTKO', x0 + 26, cy + 1, 24, CFG.colors.ship, '700', 'left');
 }
@@ -5117,7 +5119,7 @@ function drawAch() {
   drawScreenBg(); const x0 = SX(), xr = L.fx + L.fw - 70, P = achPoints(), r = rankOf(P), nx = RANKS[r + 1];
   drawHeader('Osiągnięcia', true, `${fmtPts(P)} pkt`);
   // karta rangi
-  const cy = L.fy + 250; roundRectPath(x0 - 20, cy - 92, L.fw - 100, 184, 22); ctx.lineWidth = 3; ctx.strokeStyle = r >= 7 ? PREM_GOLD : '#2a3352'; ctx.stroke();
+  const cy = PY() + 250; roundRectPath(x0 - 20, cy - 92, L.fw - 100, 184, 22); ctx.lineWidth = 3; ctx.strokeStyle = r >= 7 ? PREM_GOLD : '#2a3352'; ctx.stroke();
   drawRankBadge(r, x0 + 70, cy - 10, 110);
   text(r >= 0 ? RANKS[r][0] : 'bez rangi', x0 + 150, cy - 34, 44, r >= 7 ? PREM_GOLD : CFG.colors.text, '800', 'left');
   text(r >= 0 ? 'Twoja ranga' : 'pierwsza ranga – Pilot – od 100 pkt', x0 + 150, cy + 10, 24, CFG.colors.muted, '600', 'left');
@@ -5179,7 +5181,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.78.2 · 2026-12-06", "items": ["Menu: przy wskazaniu / naciśnięciu pozycji podmenu podświetla się tylko jej nazwa – strzałka i kółko zostają w kolorze gałęzi."]}, {"v": "v0.78.1 · 2026-12-06", "items": ["Poprawka: na ekranie powitalnym myśliwiec czołowy w stylu „spirala” zatrzymywał się do góry nogami i przeskakiwał do właściwej pozycji dopiero po pokazaniu menu – teraz kończy lot dziobem w dół."]}, {"v": "v0.78.0 · 2026-12-06", "items": ["Ekran osiągnięć podzielony na sekcje: Kampania, Bossowie, Łowca, Refleks i obrona, Precyzja i tempo, Taktyka, Kapsuły, Trening. Nagłówek sekcji pokazuje zdobyte / wszystkie i punkty; dotknięcie zwija sekcję do jednej linii.", "Pod rangą: licznik „Zdobyte X / 28” i przełącznik „Ukryj zdobyte” – chowa osiągnięcia ze wszystkimi progami.", "Gdy cała sekcja jest zdobyta, a ukrywanie włączone, zostaje złoty nagłówek z ✓ i „wszystko zdobyte”; dotknięcie pokazuje zdobyte karty.", "Gra pamięta zwinięte sekcje i stan przełącznika."]}, {"v": "v0.77.0 · 2026-12-06", "items": ["11 nowych osiągnięć: Łamacz tarcz, W ostatniej chwili, Rozpadający się, Rozbijacz, Mistrz serii, O mały włos, Zaklinacz czasu, Zbieracz kapsuł, Kolekcjoner Basic, Kolekcjoner Premium, Pełna eskadra (razem 1075 pkt – w sumie do zdobycia 5190 pkt).", "Poprawka (zgłoszenie testera): odpalenie bomby uruchamia czas poziomu – nie da się już ukończyć poziomu w 0 s, zrzucając bombę, zanim eskadra stanie w szyku."]}, {"v": "v0.76.7 · 2026-12-06", "items": ["Osiągnięcia zaliczane także w treningu: As przestworzy, Pogromca kamikaze, Łowca nurków, Obrona przeciwlotnicza, Tarcza antyrakietowa, Wyścig z czasem, Za jednym zamachem, Snajper, Cele priorytetowe.", "W opisie osiągnięcia (po dotknięciu karty) na dole informacja: „Liczy się także w trybie treningowym” albo „Tryb treningowy nie jest akceptowany” (Nietykalny, Pogromca bossa, Bez leczenia, Ostatni medyk).", "Za jednym zamachem: progi 1 / 2 / 3 / 4 / 5 przeciwników.", "Snajper: bez minimalnej liczby strzałów – wystarczy ukończyć poziom ze 100% celności.", "Poprawka: karta z otwartym opisem nie jest już przyciemniona."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.79.0 · 2026-12-06", "items": ["Wszystkie podstrony (osiągnięcia, trening, wyniki, statystyki, ustawienia, premium, O grze, pauza, ekrany końca gry, nick) zaczynają się wyżej – mniej pustego miejsca nad tytułem, więcej miejsca na listy."]}, {"v": "v0.78.3 · 2026-12-06", "items": ["Osiągnięcia: pod licznikiem zdobytych przycisk „Rozwiń wszystko” / „Zwiń wszystko” – jednym dotknięciem rozwija albo zwija wszystkie sekcje."]}, {"v": "v0.78.2 · 2026-12-06", "items": ["Menu: przy wskazaniu / naciśnięciu pozycji podmenu podświetla się tylko jej nazwa – strzałka i kółko zostają w kolorze gałęzi."]}, {"v": "v0.78.1 · 2026-12-06", "items": ["Poprawka: na ekranie powitalnym myśliwiec czołowy w stylu „spirala” zatrzymywał się do góry nogami i przeskakiwał do właściwej pozycji dopiero po pokazaniu menu – teraz kończy lot dziobem w dół."]}, {"v": "v0.78.0 · 2026-12-06", "items": ["Ekran osiągnięć podzielony na sekcje: Kampania, Bossowie, Łowca, Refleks i obrona, Precyzja i tempo, Taktyka, Kapsuły, Trening. Nagłówek sekcji pokazuje zdobyte / wszystkie i punkty; dotknięcie zwija sekcję do jednej linii.", "Pod rangą: licznik „Zdobyte X / 28” i przełącznik „Ukryj zdobyte” – chowa osiągnięcia ze wszystkimi progami.", "Gdy cała sekcja jest zdobyta, a ukrywanie włączone, zostaje złoty nagłówek z ✓ i „wszystko zdobyte”; dotknięcie pokazuje zdobyte karty.", "Gra pamięta zwinięte sekcje i stan przełącznika."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -5247,16 +5249,16 @@ function drawAboutIcon(r, x, y, s) {
   if (r.ic) drawCapsule({ type: r.ic, x, y }, s * 0.55);
 }
 function aboutLayout() {
-  const top = L.fy + 250, bottom = L.fy + L.fh - 40, x0 = L.fx + 70;
-  return { top, bottom, x0, back: { x: L.fx + 20, y: L.fy + 40, w: 140, h: 130 } };
+  const top = PY() + 250, bottom = L.fy + L.fh - 40, x0 = L.fx + 70;
+  return { top, bottom, x0, back: { x: L.fx + 20, y: PY() + 40, w: 140, h: 130 } };
 }
 function drawAbout() {
   const A = aboutLayout(), sec = ABOUT_SECTIONS.find(s => s[0] === menu.page), rows = aboutRows(menu.page);
   drawBgFull(); drawFrame();                                  // v0.57.1
   ctx.save(); ctx.strokeStyle = CFG.colors.muted; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';   // strzałka wstecz
-  ctx.beginPath(); ctx.moveTo(A.x0 + 18, L.fy + 88); ctx.lineTo(A.x0, L.fy + 106); ctx.lineTo(A.x0 + 18, L.fy + 124); ctx.stroke(); ctx.restore();
-  text(sec ? sec[1] : '', A.x0 + 50, L.fy + 105, 56, CFG.colors.text, '800', 'left');
-  text('O grze', A.x0 + 50, L.fy + 160, 30, CFG.colors.muted, '500', 'left');
+  ctx.beginPath(); ctx.moveTo(A.x0 + 18, PY() + 88); ctx.lineTo(A.x0, PY() + 106); ctx.lineTo(A.x0 + 18, PY() + 124); ctx.stroke(); ctx.restore();
+  text(sec ? sec[1] : '', A.x0 + 50, PY() + 105, 56, CFG.colors.text, '800', 'left');
+  text('O grze', A.x0 + 50, PY() + 160, 30, CFG.colors.muted, '500', 'left');
   const icoW = 70, tx = A.x0 + (rows.some(r => r.en || r.ic) ? icoW + 30 : 0), tw = L.fx + L.fw - 70 - tx;
   let h = 0; const laid = rows.map(r => { const lines = wrapLines(r.d, tw, 31); const hh = 56 + lines.length * 42 + 34; const o = { r, lines, y: h, hh }; h += hh; return o; });
   const viewH = A.bottom - A.top; menu.scroll = clamp(menu.scroll, 0, Math.max(0, h - viewH));
@@ -5539,12 +5541,12 @@ const PREM_ROWS = [
   { soon: true, ic: 'inf', t: 'Tryb Infinity', help: ['prInf'] },
 ];
 function premiumLayout() {
-  const tw = 100, th = 54, tx = L.fx + L.fw - 70 - tw, qx = tx - 70; let y = L.fy + 230 - premiumScroll; const out = [];
+  const tw = 100, th = 54, tx = L.fx + L.fw - 70 - tw, qx = tx - 70; let y = PY() + 230 - premiumScroll; const out = [];
   for (const r of PREM_ROWS) {
     if (r.sec) { out.push({ ...r, y: y + 10 }); y += 86; continue; }
     out.push({ ...r, y, toggle: { x: tx, y: y - th / 2, w: tw, h: th }, q: { x: qx, y, r: 26 }, hit: { x: L.fx, y: y - 60, w: L.fw, h: 120 } }); y += 132;
   }
-  out.contentH = y + premiumScroll - (L.fy + 230) + 120;
+  out.contentH = y + premiumScroll - (PY() + 230) + 120;
   return out;
 }
 function premIcon(ic, x, y, r) {                               // ikonka opcji – jak kapsuła
@@ -5562,7 +5564,7 @@ function premIcon(ic, x, y, r) {                               // ikonka opcji �
 }
 function premiumClamp(v) { const s0 = premiumScroll; premiumScroll = 0; const H = premiumLayout().contentH; premiumScroll = s0; return clamp(v, 0, Math.max(0, H - (L.fh - 210))); }   // v0.51.1: przewinięcie w granicach listy
 function drawPremium() {
-  drawScreenBg(); premiumScroll = premiumClamp(premiumScroll); const P = premiumLayout(), top = L.fy + 170, bot = L.fy + L.fh - 40;   // v0.51.1: najpierw granice, potem układ (bez przeskoku na dole listy)
+  drawScreenBg(); premiumScroll = premiumClamp(premiumScroll); const P = premiumLayout(), top = PY() + 170, bot = L.fy + L.fh - 40;   // v0.51.1: najpierw granice, potem układ (bez przeskoku na dole listy)
   ctx.save(); ctx.beginPath(); ctx.rect(L.fx, top, L.fw, bot - top); ctx.clip();
   for (const r of P) {
     if (r.sec) { text(r.sec, SX(), r.y, 28, CFG.colors.ship, '800', 'left'); continue; }
@@ -5576,13 +5578,13 @@ function drawPremium() {
     else drawToggle({ ...r.toggle, y: r.toggle.y - 6 }, premium[r.k]);
   }
   ctx.restore();
-  drawScreenBgHeaderMask(); drawHeader('Premium'); menuIcon('premium', L.fx + L.fw - 100, L.fy + 106, 46, PREM_GOLD);
+  drawScreenBgHeaderMask(); drawHeader('Premium'); menuIcon('premium', L.fx + L.fw - 100, PY() + 106, 46, PREM_GOLD);
   text('wersja testowa: włączenie bez płatności', SX(), L.fy + L.fh - 28, 24, CFG.colors.muted, '500', 'left');
 }
 function drawScreenBgHeaderMask() { }                          // nagłówek rysowany nad przewijaną listą (lista przycięta pod nagłówkiem)
 function premiumTap(p) {
   if (backHit(p)) { premiumOpen = false; SFX.play('menu'); return; }
-  if (p.y < L.fy + 170) return;
+  if (p.y < PY() + 170) return;
   for (const r of premiumLayout()) {
     if (r.sec || !r.hit || !inRect(p, r.hit)) continue;
     if (r.help && Math.hypot(p.x - r.q.x, p.y - r.q.y) < 70) { SFX.play('menu'); hint = { list: r.help.map(id => ({ id, targets: () => [] })), i: 0, t0: performance.now(), menu: true }; return; }
@@ -5621,7 +5623,7 @@ const TRAIN_CAMPAIGN = 'Pierwsza inwazja';
 let trainScroll = 0, trainDrag = null, trainVel = 0, trainVelT = 0;   // v0.68.1: bezwładność przewijania (px/s)
 const TRAIN_ROW = 190, TRAIN_ROW_ON = 370;   // v0.68.0: dostępny poziom – układ eskadry, a pod nim tabela rekordów (świat / Twój / miejsce)
 function trainList() {
-  const top = L.fy + 230, bot = L.fy + L.fh - 30, rows = [];
+  const top = PY() + 230, bot = L.fy + L.fh - 30, rows = [];
   const mx = trainMaxLv(); let y = 0;
   for (let lv = 1; lv <= TRAIN_MAX; lv++) { const h = lv <= mx ? TRAIN_ROW_ON : TRAIN_ROW; rows.push({ lv, y: top + y - trainScroll, h, y0: y }); y += h; }
   return { top, bot, rows, contentH: y };
@@ -5693,7 +5695,7 @@ function drawTrainGrid() {
   ctx.restore();
   const vh = T.bot - T.top; if (T.contentH > vh) { const bh = vh * vh / T.contentH, byy = T.top + (vh - bh) * (trainScroll / (T.contentH - vh)); ctx.fillStyle = BTN.line; ctx.fillRect(L.fx + L.fw - 24, byy, 8, bh); }
   drawHeader('Trening', true, `dostępne 1–${mx}`);
-  text(`Kampania: ${TRAIN_CAMPAIGN}`, SX(), L.fy + 170, 30, PREM_GOLD, '700', 'left');
+  text(`Kampania: ${TRAIN_CAMPAIGN}`, SX(), PY() + 170, 30, PREM_GOLD, '700', 'left');
 }
 function trainGridTap(p) {
   if (backHit(p)) { trainOpen = null; SFX.play('menu'); return; }
@@ -5739,11 +5741,11 @@ const TRAIN_DESC = {
   premium: 'Masz wszystko z Basic i opcje premium – na start wszystkie dostępne. Możesz je dostosować; co najmniej jedna opcja premium musi być włączona.' };
 function trainSetupLayout() {                                    // v0.55.2: ciaśniej; ostrzeżenie premium pod nagłówkiem PREMIUM
   const x0 = SX(), xr = L.fx + L.fw - 70, m = trainOpt.mode;
-  const tabs = textTabs(L.fy + 250, TRAIN_MODES.map(q => TRAIN_CAT[q]));
+  const tabs = textTabs(PY() + 250, TRAIN_MODES.map(q => TRAIN_CAT[q]));
   const desc = wrapLines(TRAIN_DESC[m], L.fw - 140, 30);
   const go = { x: x0, y: L.fy + L.fh - 150, w: L.fw - 140, h: 104 }, info = go.y - 44;
   const warn = m === 'premium' && !trainEff().ok ? (trainPremAny() ? 'Włącz co najmniej jedną opcję premium' : 'Nie masz odblokowanych opcji premium') : null;
-  const y0 = L.fy + 340 + desc.length * 42 + 30;
+  const y0 = PY() + 340 + desc.length * 42 + 30;
   const units = (m !== 'classic' ? 3 : 0) + (m === 'premium' ? 4 : 0), secs = (m !== 'classic' ? 1 : 0) + (m === 'premium' ? 1 : 0) + (warn ? 0.6 : 0);
   const st = units ? clamp((info - 60 - y0 - secs * 62) / units, 62, 88) : 88, sg = Math.min(62, st * 0.75);
   let y = y0; const rows = [];
@@ -5773,14 +5775,14 @@ function drawStepBtn(b, label, on) { roundRectPath(b.x, b.y, b.w, b.h, 14); ctx.
 function drawTrainSetup() {
   trainPrepare(false);
   drawScreenBg(); const lv = trainOpt.lv; drawHeader(`Poziom ${lv}`, true, lv % CFG.bossEvery === 0 ? 'boss' : null);
-  text('Trening · wybierz tryb', SX(), L.fy + 160, 28, CFG.colors.muted, '500', 'left');
-  { const Wc = FB.wr(), w = Wc && Wc.v && Wc.v[`${lv}_${trainOpt.mode}`]; if (w) { const s0 = `rekord świata ${fmtTime(w.t)} · `, xr0 = L.fx + L.fw - 70, wr = wrRank(w); text(w.nick, xr0, L.fy + 160, 26, PREM_GOLD, '700', 'right'); const nw = ctx.measureText(w.nick).width;   // v0.72.7: szarża przed nickiem autora
-    if (wr >= 0) drawRankBadge(wr, xr0 - nw - 26, L.fy + 160, 42); text(s0, xr0 - nw - (wr >= 0 ? 50 : 0), L.fy + 160, 26, PREM_GOLD, '700', 'right'); } }   // v0.66.0
+  text('Trening · wybierz tryb', SX(), PY() + 160, 28, CFG.colors.muted, '500', 'left');
+  { const Wc = FB.wr(), w = Wc && Wc.v && Wc.v[`${lv}_${trainOpt.mode}`]; if (w) { const s0 = `rekord świata ${fmtTime(w.t)} · `, xr0 = L.fx + L.fw - 70, wr = wrRank(w); text(w.nick, xr0, PY() + 160, 26, PREM_GOLD, '700', 'right'); const nw = ctx.measureText(w.nick).width;   // v0.72.7: szarża przed nickiem autora
+    if (wr >= 0) drawRankBadge(wr, xr0 - nw - 26, PY() + 160, 42); text(s0, xr0 - nw - (wr >= 0 ? 50 : 0), PY() + 160, 26, PREM_GOLD, '700', 'right'); } }   // v0.66.0
   const S = trainSetupLayout(), E = trainEff(), cc = TRAIN_CAT_COL(), o = trainCur();
   S.tabs.forEach((r, i) => { const q = TRAIN_MODES[i], on = q === trainOpt.mode, dim = q === 'premium' && !trainPremAny();
     text(r.l, r.tx, r.y + 36, 34, on ? cc[q] : dim ? '#3a4568' : CFG.colors.muted, on ? '800' : '600', 'left');
     if (on) { ctx.fillStyle = cc[q]; ctx.fillRect(r.tx, r.y + 60, r.tw, 5); } });
-  S.desc.forEach((l, i) => text(l, S.x0, L.fy + 340 + i * 42, 30, CFG.colors.muted, '500', 'left'));
+  S.desc.forEach((l, i) => text(l, S.x0, PY() + 340 + i * 42, 30, CFG.colors.muted, '500', 'left'));
   for (const r of S.rows) {
     if (r.sec) { text(r.sec, S.x0, r.y, 28, r.sec === 'PREMIUM' ? PREM_GOLD : CFG.colors.ship, '800', 'left'); continue; }
     if (r.warn) { text(r.warn, S.x0, r.y, 28, CFG.colors.accent, '700', 'left'); continue; }   // v0.55.2: na czerwono pod PREMIUM
@@ -5886,18 +5888,18 @@ function trainEndLayout() {
   const rows = I.done ? [['Czas', fmtTime(I.time), I.newRec ? CFG.colors.accent : null], ['Kategoria', TRAIN_CAT[I.cat], cc[I.cat]],
     ['Poprzedni rekord', fmtTime(I.prev)], ['Utracone statki', String(I.lost)], ['Celność', I.acc == null ? '—' : I.acc + '%']]
     : [['Kategoria', TRAIN_CAT[I.cat], cc[I.cat]], ['Rekord', fmtTime(I.prev)], ['Celność', I.acc == null ? '—' : I.acc + '%']];
-  const sep = L.fy + 260 + rows.length * 62, y0 = sep + 100;
+  const sep = PY() + 260 + rows.length * 62, y0 = sep + 100;
   const items = [{ key: 'again', icon: 'play', label: 'Jeszcze raz', col: CFG.colors.ship }, { key: 'setup', icon: 'gear', label: 'Zmień ustawienia' }, { key: 'grid', icon: 'target', label: 'Trening', info: 'wybór poziomu' }, { key: 'menu', icon: 'home', label: 'Menu główne' }];
   items.forEach((m, i) => m.y = y0 + i * 112);
   return { rows, sep, items };
 }
 function drawTrainEnd() {
   const I = endInfo, x0 = SX(), xr = L.fx + L.fw - 70, E = trainEndLayout();
-  text('TRENING', x0, L.fy + 44, 26, CFG.colors.muted, '700', 'left');
-  text(I.done ? `Poziom ${I.level} ukończony` : `Poziom ${I.level} – koniec`, x0, L.fy + 106, I.done ? 50 : 52, I.done ? CFG.colors.bonus : CFG.colors.accent, '800', 'left');
-  if (I.done && I.newRec) text(I.prev == null ? 'PIERWSZY REKORD' : 'NOWY REKORD', x0, L.fy + 170, 32, CFG.colors.accent, '800', 'left');
-  else if (!I.done) text('wszystkie statki utracone', x0, L.fy + 170, 30, CFG.colors.muted, '500', 'left');
-  E.rows.forEach(([a, b, c], i) => { const y = L.fy + 260 + i * 62; text(a, x0, y, 34, CFG.colors.muted, '500', 'left'); text(b, xr, y, 40, c || CFG.colors.text, '800', 'right'); });
+  text('TRENING', x0, PY() + 44, 26, CFG.colors.muted, '700', 'left');
+  text(I.done ? `Poziom ${I.level} ukończony` : `Poziom ${I.level} – koniec`, x0, PY() + 106, I.done ? 50 : 52, I.done ? CFG.colors.bonus : CFG.colors.accent, '800', 'left');
+  if (I.done && I.newRec) text(I.prev == null ? 'PIERWSZY REKORD' : 'NOWY REKORD', x0, PY() + 170, 32, CFG.colors.accent, '800', 'left');
+  else if (!I.done) text('wszystkie statki utracone', x0, PY() + 170, 30, CFG.colors.muted, '500', 'left');
+  E.rows.forEach(([a, b, c], i) => { const y = PY() + 260 + i * 62; text(a, x0, y, 34, CFG.colors.muted, '500', 'left'); text(b, xr, y, 40, c || CFG.colors.text, '800', 'right'); });
   ctx.fillStyle = '#1d2440'; ctx.fillRect(x0, E.sep, L.fw - 140, 3);
   for (const m of E.items) listItem(m.y, m.icon, m.label, { col: m.col, icol: m.col, info: m.info });
 }
@@ -5923,7 +5925,7 @@ const nickInput = (() => {                                   // v0.45.0: pole ni
 const nickVal = () => nickInput.value.trim().replace(/\s+/g, ' ');
 const nickOk = () => nickVal().length >= 2;
 const consentLayout = () => {                                    // v0.47.0: styl menu
-  const fy = L.fy + 600, fw = L.fw - 140;
+  const fy = PY() + 600, fw = L.fw - 140;
   return { field: { x: SX(), y: fy, w: fw, h: 110 }, ok: fy + 290, no: fy + 402 };
 };
 function openConsent(edit, msg) { consentMsg = msg || ''; consentBusy = false; consentOpen = true; consentEdit = !!edit; nickInput.value = TELE.nick; nickInput.style.display = 'block'; }
@@ -5946,10 +5948,10 @@ function consentDecline() { if (consentEdit) { closeConsent(); return; } consent
 function drawConsent() {                                         // v0.47.0: w stylu menu – tekst do lewej, akcje jak pozycje menu
   const C = consentLayout(), x0 = SX();
   drawScreenBg();
-  if (consentEdit) drawHeader('Zmień nick'); else { text('WERSJA TESTOWA', x0, L.fy + 44, 26, CFG.colors.muted, '700', 'left'); drawHeader('Twój nick', false); }
+  if (consentEdit) drawHeader('Zmień nick'); else { text('WERSJA TESTOWA', x0, PY() + 44, 26, CFG.colors.muted, '700', 'left'); drawHeader('Twój nick', false); }
   wrapLines(consentEdit ? 'Pod tym nickiem Twoje wyniki i rekordy poziomów widać w rankingach świata.'
     : 'Pod tym nickiem Twoje wyniki i rekordy poziomów pojawią się w rankingach świata. Możesz też pomóc dopracować grę: za Twoją zgodą gra wyśle przebieg każdego poziomu (czas, utracone statki, wyposażenie, wynik) – widzi go tylko zespół gry.', L.fw - 140, 34)
-    .forEach((l, i) => text(l, x0, L.fy + 210 + i * 50, 34, '#c8cfdf', '500', 'left'));
+    .forEach((l, i) => text(l, x0, PY() + 210 + i * 50, 34, '#c8cfdf', '500', 'left'));
   text('Twój nick', x0, C.field.y - 36, 32, CFG.colors.muted, '600', 'left');
   roundRectPath(C.field.x, C.field.y, C.field.w, C.field.h, 22); ctx.fillStyle = '#0d1428'; ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = nickOk() || document.activeElement === nickInput ? CFG.colors.ship : BTN.line; ctx.stroke();
@@ -5988,11 +5990,11 @@ function drawSettingsButton() {
   ctx.closePath(); ctx.fill();
 }
 const settingsLayout = () => {                                   // v0.47.0: styl menu – małe przełączniki, cienkie suwaki, bez „Wróć”
-  const k = Math.min(1, (L.fh - 330) / 760), y0 = L.fy + 250 + 20 * k, tw = 100, th = 54, tx = L.fx + L.fw - 70 - tw;   // niski ekran – ciaśniej
+  const k = Math.min(1, (L.fh - 330) / 760), y0 = PY() + 250 + 20 * k, tw = 100, th = 54, tx = L.fx + L.fw - 70 - tw;   // niski ekran – ciaśniej
   const row = y => ({ y, toggle: { x: tx, y: y - th / 2, w: tw, h: th }, hit: { x: L.fx, y: y - 55, w: L.fw, h: 110 } });
   const slider = y => ({ y, x0: SX(), x1: L.fx + L.fw - 200, hit: { x: L.fx, y: y - 40, w: L.fw, h: 80 } });
   return { axis: row(y0), hints: row(y0 + 135 * k), music: row(y0 + 270 * k), musicSl: slider(y0 + 345 * k), sfx: row(y0 + 450 * k), sfxSl: slider(y0 + 525 * k), sep: y0 + 610 * k, tele: row(y0 + 690 * k),
-    ask: { all: L.fy + 300, rest: L.fy + 420 } };
+    ask: { all: PY() + 300, rest: PY() + 420 } };
 };
 
 function drawToggle(t, on) {                                     // v0.47.0: mały przełącznik bez napisu ON/OFF
@@ -6024,7 +6026,7 @@ function drawSettings() {
   drawToggle(S.tele.toggle, TELE.on);
   if (hintsAsk) {                                              // v0.31.0: włączenie po wyłączeniu – które podpowiedzi pokazać; v0.47.0: w stylu menu
     drawScreenBg(); drawHeader('Podpowiedzi');
-    text('Które podpowiedzi pokazać?', SX(), L.fy + 200, 34, CFG.colors.muted, '600', 'left');
+    text('Które podpowiedzi pokazać?', SX(), PY() + 200, 34, CFG.colors.muted, '600', 'left');
     listItem(S.ask.all, 'resume', 'Wszystkie od nowa', { col: CFG.colors.ship });
     listItem(S.ask.rest, 'play', 'Tylko niewidziane', { sub: 'te, których jeszcze nie widziałeś' });
   }
@@ -6084,7 +6086,7 @@ function drawMuteButton() {
   }
 }
 function pauseItems() {                                          // v0.47.0: menu pauzy
-  const y0 = L.fy + 260, st = 112, it = [
+  const y0 = PY() + 260, st = 112, it = [
     { key: 'resume', icon: 'play', label: 'Wznów', col: CFG.colors.ship },
     ...(g && g.train ? [{ key: 'restart', icon: 'resume', label: 'Zacznij od nowa', col: CFG.colors.ship }] : []),   // v0.76.2: trening – restart poziomu
     { key: 'settings', icon: 'gear', label: 'Ustawienia' }, { key: 'board', icon: 'cup', label: 'Wyniki' }, { key: 'stats', icon: 'chart', label: 'Statystyki' }];
@@ -6878,8 +6880,8 @@ function drawStatsButton() {
   ctx.beginPath(); [[0.2, 0.72], [0.4, 0.46], [0.58, 0.58], [0.8, 0.26]].forEach(([u, v], i) => { const [x, y] = P(u, v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
 }
 const statsLayout = () => {                                      // v0.47.0: styl menu – zakładki-napisy, bez „Wróć”
-  const x0 = SX(), w = L.fw - 140, tabs = textTabs(L.fy + 215, ['Ta gra', 'Wszystkie gry']);
-  return { tabs, x0, w, listTop: L.fy + 290, listBot: L.fy + L.fh - 40, rowH: 46 };
+  const x0 = SX(), w = L.fw - 140, tabs = textTabs(PY() + 215, ['Ta gra', 'Wszystkie gry']);
+  return { tabs, x0, w, listTop: PY() + 290, listBot: L.fy + L.fh - 40, rowH: 46 };
 };
 function statsIcon(ic, x, y) {
   const s = 26;
@@ -7010,7 +7012,7 @@ function drawBoardButton() {
 }
 const boardLayout = () => {                                      // v0.47.0: styl menu – zakładki-napisy, bez „Wróć”
   const x0 = SX(), w = L.fw - 140, inf = board.mode === 1 || board.scope === 0, twoje = board.scope === 2;   // v0.66.0: Wynik / Level także w Kampanii (świat)
-  let y = L.fy + 215; const L1 = textTabs(y, ['Kampania', 'Infiniti']); y += 72;
+  let y = PY() + 215; const L1 = textTabs(y, ['Kampania', 'Infiniti']); y += 72;
   const L2 = textTabs(y, ['Świat', 'Znajomi', 'Twoje']); y += 72;
   const metric = inf ? textTabs(y, ['Wynik', 'Level']) : null; if (inf) y += 72;
   const period = twoje ? null : textTabs(y, ['Dziś', 'Tydzień', 'Zawsze']); if (!twoje) y += 72;
@@ -7116,9 +7118,9 @@ function render(now) {
   else if (state === 'end') {                                     // v0.47.0: w stylu menu – podsumowanie do lewej i akcje jak pozycje menu
     ctx.fillStyle = 'rgba(7,11,24,0.86)'; ctx.fillRect(L.fx, L.fy, L.fw, L.fh);
     const x0 = SX(), xr = L.fx + L.fw - 70, E = endLayout();
-    if (endInfo.complete) { text('KAMPANIA', x0, L.fy + 44, 26, CFG.colors.muted, '700', 'left'); text('Ukończona!', x0, L.fy + 106, 56, CFG.colors.bonus, '800', 'left'); }
-    else text('Koniec gry', x0, L.fy + 106, 56, CFG.colors.accent, '800', 'left');
-    E.rows.forEach(([a, b, c], i) => { const y = L.fy + 220 + i * 62; text(a, x0, y, 34, CFG.colors.muted, '500', 'left'); text(b, xr, y, 40, c || CFG.colors.text, '800', 'right'); });
+    if (endInfo.complete) { text('KAMPANIA', x0, PY() + 44, 26, CFG.colors.muted, '700', 'left'); text('Ukończona!', x0, PY() + 106, 56, CFG.colors.bonus, '800', 'left'); }
+    else text('Koniec gry', x0, PY() + 106, 56, CFG.colors.accent, '800', 'left');
+    E.rows.forEach(([a, b, c], i) => { const y = PY() + 220 + i * 62; text(a, x0, y, 34, CFG.colors.muted, '500', 'left'); text(b, xr, y, 40, c || CFG.colors.text, '800', 'right'); });
     ctx.fillStyle = '#1d2440'; ctx.fillRect(x0, E.sep, L.fw - 140, 3);
     for (const m of E.items) listItem(m.y, m.icon, m.label, { col: m.col, icol: m.col, info: m.info });
     if (boardOpen) drawBoard();
