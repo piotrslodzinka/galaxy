@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.79.0
+//  GALAXY – prototyp v0.79.1
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.79.0',
+  version: 'v0.79.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5181,7 +5181,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.79.0 · 2026-12-06", "items": ["Wszystkie podstrony (osiągnięcia, trening, wyniki, statystyki, ustawienia, premium, O grze, pauza, ekrany końca gry, nick) zaczynają się wyżej – mniej pustego miejsca nad tytułem, więcej miejsca na listy."]}, {"v": "v0.78.3 · 2026-12-06", "items": ["Osiągnięcia: pod licznikiem zdobytych przycisk „Rozwiń wszystko” / „Zwiń wszystko” – jednym dotknięciem rozwija albo zwija wszystkie sekcje."]}, {"v": "v0.78.2 · 2026-12-06", "items": ["Menu: przy wskazaniu / naciśnięciu pozycji podmenu podświetla się tylko jej nazwa – strzałka i kółko zostają w kolorze gałęzi."]}, {"v": "v0.78.1 · 2026-12-06", "items": ["Poprawka: na ekranie powitalnym myśliwiec czołowy w stylu „spirala” zatrzymywał się do góry nogami i przeskakiwał do właściwej pozycji dopiero po pokazaniu menu – teraz kończy lot dziobem w dół."]}, {"v": "v0.78.0 · 2026-12-06", "items": ["Ekran osiągnięć podzielony na sekcje: Kampania, Bossowie, Łowca, Refleks i obrona, Precyzja i tempo, Taktyka, Kapsuły, Trening. Nagłówek sekcji pokazuje zdobyte / wszystkie i punkty; dotknięcie zwija sekcję do jednej linii.", "Pod rangą: licznik „Zdobyte X / 28” i przełącznik „Ukryj zdobyte” – chowa osiągnięcia ze wszystkimi progami.", "Gdy cała sekcja jest zdobyta, a ukrywanie włączone, zostaje złoty nagłówek z ✓ i „wszystko zdobyte”; dotknięcie pokazuje zdobyte karty.", "Gra pamięta zwinięte sekcje i stan przełącznika."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.79.1 · 2026-12-06", "items": ["Trening: przy rekordzie świata widać cały nick autora (wcześniej był przycinany do 13 znaków). Gdyby się nie zmieścił, napis lekko się zmniejsza, a dopiero potem jest przycinany."]}, {"v": "v0.79.0 · 2026-12-06", "items": ["Wszystkie podstrony (osiągnięcia, trening, wyniki, statystyki, ustawienia, premium, O grze, pauza, ekrany końca gry, nick) zaczynają się wyżej – mniej pustego miejsca nad tytułem, więcej miejsca na listy."]}, {"v": "v0.78.3 · 2026-12-06", "items": ["Osiągnięcia: pod licznikiem zdobytych przycisk „Rozwiń wszystko” / „Zwiń wszystko” – jednym dotknięciem rozwija albo zwija wszystkie sekcje."]}, {"v": "v0.78.2 · 2026-12-06", "items": ["Menu: przy wskazaniu / naciśnięciu pozycji podmenu podświetla się tylko jej nazwa – strzałka i kółko zostają w kolorze gałęzi."]}, {"v": "v0.78.1 · 2026-12-06", "items": ["Poprawka: na ekranie powitalnym myśliwiec czołowy w stylu „spirala” zatrzymywał się do góry nogami i przeskakiwał do właściwej pozycji dopiero po pokazaniu menu – teraz kończy lot dziobem w dół."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { t: 'Sterowanie', d: 'Przeciągaj palcem w dowolnym miejscu ekranu – statek jedzie w poziomie za palcem. Statek strzela sam.' },
@@ -5685,7 +5685,9 @@ function drawTrainGrid() {
       text(TRAIN_CAT[k][0], x0 + 14, y, 26, cc[k], '800', 'left');
       const w = WR[`${r.lv}_${k}`];
       if (w) { const wc = w.uid === FB.uid ? CFG.colors.ship : PREM_GOLD, nk = String(w.nick || ''), wr = wrRank(w), bx = wr >= 0 ? 42 : 0; text(fmtTime(w.t), cW, y, 26, wc, '700', 'left');   // v0.72.7: szarża autora rekordu
-        if (bx) drawRankBadge(wr, cW + 138, y, 42); const mx = bx ? 13 : 16; text(nk.length > mx ? nk.slice(0, mx - 1) + '…' : nk, cW + 120 + bx, y, 22, wc, '500', 'left'); }
+        if (bx) drawRankBadge(wr, cW + 138, y, 42); const nx = cW + 120 + bx, room = cY - 120 - nx; let fs = 22, t = nk; ctx.font = `500 ${fs}px ${FONT}`;   // v0.79.1: nick w całości – przycięcie tylko, gdy naprawdę się nie mieści
+        if (ctx.measureText(t).width > room) { fs = Math.max(18, 22 * room / ctx.measureText(t).width); ctx.font = `500 ${fs}px ${FONT}`; while (t.length > 2 && ctx.measureText(t).width > room) t = t.slice(0, -2) + '…'; }
+        text(t, nx, y, fs, wc, '500', 'left'); }
       else if (FB.on) text('—', cW, y, 24, '#4a5573', '600', 'left');
       text(fmtTime(rec[k]), cY, y, 28, rec[k] != null ? CFG.colors.text : '#4a5573', rec[k] != null ? '800' : '600', 'right');
       if (FB.on && rec[k] != null) { const R = FB.levelRank(r.lv, k, rec[k]); text(R && R.v ? `${R.v}.` : '…', xr - 10, y, 26, R && R.v === 1 ? PREM_GOLD : CFG.colors.text, '700', 'right'); }
