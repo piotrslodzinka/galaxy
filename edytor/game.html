@@ -54,7 +54,7 @@ if (EDITOR_FRAME) {
 'use strict';
 
 // ============================================================
-//  GALAXY – prototyp v0.82.0
+//  GALAXY – prototyp v0.83.0
 //  Wszystkie liczby poniżej pochodzą z OPIS_GRY.md.
 //  „Ekran” w opisie = pole gry wewnątrz ramki.
 //  Tryb testowy: dopisz do adresu #debug albo #level-20 (start od poziomu 20).
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.82.0',
+  version: 'v0.83.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5167,7 +5167,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.82.0 · 2026-12-07", "items": ["Nowe języki: Deutsch, Español, Français, Italiano (Ustawienia → Język). Razem 6 języków.", "Długie napisy (inne języki) same się dopasowują: zmniejszają się, zamiast wychodzić poza ekran albo nachodzić na sąsiednie elementy (zakładki, przyciski, wiersze list, karty osiągnięć, opcje premium i treningu, tekst zgody na ekranie nicku)."]}, {"v": "v0.81.0 · 2026-12-07", "items": ["Gra po angielsku: w Ustawieniach nowa pozycja „Język” – „Język telefonu” (domyślnie), Polski albo English.", "Bez wyboru gra mówi w języku telefonu; gdy go nie ma – po angielsku.", "Liczby, czasy i daty zapisywane po angielsku na sposób angielski (1,775 pts, 0:09.2, 12/07).", "„Co nowego” na razie tylko po polsku – w innych językach ta pozycja jest ukryta.", "Poprawka (z v0.79.0): pauza, koniec gry i koniec treningu nie nachodzą już na górny pasek gry."]}, {"v": "v0.80.0 · 2026-12-07", "items": ["Przygotowanie do wersji językowych: wszystkie napisy gry są teraz w osobnym pliku językowym (lang/pl.json) – w grze nic się nie zmienia.", "Tryb Infinity nazywa się po polsku „Nieskończoność” (wyniki, premium, podpowiedź)."]}, {"v": "v0.79.1 · 2026-12-06", "items": ["Trening: przy rekordzie świata widać cały nick autora (wcześniej był przycinany do 13 znaków). Gdyby się nie zmieścił, napis lekko się zmniejsza, a dopiero potem jest przycinany."]}, {"v": "v0.79.0 · 2026-12-06", "items": ["Wszystkie podstrony (osiągnięcia, trening, wyniki, statystyki, ustawienia, premium, O grze, pauza, ekrany końca gry, nick) zaczynają się wyżej – mniej pustego miejsca nad tytułem, więcej miejsca na listy."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.83.0 · 2026-12-07", "items": ["Flagi przy nazwach języków (Ustawienia → Język i lista języków; angielski – flaga brytyjska).", "Pierwsze uruchomienie: na ekranie nicku wybierasz też język – gra proponuje język telefonu, a gdy go nie ma, angielski."]}, {"v": "v0.82.0 · 2026-12-07", "items": ["Nowe języki: Deutsch, Español, Français, Italiano (Ustawienia → Język). Razem 6 języków.", "Długie napisy (inne języki) same się dopasowują: zmniejszają się, zamiast wychodzić poza ekran albo nachodzić na sąsiednie elementy (zakładki, przyciski, wiersze list, karty osiągnięć, opcje premium i treningu, tekst zgody na ekranie nicku)."]}, {"v": "v0.81.0 · 2026-12-07", "items": ["Gra po angielsku: w Ustawieniach nowa pozycja „Język” – „Język telefonu” (domyślnie), Polski albo English.", "Bez wyboru gra mówi w języku telefonu; gdy go nie ma – po angielsku.", "Liczby, czasy i daty zapisywane po angielsku na sposób angielski (1,775 pts, 0:09.2, 12/07).", "„Co nowego” na razie tylko po polsku – w innych językach ta pozycja jest ukryta.", "Poprawka (z v0.79.0): pauza, koniec gry i koniec treningu nie nachodzą już na górny pasek gry."]}, {"v": "v0.80.0 · 2026-12-07", "items": ["Przygotowanie do wersji językowych: wszystkie napisy gry są teraz w osobnym pliku językowym (lang/pl.json) – w grze nic się nie zmienia.", "Tryb Infinity nazywa się po polsku „Nieskończoność” (wyniki, premium, podpowiedź)."]}, {"v": "v0.79.1 · 2026-12-06", "items": ["Trening: przy rekordzie świata widać cały nick autora (wcześniej był przycinany do 13 znaków). Gdyby się nie zmieścił, napis lekko się zmniejsza, a dopiero potem jest przycinany."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -5925,7 +5925,7 @@ const nickVal = () => nickInput.value.trim().replace(/\s+/g, ' ');
 const nickOk = () => nickVal().length >= 2;
 const consentLayout = () => {                                    // v0.47.0: styl menu
   const fy = PY() + 600, fw = L.fw - 140;
-  return { field: { x: SX(), y: fy, w: fw, h: 110 }, ok: fy + 290, no: fy + 402 };
+  return { field: { x: SX(), y: fy, w: fw, h: 110 }, lang: fy + 245, ok: fy + 380, no: fy + 492 };   // v0.83.0: + wybór języka
 };
 function openConsent(edit, msg) { consentMsg = msg || ''; consentBusy = false; consentOpen = true; consentEdit = !!edit; nickInput.value = TELE.nick; nickInput.style.display = 'block'; }
 function nickCheckStart() {                                     // v0.67.0: gracz z nickiem sprzed rezerwacji – zarezerwuj; zajęty → ekran nicku z propozycją
@@ -5961,11 +5961,17 @@ function drawConsent() {                                         // v0.47.0: w s
   listItem(C.ok, 'check', consentEdit ? Tx('nick.save') : Tx('nick.playSend'), { col: ok ? CFG.colors.ship : '#4a5573' });
   listItem(C.no, consentEdit ? 'x' : 'play', consentEdit ? Tx('nick.cancel') : Tx('nick.playNoSend'), { col: consentEdit || ok ? undefined : '#4a5573' });
   if (!consentEdit) text(Tx('nick.changeLater'), x0, L.fy + L.fh - 60, 28, CFG.colors.muted, '500', 'left');
+  { const xr = L.fx + L.fw - 70, nm = LANG[LANG_CUR]['lang.name'] + '  ›';   // v0.83.0: język – flaga, nazwa, strzałka
+    text(Tx('set.lang'), x0, C.lang, 32, CFG.colors.muted, '600', 'left'); text(nm, xr, C.lang, 38, CFG.colors.ship, '700', 'right'); drawFlag(LANG_CUR, xr - textW(nm, 38, '700') - 36, C.lang, 44, 30);
+    ctx.fillStyle = '#1d2440'; ctx.fillRect(x0, C.lang + 52, L.fw - 140, 2); }
   const r = canvas.getBoundingClientRect(), k = r.width / LW, f = C.field;   // pozycja pola HTML nad narysowanym polem
-  Object.assign(nickInput.style, { left: (r.left + (f.x + 36) * k) + 'px', top: (r.top + f.y * k) + 'px', width: ((f.w - 72) * k) + 'px', height: (f.h * k) + 'px', fontSize: Math.max(12, 44 * k) + 'px' });
+  Object.assign(nickInput.style, { left: (r.left + (f.x + 36) * k) + 'px', top: (r.top + f.y * k) + 'px', width: ((f.w - 72) * k) + 'px', height: (f.h * k) + 'px', fontSize: Math.max(12, 44 * k) + 'px', visibility: langPick ? 'hidden' : 'visible' });
+  if (langPick) drawLangPick(false);                             // v0.83.0: wybór języka na ekranie nicku
 }
 function consentTap(p) {
+  if (langPick) { langPickTap(p, false); return; }              // v0.83.0
   const C = consentLayout();
+  if (Math.abs(p.y - C.lang) < 50) { nickInput.blur(); langPick = true; SFX.play('menu'); return; }
   if (inRect(p, C.field)) { nickInput.focus(); return; }
   if (consentEdit && backHit(p)) { SFX.play('menu'); consentDecline(); return; }
   if (Math.abs(p.y - C.ok) < 56) { SFX.play('menu'); consentAccept(); return; }
@@ -5993,7 +5999,7 @@ const settingsLayout = () => {                                   // v0.47.0: sty
   const row = y => ({ y, toggle: { x: tx, y: y - th / 2, w: tw, h: th }, hit: { x: L.fx, y: y - 55, w: L.fw, h: 110 } });
   const slider = y => ({ y, x0: SX(), x1: L.fx + L.fw - 200, hit: { x: L.fx, y: y - 40, w: L.fw, h: 80 } });
   return { lang: row(y0), axis: row(y0 + 135 * k), hints: row(y0 + 270 * k), music: row(y0 + 405 * k), musicSl: slider(y0 + 480 * k), sfx: row(y0 + 585 * k), sfxSl: slider(y0 + 660 * k), sep: y0 + 745 * k, tele: row(y0 + 825 * k),   // v0.81.0: + Język
-    ask: { all: PY() + 300, rest: PY() + 420 }, langs: langList().map((c, i) => ({ c, y: PY() + 300 + i * 112 })) };
+    ask: { all: PY() + 300, rest: PY() + 420 } };
 };
 
 function drawToggle(t, on) {                                     // v0.47.0: mały przełącznik bez napisu ON/OFF
@@ -6013,7 +6019,7 @@ function drawSettings() {
   drawScreenBg(); drawHeader(Tx('set.title'));
   const label = (r, a, b, mw = r.toggle.x - 24 - SX()) => { text(a, SX(), r.y - (b ? 10 : 0), 42, CFG.colors.text, '700', 'left', FONT, mw); if (b) text(b, SX(), r.y + 36, 28, CFG.colors.muted, '500', 'left', FONT, mw); };   // v0.82.0: do przełącznika
   label(S.lang, Tx('set.lang'), settings.lang && settings.lang !== 'auto' ? null : Tx('set.langAuto'));   // v0.81.0: język – nazwa i strzałka
-  text(LANG[LANG_CUR]['lang.name'] + '  ›', L.fx + L.fw - 70, S.lang.y, 36, CFG.colors.ship, '700', 'right');
+  { const nm = LANG[LANG_CUR]['lang.name'] + '  ›', xr = L.fx + L.fw - 70; text(nm, xr, S.lang.y, 36, CFG.colors.ship, '700', 'right'); drawFlag(LANG_CUR, xr - textW(nm, 36, '700') - 34, S.lang.y, 40, 28); }   // v0.83.0: flaga
   label(S.axis, Tx('set.axis'), Tx('set.axisD')); drawToggle(S.axis.toggle, settings.axis);
   label(S.hints, Tx('set.hints'), Tx('set.hintsD')); drawToggle(S.hints.toggle, settings.hints !== false);
   label(S.music, Tx('set.music')); drawToggle(S.music.toggle, SFX.musicOn); if (SFX.musicOn) drawSlider(S.musicSl, SFX.musicVol);
@@ -6031,13 +6037,42 @@ function drawSettings() {
     listItem(S.ask.all, 'resume', Tx('set.askAll'), { col: CFG.colors.ship });
     listItem(S.ask.rest, 'play', Tx('set.askRest'), { sub: Tx('set.askRestD') });
   }
-  if (langPick) {                                              // v0.81.0: wybór języka
-    drawScreenBg(); drawHeader(Tx('set.langTitle'));
-    for (const q of S.langs) { const on = q.c === 'auto' ? !settings.lang || settings.lang === 'auto' : settings.lang === q.c;
-      listItem(q.y, on ? 'check' : 'dot', q.c === 'auto' ? Tx('set.langAuto') : LANG[q.c]['lang.name'], { col: on ? CFG.colors.ship : undefined, icol: on ? CFG.colors.ship : undefined, sub: q.c === 'auto' ? LANG[langAuto()]['lang.name'] : null }); }
-  }
+  if (langPick) drawLangPick(true);                              // v0.81.0: wybór języka; v0.83.0: z flagami
 }
 let hintsAsk = false, langPick = false;   // v0.81.0: ekran wyboru języka
+function drawFlag(c, x, y, w = 52, h = 36) {                    // v0.83.0: flaga języka (środek x, y)
+  const x0 = x - w / 2, y0 = y - h / 2, R = (a, b, cw, ch, col) => { ctx.fillStyle = col; ctx.fillRect(x0 + a * w, y0 + b * h, cw * w, ch * h); };
+  ctx.save(); roundRectPath(x0, y0, w, h, Math.min(6, h * 0.18)); ctx.clip();
+  if (c === 'pl') { R(0, 0, 1, 0.5, '#ffffff'); R(0, 0.5, 1, 0.5, '#dc143c'); }
+  else if (c === 'de') { R(0, 0, 1, 1 / 3, '#1a1a1a'); R(0, 1 / 3, 1, 1 / 3, '#dd0000'); R(0, 2 / 3, 1, 1 / 3, '#ffce00'); }
+  else if (c === 'es') { R(0, 0, 1, 1, '#aa151b'); R(0, 0.25, 1, 0.5, '#f1bf00'); }
+  else if (c === 'fr') { R(0, 0, 1 / 3, 1, '#0055a4'); R(1 / 3, 0, 1 / 3, 1, '#ffffff'); R(2 / 3, 0, 1 / 3, 1, '#ef4135'); }
+  else if (c === 'it') { R(0, 0, 1 / 3, 1, '#009246'); R(1 / 3, 0, 1 / 3, 1, '#ffffff'); R(2 / 3, 0, 1 / 3, 1, '#ce2b37'); }
+  else if (c === 'en') { R(0, 0, 1, 1, '#012169'); ctx.lineCap = 'butt';
+    const L2 = (lw, col) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + w, y0 + h); ctx.moveTo(x0 + w, y0); ctx.lineTo(x0, y0 + h); ctx.stroke(); };
+    L2(h * 0.2, '#ffffff'); L2(h * 0.08, '#c8102e'); R(0, 0.36, 1, 0.28, '#ffffff'); R(0.4, 0, 0.2, 1, '#ffffff'); R(0, 0.42, 1, 0.16, '#c8102e'); R(0.44, 0, 0.12, 1, '#c8102e'); }
+  else { R(0, 0, 1, 1, '#3a4568'); }
+  ctx.restore(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.25)'; roundRectPath(x0, y0, w, h, Math.min(6, h * 0.18)); ctx.stroke();
+}
+function drawPhoneIcon(x, y, h = 40, col = CFG.colors.muted) { const w = h * 0.6; ctx.lineWidth = 3; ctx.strokeStyle = col; roundRectPath(x - w / 2, y - h / 2, w, h, 6); ctx.stroke(); ctx.fillStyle = col; ctx.fillRect(x - w * 0.18, y + h / 2 - 7, w * 0.36, 3); }
+const langRows = withAuto => langList().filter(c => withAuto || c !== 'auto').map((c, i) => ({ c, y: PY() + 300 + i * 112 }));
+function drawLangPick(withAuto) {                                // v0.83.0: wybór języka z flagami (Ustawienia i ekran nicku)
+  drawScreenBg(); drawHeader(Tx('set.langTitle'));
+  const x = SX(), xr = L.fx + L.fw - 70;
+  for (const q of langRows(withAuto)) {
+    const on = q.c === 'auto' ? !settings.lang || settings.lang === 'auto' : withAuto ? settings.lang === q.c : LANG_CUR === q.c, col = on ? CFG.colors.ship : CFG.colors.text;
+    if (q.c === 'auto') { drawPhoneIcon(x + 26, q.y, 42, on ? CFG.colors.ship : CFG.colors.muted);
+      text(Tx('set.langAuto'), x + 82, q.y - 14, 44, col, '700', 'left', FONT, xr - 60 - x - 82);
+      drawFlag(langAuto(), x + 96, q.y + 30, 28, 19); text(LANG[langAuto()]['lang.name'], x + 120, q.y + 31, 26, CFG.colors.muted, '500', 'left'); }
+    else { drawFlag(q.c, x + 26, q.y); text(LANG[q.c]['lang.name'], x + 82, q.y, 44, col, '700', 'left'); }
+    if (on) { ctx.save(); ctx.strokeStyle = CFG.colors.ship; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(xr - 34, q.y); ctx.lineTo(xr - 20, q.y + 14); ctx.lineTo(xr + 4, q.y - 14); ctx.stroke(); ctx.restore(); }
+  }
+}
+function langPickTap(p, withAuto) {
+  if (backHit(p)) { langPick = false; SFX.play('menu'); return; }
+  const q = langRows(withAuto).find(q => Math.abs(p.y - q.y) < 56); if (!q) return;
+  settings.lang = q.c; saveSettings(); langApply(); langPick = false; SFX.play('menu');
+}
 const langList = () => ['auto', ...Object.keys(LANG).filter(c => c !== 'qps').sort((a, b) => a === 'pl' ? -1 : b === 'pl' ? 1 : a.localeCompare(b))];
 let settingsDrag = null;                                       // przeciągany suwak: 'music' | 'sfx'
 function sliderSet(which, p, done) {
@@ -6052,11 +6087,7 @@ function settingsTap(p) {
     else if (p.y > S.ask.rest - 56 && p.y < S.ask.rest + 84) { settings.hints = true; saveSettings(); hintsAsk = false; SFX.play('menu'); }
     return;
   }
-  if (langPick) {                                              // v0.81.0
-    if (backHit(p)) { langPick = false; SFX.play('menu'); return; }
-    const q = S.langs.find(q => Math.abs(p.y - q.y) < 56); if (!q) return;
-    settings.lang = q.c; saveSettings(); langApply(); langPick = false; SFX.play('menu'); return;
-  }
+  if (langPick) { langPickTap(p, true); return; }              // v0.81.0
   if (backHit(p)) { settingsOpen = false; SFX.play('menu'); return; }   // v0.47.0: strzałka wstecz
   if (inRect(p, S.lang.hit)) { langPick = true; SFX.play('menu'); return; }
   if (inRect(p, S.hints.hit)) {
