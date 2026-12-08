@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.87.0',
+  version: 'v0.87.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -3738,7 +3738,7 @@ function bumpPts(o, G = gaugeGeo()) {                          // punkty prosteg
 }
 function gaugeFocus(k) {                                        // kółko podpowiedzi na pasku broni (współrzędne pola gry)
   const o = gauges().find(o => o.k === k); if (!o) return [];
-  const d = gaugeGeo().d; return [{ x: handL() ? mirX(L.fx + d / 2) : L.fx + d / 2, y: (o.y0 + o.y1) / 2, rx: d * 2.2, ry: (o.y1 - o.y0) * 0.62 }];   // współrzędne ekranu
+  const d = gaugeGeo().d; return [{ x: handL() ? mirX(L.fx + d / 2) : L.fx + d / 2, y: (o.y0 + o.y1) / 2, rx: d * 2.2, ry: (o.y1 - o.y0) * 0.62, edge: handL() ? 'R' : 'L' }];   // współrzędne ekranu
 }
 function gaugeTap(p) {                                          // dotknięcie przy pasku gotowej broni: wysuwa przycisk; przycisk albo podwójne stuknięcie – odpala
   if (handL()) p = { ...p, x: mirX(p.x) };                       // v0.87.0
@@ -5294,7 +5294,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.87.0 · 2026-12-08", "items": ["Ustawienia → „Ręka dominująca” (Lewa / Prawa, domyślnie Prawa).", "Dla leworęcznych wszystko przechodzi w lustrzane odbicie: paski bomby i aury z trójkącikiem i wysuwanym przyciskiem są przy prawym boku ramki (dotknięcia w prawej ćwiartce ekranu), przyciski pauzy i dźwięku w prawym górnym rogu, licznik BONUS po lewej. Samouczek pokazuje pasek po właściwej stronie.", "Teksty podpowiedzi mówią „przy boku ramki” (bez strony), we wszystkich językach."]}, {"v": "v0.86.1 · 2026-12-08", "items": ["Ekran Premium: podpisy bomby i aury opisują ich działanie zamiast sposobu uruchamiania („wybuch niszczy myśliwce i pociski”, „15 s ochrony · odbija pociski”), we wszystkich językach."]}, {"v": "v0.86.0 · 2026-12-08", "items": ["Nowe ikony broni: bomba zagłady – znak promieniowania w okręgu, aura ochronna – tarcza w obrysie. Widać je w wysuwanym przycisku przy ramce, na ekranie Premium i w samouczku."]}, {"v": "v0.85.1 · 2026-12-08", "items": ["Samouczek bomby i aury (podpowiedzi i „?” w Premium) pokazuje nowy wskaźnik przy lewym boku ramki: ładowanie paska, trójkącik po naładowaniu, dotknięcie wysuwające przycisk i odpalenie, a przy aurze – pasek odliczający czas działania.", "Napisy „+5% bomby” i „+10% aury” w samouczku są teraz tłumaczone na wszystkie języki."]}, {"v": "v0.85.0 · 2026-12-08", "items": ["Nowy wygląd wcięcia przy pasku bomby i aury: ramka zagina się pod kątem prostym z zaokrągleniem, pasek jest cieńszy (2× linia ramki), równo z zewnętrzną krawędzią ramki; ikonki przy paskach usunięte.", "Gdy broń jest gotowa, ramka na środku paska płynnie wysuwa mały trójkącik.", "Dotknięcie ekranu przy pasku (lewa ćwiartka ekranu, na wysokości paska) wysuwa z ramki przycisk z ikoną broni – dotknij go, żeby odpalić. Nieużyty chowa się po 3 s.", "Podwójne stuknięcie przy pasku od razu odpala broń.", "Okrągłe przyciski bomby i aury na dole ekranu usunięte.", "Przeglądarka: Z – bomba, X – aura (B i A działają dalej)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.87.1 · 2026-12-08", "items": ["Podpowiedź o bombie i aurze w grze: dymek jest odsunięty na drugą stronę ekranu, więc nie zasłania paska przy ramce (dla prawo- i leworęcznych)."]}, {"v": "v0.87.0 · 2026-12-08", "items": ["Ustawienia → „Ręka dominująca” (Lewa / Prawa, domyślnie Prawa).", "Dla leworęcznych wszystko przechodzi w lustrzane odbicie: paski bomby i aury z trójkącikiem i wysuwanym przyciskiem są przy prawym boku ramki (dotknięcia w prawej ćwiartce ekranu), przyciski pauzy i dźwięku w prawym górnym rogu, licznik BONUS po lewej. Samouczek pokazuje pasek po właściwej stronie.", "Teksty podpowiedzi mówią „przy boku ramki” (bez strony), we wszystkich językach."]}, {"v": "v0.86.1 · 2026-12-08", "items": ["Ekran Premium: podpisy bomby i aury opisują ich działanie zamiast sposobu uruchamiania („wybuch niszczy myśliwce i pociski”, „15 s ochrony · odbija pociski”), we wszystkich językach."]}, {"v": "v0.86.0 · 2026-12-08", "items": ["Nowe ikony broni: bomba zagłady – znak promieniowania w okręgu, aura ochronna – tarcza w obrysie. Widać je w wysuwanym przycisku przy ramce, na ekranie Premium i w samouczku."]}, {"v": "v0.85.1 · 2026-12-08", "items": ["Samouczek bomby i aury (podpowiedzi i „?” w Premium) pokazuje nowy wskaźnik przy lewym boku ramki: ładowanie paska, trójkącik po naładowaniu, dotknięcie wysuwające przycisk i odpalenie, a przy aurze – pasek odliczający czas działania.", "Napisy „+5% bomby” i „+10% aury” w samouczku są teraz tłumaczone na wszystkie języki."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -6918,7 +6918,7 @@ function hintLayout() {
   let y = below ? t0.y + t0.ry + 32 : t0.y - t0.ry - 32 - h;   // v0.32.1: dymek bliżej obiektu
   y = clamp(y, L.fy + 60, L.fy + L.fh - h - 30);
   const x = clamp(t0.x - w / 2, L.fx + (L.fw - w) / 2 - L.fw * 0.06, L.fx + (L.fw - w) / 2 + L.fw * 0.06);
-  const xx = clamp(x, L.fx + 12, L.fx + L.fw - w - 12);
+  const xx = t0.edge === 'L' ? L.fx + L.fw - w - 12 : t0.edge === 'R' ? L.fx + 12 : clamp(x, L.fx + 12, L.fx + L.fw - w - 12);   // v0.87.1: pasek przy ramce – dymek odsunięty na drugą stronę
   const fy = y + h - pad * 0.7 - 20, n = hint.list.length;
   return { H, title, col: hintColor(col), lines, lh, T, x: xx, y, w, h, pad, below, sim, simH, px: clamp(t0.x, xx + 50, xx + w - 50), fy,
     prev: n > 1 ? { x: xx + pad - 20, y: fy - 40, w: 90, h: 80 } : null, next: n > 1 ? { x: xx + pad + 150, y: fy - 40, w: 90, h: 80 } : null };
