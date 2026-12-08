@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.87.2',
+  version: 'v0.88.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -304,6 +304,8 @@ const CFG = {
   menuRingFriction: 1.4,           // v0.65.0: [1/s] wytracanie obrotu okręgu po puszczeniu palca (im więcej, tym szybciej staje)
   menuRingSnapVel: 1.6,            // v0.65.0: [rad/s] poniżej tej prędkości okrąg dojeżdża do najbliższej pozycji
   menuRingBand: 1.2,
+  menuRingTop: 60,                  // v0.88.0: odstęp okręgu menu od góry ramki (wcześniej okrąg na 27% wysokości – menu wyżej, więcej miejsca na podmenu)
+  menuSqueeze: { gap0: 36, pitch: 54 },   // v0.88.0: ściskanie pozycji nad rozwiniętą: odstęp pierwszej od belki, najmniejszy krok między pozycjami
   listFriction: 3.2,               // v0.68.1: [1/s] wytracanie rozpędu przewijanych list (Trening, Premium, Statystyki, menu, O grze)
   menuLabelFade: 3,                // v0.65.1: napisy na okręgu ciemnieją szybciej niż myśliwce – jasność = 20% + 80% × f^3 (f: 1 z przodu, 0 z tyłu)               // v0.65.0: pas przeciągania – cała szerokość, wysokość = 120% wysokości okręgu
   menuRingTurn: 10,                 // v0.64.3: [s] jeden obrót okręgu
@@ -4568,7 +4570,7 @@ function flingStep(dt) {
     F.s(g + F.v * Math.min(0.05, dt)); F.prev = F.g(); F.v *= Math.exp(-CFG.listFriction * Math.min(0.05, dt)); if (Math.abs(F.v) < 20) { F.v = 0; F.prev = null; } }
 }
 function menuReset() { menu.open = null; menu.sub = null; menu.page = null; menu.scroll = 0; menu.pos = {}; menu.ms = menu.msT = 0; }
-const MENU_RING = () => { const R = L.fw * 0.27, cy = L.fy + Math.max(R + 120, L.fh * 0.27); return { cx: L.fx + L.fw / 2, cy, R, s: L.fw * 0.085 }; };   // v0.64.0: okrąg typów myśliwców nad menu
+const MENU_RING = () => { const R = L.fw * 0.27, cy = L.fy + CFG.menuRingTop + R * Math.cos(CFG.menuRingTiltDeg * Math.PI / 180) + L.fw * 0.085; return { cx: L.fx + L.fw / 2, cy, R, s: L.fw * 0.085 }; };   // v0.64.0: okrąg typów myśliwców nad menu
 const menuArea = () => { const G = MENU_RING(); return { top: G.cy + G.R * Math.cos(CFG.menuRingTiltDeg * Math.PI / 180) + G.s * 1.4 + 50, bottom: L.fy + L.fh - 40 }; };   // v0.64.4: pod spłaszczonym okręgiem   // v0.64.0: menu pod okręgiem, przewijane gdy się nie mieści
 const MENU_TYPES = ['normal', 'gunner', 'bonus', 'twin', 'cluster', 'split', 'shield'];   // v0.64.11: zielony statek i dwójkowy zamienione; bez ukośnika
 // v0.65.0: każdy myśliwiec niesie pozycję menu; okrąg kręci się palcem (przeciąganie w lewo/prawo), po puszczeniu wytraca prędkość i staje na pozycji
@@ -4757,7 +4759,17 @@ function menuItemsFor(key, live) {                                // v0.76.0: po
   for (const m of it) { const w = menuBranchTextW(m); m.sub = []; if (m.info) m.sub.push([m.info, false]); if (m.note) for (const ln of wrapLines(m.note, w, 22)) m.sub.push([ln, true]);
     m.h = (m.lvl === 2 ? B.step2 : B.step) + Math.max(0, m.sub.length) * B.infoH; m.ty = A0.top + y + (m.lvl === 2 ? B.step2 : B.step) / 2; y += m.h; }
   it.contentH = y + 30;
+  if (live) menuSqueeze(it, A0);
   return it;
+}
+// v0.88.0: przewijanie rozwiniętego podmenu – najpierw pozycje nad rozwiniętą podsuwają się pod belkę (nie przekraczają jej), dopiero potem całość jedzie w górę
+function menuSqueeze(it, A0) {
+  const B = CFG.menuBranch, Q = CFG.menuSqueeze, ms = menu.ms, turnY = A0.top + B.top * 0.35, e = it.findIndex(m => m.key === menu.sub);
+  if (e < 0) { for (const m of it) m.sy = m.ty - ms; return; }
+  let minY = turnY + Q.gap0;
+  for (let i = 0; i <= e; i++) { const m = it[i]; if (i) minY += Q.pitch + it[i - 1].sub.length * B.infoH; m.cap = Math.max(0, m.ty - minY); }
+  const capE = it[e].cap, extra = Math.max(0, ms - capE);
+  it.forEach((m, i) => { m.sy = m.ty - (i <= e ? Math.min(ms, m.cap) : Math.min(ms, capE)) - extra; });
 }
 function menuBranchTextW(m) { const B = CFG.menuBranch; return L.fx + L.fw - 40 - (L.fx + L.fw / 2 + B.spineDx + B.stub + 56 + (m.lvl === 2 ? B.stub2 : 0)); }
 function ringSlotD(i) { const S = RING_SLOT(); let o = (S * i + ring.ang) % (2 * Math.PI); if (o > Math.PI) o -= 2 * Math.PI; if (o <= -Math.PI) o += 2 * Math.PI; return o / S; }   // v0.76.0: odległość pozycji od czoła okręgu w slotach (0 = czoło)
@@ -4837,7 +4849,7 @@ function drawSubmenu(i, alpha, grow) {                           // v0.76.0: ga�
   const key = MENU_KEYS[i], live = menu.open === key && ringSettled() && !introOn(), items = live ? menuItems() : menuItemsFor(key, false); if (!items.length) return;
   const B = CFG.menuBranch, A = menuArea(), G = MENU_RING(), fp = ringPoints().find(q => q.i === i), ms = live ? menu.ms : 0, t = MENU_TYPES[i];
   const col = t === 'normal' ? CFG.colors.fighter : t === 'bonus' ? CFG.colors.bonus : typeColor(t), dx = (fp.x - G.cx) * B.follow, cx = fp.x, y0 = fp.ly + 30 * fp.sc * 0.5 + 14;
-  const sx = G.cx + B.spineDx + dx, L1 = items.filter(m => m.lvl === 1), Y = m => m.ty - ms, lastY = Y(L1[L1.length - 1]), turnY = A.top + B.top * 0.35;
+  const sx = G.cx + B.spineDx + dx, L1 = items.filter(m => m.lvl === 1), Y = m => live && m.sy != null ? m.sy : m.ty - ms, lastY = Y(L1[L1.length - 1]), turnY = A.top + B.top * 0.35;
   const yNow = turnY + (lastY - turnY + B.reveal * 2) * grow, rvOf = (y, yn) => clamp((yn - y) / B.reveal, 0, 2);
   ctx.save(); ctx.beginPath(); ctx.rect(L.fx, y0 - 4, L.fw, A.bottom - y0 + 4); ctx.clip(); ctx.globalAlpha = alpha;
   ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.setLineDash([10, 9]); ctx.lineDashOffset = 0;   // linia nie płynie
@@ -4849,7 +4861,8 @@ function drawSubmenu(i, alpha, grow) {                           // v0.76.0: ga�
     else { const P = items.find(q => q.key === m.par), py = Y(P), px = sx + B.stub; rv = rvOf(y, py + subT * B.speed); nx = px; ex = px + B.stub2;
       if (m === items.filter(q => q.par === m.par).pop() || true) { ctx.setLineDash([10, 9]); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, Math.min(y, py + subT * B.speed)); ctx.stroke(); } }
     if (rv <= 0) continue;
-    const u = easeOut3(Math.min(1, rv)), a2 = clamp(rv - 1, 0, 1), x1 = nx + (ex - nx) * u, lit = m.key === hov, open = m.kids && live && menu.sub === m.key;
+    const fade = clamp((y - turnY) / 30, 0, 1); if (fade <= 0) continue; ctx.globalAlpha = alpha * fade;   // v0.88.0: nad belką – znika
+    const u = easeOut3(Math.min(1, rv)), a2 = clamp(rv - 1, 0, 1) * fade, x1 = nx + (ex - nx) * u, lit = m.key === hov, open = m.kids && live && menu.sub === m.key;
     ctx.setLineDash([10, 9]); ctx.beginPath(); ctx.moveTo(nx, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.arc(nx, y, 6, 0, Math.PI * 2); ctx.fill();
     if (a2 <= 0) continue;
@@ -4946,7 +4959,7 @@ function menuOrbLayout(it, A0) {                                 // v0.75.0: los
 function menuHover(p) { menu.hover = null; if (!menu.open || !ringSettled() || introOn()) return; const A = menuArea(); if (p.y < A.top || p.y > A.bottom) return; const m = menuHit(menuItems(), { x: p.x, y: p.y + menu.ms }); if (m) menu.hover = m.key; }   // v0.76.0
 function menuHit(items, p) {                                    // v0.75.0: trafienie w pozycję (koło albo wiersz); p – we współrzędnych listy (z przewinięciem)
   if (CFG.menuLinkStyle === 'kola') return items.find(q => q.r && Math.hypot(p.x - q.cx, p.y - q.ty) <= q.r * 1.15);
-  if (CFG.menuLinkStyle === 'galaz') { const B = CFG.menuBranch; return items.find(q => { const t0 = q.ty - (q.lvl === 2 ? B.step2 : B.step) / 2; return p.y >= t0 && p.y <= t0 + q.h; }); }   // v0.76.0: wiersz z drugą linią
+  if (CFG.menuLinkStyle === 'galaz') { const B = CFG.menuBranch, A = menuArea(), turnY = A.top + B.top * 0.35, py = p.y - menu.ms; return items.find(q => { const y = q.sy != null ? q.sy : q.ty - menu.ms, t0 = y - (q.lvl === 2 ? B.step2 : B.step) / 2; return y > turnY && py >= t0 && py <= t0 + (q.lvl === 2 ? B.step2 : B.step) + q.sub.length * B.infoH; }); }   // v0.88.0: pozycje po ściśnięciu   // v0.76.0: wiersz z drugą linią
   return items.find(q => p.y >= q.ty - q.h / 2 && p.y <= q.ty + q.h / 2 && p.x >= L.fx && p.x <= L.fx + L.fw);
 }
 function menuTap(p) {
@@ -4963,7 +4976,11 @@ function menuTap(p) {
   if (m.key === 'settings') { settingsOpen = true; return; }
   if (m.key === 'cont') { startGame(resumeSave.level, resumeSave); return; }
   if (m.key === 'new') { startGame(1); return; }
-  if (m.kids) { menu.sub = menu.sub === m.key ? null : m.key; return; }   // v0.76.0: pozycja z poziomem 2 – rozwiń / zwiń
+  if (m.kids) { menu.sub = menu.sub === m.key ? null : m.key;   // v0.88.0: po rozwinięciu przewija (ściska pozycje nad nią), żeby było widać całe podmenu; po zwinięciu rozsuwa
+    if (menu.sub) { const it = menuItems(), kids = it.filter(q => q.par === m.key), last = kids[kids.length - 1], A2 = menuArea(), maxS = Math.max(0, it.contentH - (A2.bottom - A2.top));
+      menu.msT = last ? clamp(last.ty + CFG.menuBranch.step2 / 2 + 20 - A2.bottom, Math.min(menu.msT, maxS), maxS) : menu.msT; }
+    else menu.msT = 0;
+    return; }   // v0.76.0: pozycja z poziomem 2 – rozwiń / zwiń
   if (m.note) return;
   if (m.level) { startGame(m.level); return; }
   if (m.page) { menu.page = m.page; menu.scroll = 0; }
@@ -5294,7 +5311,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.87.2 · 2026-12-08", "items": ["Podpowiedź o bombie i aurze: strzałka dymka wychodzi z jego boku i wskazuje pasek przy ramce (zamiast dolnej krawędzi)."]}, {"v": "v0.87.1 · 2026-12-08", "items": ["Podpowiedź o bombie i aurze w grze: dymek jest odsunięty na drugą stronę ekranu, więc nie zasłania paska przy ramce (dla prawo- i leworęcznych)."]}, {"v": "v0.87.0 · 2026-12-08", "items": ["Ustawienia → „Ręka dominująca” (Lewa / Prawa, domyślnie Prawa).", "Dla leworęcznych wszystko przechodzi w lustrzane odbicie: paski bomby i aury z trójkącikiem i wysuwanym przyciskiem są przy prawym boku ramki (dotknięcia w prawej ćwiartce ekranu), przyciski pauzy i dźwięku w prawym górnym rogu, licznik BONUS po lewej. Samouczek pokazuje pasek po właściwej stronie.", "Teksty podpowiedzi mówią „przy boku ramki” (bez strony), we wszystkich językach."]}, {"v": "v0.86.1 · 2026-12-08", "items": ["Ekran Premium: podpisy bomby i aury opisują ich działanie zamiast sposobu uruchamiania („wybuch niszczy myśliwce i pociski”, „15 s ochrony · odbija pociski”), we wszystkich językach."]}, {"v": "v0.86.0 · 2026-12-08", "items": ["Nowe ikony broni: bomba zagłady – znak promieniowania w okręgu, aura ochronna – tarcza w obrysie. Widać je w wysuwanym przycisku przy ramce, na ekranie Premium i w samouczku."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.88.0 · 2026-12-08", "items": ["Menu główne (okrąg z myśliwcami) jest wyżej – zostaje więcej miejsca na podmenu.", "Rozwinięte podmenu (np. „O grze” → „Statek i ulepszenia”): przy przewijaniu w górę pozycje nad rozwiniętą podsuwają się pod zakręt przerywanej linii i zbliżają do siebie, zamiast znikać nad nią; przewinięcie w dół rozsuwa je z powrotem. Po rozwinięciu menu samo przewija się tak, żeby było widać całe podmenu."]}, {"v": "v0.87.2 · 2026-12-08", "items": ["Podpowiedź o bombie i aurze: strzałka dymka wychodzi z jego boku i wskazuje pasek przy ramce (zamiast dolnej krawędzi)."]}, {"v": "v0.87.1 · 2026-12-08", "items": ["Podpowiedź o bombie i aurze w grze: dymek jest odsunięty na drugą stronę ekranu, więc nie zasłania paska przy ramce (dla prawo- i leworęcznych)."]}, {"v": "v0.87.0 · 2026-12-08", "items": ["Ustawienia → „Ręka dominująca” (Lewa / Prawa, domyślnie Prawa).", "Dla leworęcznych wszystko przechodzi w lustrzane odbicie: paski bomby i aury z trójkącikiem i wysuwanym przyciskiem są przy prawym boku ramki (dotknięcia w prawej ćwiartce ekranu), przyciski pauzy i dźwięku w prawym górnym rogu, licznik BONUS po lewej. Samouczek pokazuje pasek po właściwej stronie.", "Teksty podpowiedzi mówią „przy boku ramki” (bez strony), we wszystkich językach."]}, {"v": "v0.86.1 · 2026-12-08", "items": ["Ekran Premium: podpisy bomby i aury opisują ich działanie zamiast sposobu uruchamiania („wybuch niszczy myśliwce i pociski”, „15 s ochrony · odbija pociski”), we wszystkich językach."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
