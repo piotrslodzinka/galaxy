@@ -717,5 +717,7 @@
   "set.langAuto": "Langue du téléphone",
   "set.langTitle": "Langue",
   "fmt.thou": " ",
-  "fmt.dec": ","
+  "fmt.dec": ",",
+  "sim.bomb5": "+5 % bombe",
+  "sim.aura10": "+10 % aura"
 }
