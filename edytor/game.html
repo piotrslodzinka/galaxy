@@ -69,13 +69,13 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.85.1',
+  version: 'v0.86.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
   // v0.84.0: wskaźnik ładowania bomby/aury we wcięciu lewego boku ramki (wariant 1 – pasek ciągły)
   gaugeLenPct: 0.135, gaugeCenterPct: 0.56, gaugeGapDp: 36,
-  readyTriDp: 7.5, readyTriHalfDp: 13, readyTabWDp: 42, readyTabHalfDp: 28, readyMorph: 0.3, readyTabHide: 3, readyStripPct: 0.25, readyPadDp: 24, readyDblTap: 0.35,   // v0.85.0: broń gotowa – trójkącik w ramce, dotknięcie wysuwa przycisk (s), podwójne stuknięcie odpala   // v0.84.1: pasek = 2× linia ramki, lewy brzeg na zewnętrznej krawędzi linii, odstęp ramki = grubość paska, łuki jak narożniki ramki
+  readyTriDp: 7.5, readyTriHalfDp: 13, readyTabWDp: 42, readyTabHalfDp: 28, readyMorph: 0.3, readyTabHide: 3, weaponIconDp: 24, readyStripPct: 0.25, readyPadDp: 24, readyDblTap: 0.35,   // v0.85.0: broń gotowa – trójkącik w ramce, dotknięcie wysuwa przycisk (s), podwójne stuknięcie odpala   // v0.84.1: pasek = 2× linia ramki, lewy brzeg na zewnętrznej krawędzi linii, odstęp ramki = grubość paska, łuki jak narożniki ramki
   frameLineDp: 2, frameRadiusDp: 12, frameMarginDp: 10, versionFontDp: 10, versionTextDp: 20,   // v0.70.2: napis wersji jeszcze większy (v0.70.1: 14) (pas pod ramką liczony jak dotąd z versionFontDp)
   barFont: 44,
   // Statek
@@ -3790,10 +3790,8 @@ function drawGauges(list, G = gaugeGeo(), tNow = performance.now()) {
       const xd = G.x + G.d, a = o.tab * o.tab * (3 - 2 * o.tab), mid = (t0 + t1) / 2;
       ctx.save(); ctx.beginPath(); ctx.moveTo(xd, o.pts[0][1]); for (const [a1, b1] of o.pts) ctx.lineTo(a1, b1); ctx.lineTo(xd, o.pts[o.pts.length - 1][1]); ctx.closePath();
       ctx.globalAlpha = 0.14 * a; ctx.fillStyle = lit; ctx.fill();
-      const r = 7.5 * u, ix = xd + CFG.readyTabWDp * u * a / 2, iy = mid;
-      ctx.globalAlpha = a; ctx.fillStyle = ctx.strokeStyle = lit; ctx.lineCap = 'round';
-      if (o.k === 'bomb') { ctx.beginPath(); ctx.arc(ix, iy + r * 0.2, r, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = r * 0.3; ctx.beginPath(); ctx.moveTo(ix + r * 0.55, iy - r * 0.55); ctx.lineTo(ix + r * 1.1, iy - r * 1.35); ctx.stroke(); }
-      else { ctx.lineWidth = r * 0.3; ctx.beginPath(); ctx.arc(ix, iy, r, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(ix, iy, r * 0.4, 0, Math.PI * 2); ctx.fill(); }
+      const ix = xd + CFG.readyTabWDp * u * a / 2, iy = mid;
+      ctx.globalAlpha = a; drawWeaponIcon(o.k, ix, iy, CFG.weaponIconDp * u, lit);   // v0.86.0: nowe ikony
       ctx.restore();
     }
   }
@@ -5291,7 +5289,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.85.1 · 2026-12-08", "items": ["Samouczek bomby i aury (podpowiedzi i „?” w Premium) pokazuje nowy wskaźnik przy lewym boku ramki: ładowanie paska, trójkącik po naładowaniu, dotknięcie wysuwające przycisk i odpalenie, a przy aurze – pasek odliczający czas działania.", "Napisy „+5% bomby” i „+10% aury” w samouczku są teraz tłumaczone na wszystkie języki."]}, {"v": "v0.85.0 · 2026-12-08", "items": ["Nowy wygląd wcięcia przy pasku bomby i aury: ramka zagina się pod kątem prostym z zaokrągleniem, pasek jest cieńszy (2× linia ramki), równo z zewnętrzną krawędzią ramki; ikonki przy paskach usunięte.", "Gdy broń jest gotowa, ramka na środku paska płynnie wysuwa mały trójkącik.", "Dotknięcie ekranu przy pasku (lewa ćwiartka ekranu, na wysokości paska) wysuwa z ramki przycisk z ikoną broni – dotknij go, żeby odpalić. Nieużyty chowa się po 3 s.", "Podwójne stuknięcie przy pasku od razu odpala broń.", "Okrągłe przyciski bomby i aury na dole ekranu usunięte.", "Przeglądarka: Z – bomba, X – aura (B i A działają dalej)."]}, {"v": "v0.84.0 · 2026-12-08", "items": ["Ładowanie bomby i aury widać teraz na lewym boku ramki: w ramce jest zaokrąglone wcięcie, a w nim pasek, który wypełnia się od dołu jasnopomarańczowo (bomba) lub jasnofioletowo (aura). Pełny pasek pulsuje.", "Z obiema broniami są dwa wcięcia: bomba u góry, aura pod nią. W czasie działania aury jej pasek pokazuje pozostały czas.", "Okrągłe przyciski na dole nie pokazują już postępu ładowania – podświetlają się, gdy broń jest gotowa."]}, {"v": "v0.83.0 · 2026-12-07", "items": ["Flagi przy nazwach języków (Ustawienia → Język i lista języków; angielski – flaga brytyjska).", "Pierwsze uruchomienie: na ekranie nicku wybierasz też język – gra proponuje język telefonu, a gdy go nie ma, angielski."]}, {"v": "v0.82.0 · 2026-12-07", "items": ["Nowe języki: Deutsch, Español, Français, Italiano (Ustawienia → Język). Razem 6 języków.", "Długie napisy (inne języki) same się dopasowują: zmniejszają się, zamiast wychodzić poza ekran albo nachodzić na sąsiednie elementy (zakładki, przyciski, wiersze list, karty osiągnięć, opcje premium i treningu, tekst zgody na ekranie nicku)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.86.0 · 2026-12-08", "items": ["Nowe ikony broni: bomba zagłady – znak promieniowania w okręgu, aura ochronna – tarcza w obrysie. Widać je w wysuwanym przycisku przy ramce, na ekranie Premium i w samouczku."]}, {"v": "v0.85.1 · 2026-12-08", "items": ["Samouczek bomby i aury (podpowiedzi i „?” w Premium) pokazuje nowy wskaźnik przy lewym boku ramki: ładowanie paska, trójkącik po naładowaniu, dotknięcie wysuwające przycisk i odpalenie, a przy aurze – pasek odliczający czas działania.", "Napisy „+5% bomby” i „+10% aury” w samouczku są teraz tłumaczone na wszystkie języki."]}, {"v": "v0.85.0 · 2026-12-08", "items": ["Nowy wygląd wcięcia przy pasku bomby i aury: ramka zagina się pod kątem prostym z zaokrągleniem, pasek jest cieńszy (2× linia ramki), równo z zewnętrzną krawędzią ramki; ikonki przy paskach usunięte.", "Gdy broń jest gotowa, ramka na środku paska płynnie wysuwa mały trójkącik.", "Dotknięcie ekranu przy pasku (lewa ćwiartka ekranu, na wysokości paska) wysuwa z ramki przycisk z ikoną broni – dotknij go, żeby odpalić. Nieużyty chowa się po 3 s.", "Podwójne stuknięcie przy pasku od razu odpala broń.", "Okrągłe przyciski bomby i aury na dole ekranu usunięte.", "Przeglądarka: Z – bomba, X – aura (B i A działają dalej)."]}, {"v": "v0.84.0 · 2026-12-08", "items": ["Ładowanie bomby i aury widać teraz na lewym boku ramki: w ramce jest zaokrąglone wcięcie, a w nim pasek, który wypełnia się od dołu jasnopomarańczowo (bomba) lub jasnofioletowo (aura). Pełny pasek pulsuje.", "Z obiema broniami są dwa wcięcia: bomba u góry, aura pod nią. W czasie działania aury jej pasek pokazuje pozostały czas.", "Okrągłe przyciski na dole nie pokazują już postępu ładowania – podświetlają się, gdy broń jest gotowa."]}, {"v": "v0.83.0 · 2026-12-07", "items": ["Flagi przy nazwach języków (Ustawienia → Język i lista języków; angielski – flaga brytyjska).", "Pierwsze uruchomienie: na ekranie nicku wybierasz też język – gra proponuje język telefonu, a gdy go nie ma, angielski."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -5671,6 +5669,19 @@ function premiumLayout() {
   out.contentH = y + premiumScroll - (PY() + 230) + 120;
   return out;
 }
+// v0.86.0: ikony broni (mockup `mock_ikony_bron_v0862.png`): bomba – znak promieniowania w okręgu (R4), aura – tarcza w obrysie (A2a); pole 100×100
+const ICON_P = (() => {
+  const P = (r, d) => [50 + r * Math.cos(d * Math.PI / 180), 50 + r * Math.sin(d * Math.PI / 180)];
+  const blade = (r1, r2, a) => { const [x1, y1] = P(r1, a - 30), [x2, y2] = P(r2, a - 30), [x3, y3] = P(r2, a + 30), [x4, y4] = P(r1, a + 30); return `M${x1} ${y1} L${x2} ${y2} A${r2} ${r2} 0 0 1 ${x3} ${y3} L${x4} ${y4} A${r1} ${r1} 0 0 0 ${x1} ${y1}Z`; };
+  return { tre: new Path2D([-150, -30, 90].map(a => blade(11, 34, a)).join(' ') + ' M57 50 A7 7 0 1 1 43 50 A7 7 0 1 1 57 50Z'),
+           shield: new Path2D('M50 6 L86 18 C86 52 72 80 50 94 C28 80 14 52 14 18Z') };
+})();
+function drawWeaponIcon(k, x, y, s, col, ring = true) {         // k: 'bomb' | 'aura'; s – bok pola ikony
+  ctx.save(); ctx.translate(x - s / 2, y - s / 2); ctx.scale(s / 100, s / 100); ctx.fillStyle = ctx.strokeStyle = col; ctx.lineJoin = 'round'; ctx.setLineDash([]);
+  if (k === 'bomb') { if (ring) { ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(50, 50, 44, 0, Math.PI * 2); ctx.stroke(); } ctx.fill(ICON_P.tre); }
+  else { ctx.lineWidth = 8; ctx.stroke(ICON_P.shield); }
+  ctx.restore();
+}
 function premIcon(ic, x, y, r) {                               // ikonka opcji – jak kapsuła
   if (ic === 'rockets' || ic === 'pods') { drawCapsule({ type: ic, x, y }, r); return; }
   const col = { guard: CFG.colors.boost, ships: CFG.colors.ship, bomb: CFG.colors.kamikaze, auraP: CFG.colors.pAura, skin3d: CFG.colors.ship, camp: PREM_GOLD, inf: PREM_GOLD }[ic];
@@ -5678,8 +5689,8 @@ function premIcon(ic, x, y, r) {                               // ikonka opcji �
   ctx.fillStyle = col; ctx.strokeStyle = col;
   if (ic === 'guard') for (let i = 0; i < 3; i++) ctx.fillRect(x - r * 0.55 + i * r * 0.4, y - r * 0.1, r * 0.3, r * 0.2);
   if (ic === 'ships') { drawShip(x - r * 0.28, y + r * 0.05, r * 0.6, r * 0.52); drawShip(x + r * 0.28, y + r * 0.05, r * 0.6, r * 0.52); }
-  if (ic === 'bomb') { ctx.beginPath(); ctx.arc(x, y + r * 0.1, r * 0.38, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = r * 0.1; ctx.beginPath(); ctx.moveTo(x + r * 0.22, y - r * 0.22); ctx.lineTo(x + r * 0.45, y - r * 0.52); ctx.stroke(); }
-  if (ic === 'auraP') { ctx.setLineDash([r * 0.22, r * 0.14]); ctx.lineWidth = r * 0.14; ctx.beginPath(); ctx.arc(x, y + r * 0.3, r * 0.55, Math.PI, 0); ctx.stroke(); ctx.setLineDash([]); }
+  if (ic === 'bomb') drawWeaponIcon('bomb', x, y, r / 0.44, col, false);   // v0.86.0: znak promieniowania (okrąg = obwódka ikonki)
+  if (ic === 'auraP') drawWeaponIcon('aura', x, y, r * 1.2, col);         // v0.86.0: tarcza w obrysie
   if (ic === 'skin3d') { if (!R3.render([{ x, y: y + r * 0.05, w: r * 1.15, h: r * 0.92, roll: Math.sin(performance.now() / 700) * 0.5, col: CFG.colors.ship }], x - r, y - r, r * 2, r * 2)) drawShip(x, y + r * 0.05, r * 1.1, r * 0.95); }
   if (ic === 'camp') text('I', x, y, r * 1.0, col, '800');
   if (ic === 'inf') text('∞', x, y, r * 1.3, col, '800');
