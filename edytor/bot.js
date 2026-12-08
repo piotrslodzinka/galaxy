@@ -82,7 +82,7 @@ window.BOT = (() => {
   // co `chunk` klatek oddaje sterowanie stronie
   async function run(N, profName, limit = 240, chunk = 240) {
     const p = PROF[profName], GG = window.__galaxy; seen = new WeakMap(); prev = new WeakMap(); ign = new WeakMap();
-    GG.ext = true; GG.startGame(N); const g = G();
+    GG.ext = true; GG.startGame(N, null, !!GG.infMode); const g = G();   // v0.89.0: tryb Nieskończoność
     g.bombCharge = 1; g.pAuraCharge = 1;   let deaths = 0, t = 0, k = 0; const causes = {};   // bomba i aura naładowane na starcie poziomu (w grze ładunek przechodzi z poprzednich poziomów); wyłączone ulepszenie – nieużywane
     while (t < limit) {
       g.reserve = 5; step(p);

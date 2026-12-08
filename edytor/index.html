@@ -60,22 +60,33 @@ th { color:var(--muted); font-weight:500; }
 #prog { height:4px; background:#1f2843; border-radius:2px; overflow:hidden; margin-top:8px; }
 #prog b { display:block; height:100%; width:0; background:var(--acc); transition:width .2s; }
 .warn { color:#ffc61a; font-size:12px; margin-top:6px; }
+.iline { position:relative; height:44px; margin:4px 0; border-bottom:1px dashed #1f2843; min-width:100%; }
+.iline .rl { position:absolute; left:0; top:12px; width:22px; color:var(--muted); font-size:11px; text-align:right; }
+.iunit { position:absolute; cursor:pointer; line-height:0; }
+.iunit:hover { filter:brightness(1.3); }
+.iunit.sel { outline:2px solid #fff; outline-offset:2px; border-radius:3px; }
+.iadd { position:absolute; top:10px; width:22px; height:22px; padding:0; line-height:18px; text-align:center; }
+#ipick { position:absolute; display:none; flex-direction:column; gap:6px; width:370px; padding:8px; background:#141b31; border:1px solid var(--acc); border-radius:8px; z-index:15; box-shadow:0 6px 20px rgba(0,0,0,.5); }
+#ipick .tg { display:flex; flex-wrap:wrap; gap:3px; }
+#ipick .tg button { width:36px; height:32px; padding:0; display:flex; align-items:center; justify-content:center; background:#0e1426; }
+#ipick button.on { border-color:#fff; }
 #toast { position:fixed; bottom:14px; left:50%; transform:translateX(-50%); background:#141b31; border:1px solid var(--acc); padding:8px 14px; border-radius:8px; display:none; z-index:9; }
 </style>
 </head>
 <body>
 <header>
   <h1>GALAXY <b>· edytor poziomów</b></h1>
-  <label class="muted">Kampania</label>
-  <select id="campSel"></select>
-  <button id="bNewCopy" title="Nowa kampania jako kopia wybranej">+ Kopia</button>
-  <button id="bNewBlank" title="Nowa, pusta kampania">+ Czysta</button>
-  <button id="bRename">Nazwa</button>
-  <button id="bDel" class="danger">Usuń</button>
+  <select id="modeSel" title="Tryb gry"><option value="camp">Kampania</option><option value="inf">Nieskończoność</option></select>
+  <label class="muted cOnly">Kampania</label>
+  <select id="campSel" class="cOnly"></select>
+  <button class="cOnly" id="bNewCopy" title="Nowa kampania jako kopia wybranej">+ Kopia</button>
+  <button class="cOnly" id="bNewBlank" title="Nowa, pusta kampania">+ Czysta</button>
+  <button class="cOnly" id="bRename">Nazwa</button>
+  <button class="cOnly" id="bDel" class="danger">Usuń</button>
   <span class="sp"></span>
-  <button id="bSend" class="pri" title="Wyślij kampanię autorowi gry" style="display:none">Wyślij</button>
-  <button id="bExport" title="Pobierz kampanię jako plik JSON">Eksport</button>
-  <button id="bImport" title="Wczytaj kampanię z pliku JSON">Import</button>
+  <button id="bSend" class="pri cOnly" title="Wyślij kampanię autorowi gry" style="display:none">Wyślij</button>
+  <button id="bExport" class="cOnly" title="Pobierz kampanię jako plik JSON">Eksport</button>
+  <button id="bImport" class="cOnly" title="Wczytaj kampanię z pliku JSON">Import</button>
   <input type="file" id="fImport" accept=".json,application/json" hidden>
   <span id="saveState" class="muted small"></span>
 </header>
@@ -102,6 +113,23 @@ th { color:var(--muted); font-weight:500; }
       <div class="muted small" style="margin-bottom:6px">Górny rząd = tył eskadry, dolny = front (najbliżej statku). Kliknij myśliwiec albo kropkę, by wybrać myśliwiec: <span style="color:#fff">●</span> pełne pole, <span style="color:#3fd0ff">●</span> pół pola.</div>
       <div id="grid"></div>
       <div id="warn"></div>
+    </div>
+    <div class="card" id="infCard" style="display:none">
+      <div class="row" style="margin-bottom:8px">
+        <h2 style="margin:0">Eskadra · Nieskończoność</h2>
+        <span class="sp"></span>
+        <button id="iReroll" title="Nowy układ z generatora (inne ziarno) – staje się układem ręcznym">Losuj inny układ</button>
+        <button id="iRestore" title="Usuń zmiany – układ z generatora">Przywróć z generatora</button>
+        <button id="iAddRow" title="Nowy rząd z tyłu eskadry">+ rząd</button>
+        <button id="iDelRow" class="danger" title="Usuń tylny (górny) rząd">− rząd</button>
+      </div>
+      <div class="muted small" style="margin-bottom:6px">Górny rząd = tył eskadry, dolny = front. Kliknij myśliwiec: typ, pancerność, wielkość (S / M / L), odstęp przed nim, usunięcie. „+” na końcu rzędu dodaje myśliwiec. Szerokość eskadry najwyżej 15 pól (pole = myśliwiec M).</div>
+      <div id="igrid" style="overflow-x:auto"></div>
+      <div id="iwarn"></div>
+      <div class="row" style="margin-top:10px;align-items:flex-start;gap:14px">
+        <div style="flex:1;min-width:220px"><h2>Skład: plan / układ</h2><div id="icomp"></div></div>
+        <div style="flex:1;min-width:220px"><h2>Utrudnienia poziomu</h2><div id="idiff"></div></div>
+      </div>
     </div>
     <div class="card" id="availCard">
       <div class="row" style="margin-bottom:8px"><h2 style="margin:0">Dostępne myśliwce na tym poziomie</h2><span class="sp"></span><span class="muted small">kliknij, by włączyć / wyłączyć</span></div>
@@ -134,7 +162,7 @@ th { color:var(--muted); font-weight:500; }
       <div id="details" style="margin-top:10px"></div>
     </div>
     <div class="card">
-      <div class="row" style="margin-bottom:8px"><h2 style="margin:0">Mapa trudności kampanii</h2><span class="sp"></span><button id="bTestAll" title="Szybki test wszystkich poziomów po kolei">Testuj wszystkie</button></div>
+      <div class="row" style="margin-bottom:8px"><h2 style="margin:0" id="mapTitle">Mapa trudności kampanii</h2><span class="sp"></span><button id="bTestAll" title="Szybki test wszystkich poziomów po kolei">Testuj wszystkie</button></div>
       <div id="map"></div>
       <div class="muted small" style="margin-top:6px">Szare – bez wyniku albo wynik przy innych ulepszeniach (zmiana układu kasuje wynik). „Testuj wszystkie” sprawdza tylko poziomy bez wyniku.</div>
     </div>
@@ -146,6 +174,7 @@ th { color:var(--muted); font-weight:500; }
 </main>
 <div id="toast"></div>
 <div id="pick"></div>
+<div id="ipick"></div>
 <div id="dlg" style="display:none;position:fixed;inset:0;background:rgba(3,6,14,.7);z-index:20;align-items:center;justify-content:center">
   <div class="card" style="width:min(420px,92vw);margin:0">
     <div id="dlgTxt" style="margin-bottom:10px"></div>
@@ -165,11 +194,14 @@ const UNITS = [
   { ch: 'o', name: 'Tarczownik', short: 'Tarcz', color: '#e0b0ff' },
   { ch: 'k', name: 'Kasetowy', short: 'Kas', color: '#b07a4f' },
   { ch: 'r', name: 'Rakietowiec', short: 'Rak', color: '#b6f03c' },
+  { ch: 'i', name: 'Minowiec', short: 'Min', color: '#9fa83a', inf: true },
+  { ch: 'n', name: 'Snajper', short: 'Snaj', color: '#c3cbdb', inf: true },
 ];
+const UNITS_C = UNITS.filter(u => !u.inf);   // kampania – bez Minowca i Snajpera
 const U = Object.fromEntries(UNITS.map(u => [u.ch, u]));
 const DEF_ARM = { f: 0, g: 2, m: 1 };            // pancerność wyjściowa typu w grze (Strzelec 2, Medyk 1, reszta 0)
 const ARM_MAX = 5;                                // CFG.armorMax w grze
-const darkDots = ch => ['g', 'm', 's', 'o', 'r', 't'].includes(ch);   // jasne myśliwce – ciemne kropki
+const darkDots = ch => ['g', 'm', 's', 'o', 'r', 't', 'n', 'i'].includes(ch);   // jasne myśliwce – ciemne kropki
 const tokOf = ch => ch === '.' ? '.' : ch >= '1' && ch <= '5' ? 'f' + ch : ch + (DEF_ARM[ch] || 0);
 const armOf = t => +t.slice(1) || 0;
 const LAST = 51, BOSS = N => N % 10 === 0, FINAL = N => N === 51, EDITABLE = N => !BOSS(N) && !FINAL(N);
@@ -260,6 +292,7 @@ function lvLabel(n) {
   return `Poziom ${n} · ${levelUnits(L)} myśl.${o && cur.original ? ' · ' + o.shape : ''}${sc}`;
 }
 function renderLvSel() {
+  if (isInf()) return infRenderLvSel();
   let h = '';
   for (let a = 0; a < 6; a++) {
     const from = a * 10 + 1, to = Math.min(LAST, a * 10 + 10); if (from > LAST) break;
@@ -286,6 +319,8 @@ const CS = 34, CG = 6;   // szerokość pola i odstęp (px)
 const blocked = (r, i) => (r[i - 1] || '.') !== '.' || (r[i + 1] || '.') !== '.';
 function renderLevel() {
   closePick();
+  $('infCard').style.display = isInf() ? '' : 'none';
+  if (isInf()) { $('editCard').style.display = 'none'; $('availCard').style.display = 'none'; $('bossCard').style.display = 'none'; renderInf(); return; }
   const edit = EDITABLE(N);
   $('editCard').style.display = edit ? '' : 'none'; $('availCard').style.display = edit ? '' : 'none'; $('bossCard').style.display = edit ? 'none' : '';
   $('lvInfo').textContent = edit ? (ORIG[N] && ORIG[N].label ? ORIG[N].label : '') : '';
@@ -313,9 +348,9 @@ function renderLevel() {
     }
     div.appendChild(line); g.appendChild(div);
   });
-  $('avail').innerHTML = UNITS.map(u => `<span class="chip${L.avail.includes(u.ch) ? '' : ' off'}" data-ch="${u.ch}" title="${esc(u.name)}">${icon(u.ch + '0', 16)}${esc(u.name)}</span>`).join('');
+  $('avail').innerHTML = UNITS_C.map(u => `<span class="chip${L.avail.includes(u.ch) ? '' : ' off'}" data-ch="${u.ch}" title="${esc(u.name)}">${icon(u.ch + '0', 16)}${esc(u.name)}</span>`).join('');
   $('avail').querySelectorAll('.chip').forEach(el => el.onclick = () => {
-    const ch = el.dataset.ch; L.avail = L.avail.includes(ch) ? L.avail.filter(c => c !== ch) : UNITS.map(u => u.ch).filter(c => c === ch || L.avail.includes(c));
+    const ch = el.dataset.ch; L.avail = L.avail.includes(ch) ? L.avail.filter(c => c !== ch) : UNITS_C.map(u => u.ch).filter(c => c === ch || L.avail.includes(c));
     changed(true); renderLevel();
   });
   renderWarn(); showScore(L.score);
@@ -352,10 +387,11 @@ function changed(keepScore) { const L = cur.levels[N]; if (!keepScore) L.score =
 // ---------------- mapa trudności ----------------
 const heat = v => { const t = (v - 1) / 99; const c = t < 0.5 ? mix('#4cd97b', '#ffc61a', t * 2) : mix('#ffc61a', '#ff3b47', (t - 0.5) * 2); return c; };
 function mix(a, b, t) { const p = x => [1, 3, 5].map(i => parseInt(x.substr(i, 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
-function scoreOf(n) { return EDITABLE(n) ? cur.levels[n].score : (cur.bossScores || {})[n]; }
+function scoreOf(n) { if (isInf()) return infData.scores[n]; return EDITABLE(n) ? cur.levels[n].score : (cur.bossScores || {})[n]; }
 function renderMap() {
   let h = '';
-  for (let n = 1; n <= LAST; n++) {
+  for (let n = 1; n <= curLast(); n++) {
+    if (isInf()) { const s = scoreOf(n), ok = s && !s.stale && sigOf(s) === upgSig(UPGSEL); h += `<div data-n="${n}" class="${n === N ? 'cur' : ''}" style="${ok ? `background:${heat(s.value)};color:#111` : ''}" title="Poziom ${n}">${n}<small>${s ? s.value : '·'}</small></div>`; continue; }
     const s = scoreOf(n), ok = s && !s.stale && sigOf(s) === upgSig(UPGSEL);
     h += `<div data-n="${n}" class="${n === N ? 'cur' : ''}" style="${ok ? `background:${heat(s.value)};color:#111` : ''}" title="Poziom ${n}">${BOSS(n) ? 'B' + n / 10 : FINAL(n) ? 'F' : n}<small>${s ? s.value : '·'}</small></div>`;
   }
@@ -441,23 +477,23 @@ async function testLevel(n, per, pr) {
   }
   return scoreFrom(res);
 }
-function setScore(n, s) { if (EDITABLE(n)) cur.levels[n].score = s; else (cur.bossScores ||= {})[n] = s; save(cur); }
+function setScore(n, s) { if (isInf()) { infData.scores[n] = s; infSave(); return; } if (EDITABLE(n)) cur.levels[n].score = s; else (cur.bossScores ||= {})[n] = s; save(cur); }
 async function runTests(levels) {
-  testing = true; stopReq = false; setBusy(true); pushCampaign();
+  testing = true; stopReq = false; setBusy(true); if (isInf()) pushInf(); else { GW.__galaxy.infMode = false; pushCampaign(); }
   const per = +$('mode').value; let i = 0; runsLeft = levels.length * per * 3;
   for (const n of levels) {
     const s = await testLevel(n, per, f => $('prog').firstChild.style.width = ((i + f) / levels.length * 100) + '%');
     if (!s) break;
-    setScore(n, s); i++; renderMap(); renderLvSel(); if (n === N) showScore(s);
+    setScore(n, s); i++; renderMap(); renderLvSel(); if (n === N) showScore(s);   // v0.89.0: także Nieskończoność
   }
   GW.__galaxy.ext = false;
   $('testState').textContent = stopReq ? 'Przerwano.' : 'Gotowe.'; $('prog').firstChild.style.width = stopReq ? '0' : '100%';
   testing = false; setBusy(false);
 }
 function setBusy(b) {
-  $('upg').style.opacity = b ? 0.5 : '';
+  $('upg').style.opacity = b ? 0.5 : ''; $('modeSel').disabled = b;
   ['bTest', 'bTestAll', 'campSel', 'bNewCopy', 'bNewBlank', 'bDel', 'bImport'].forEach(id => $(id).disabled = b);
-  $('bStop').disabled = !b; if (!b && EDITABLE(N)) renderWarn(); else if (!b) $('bTest').disabled = false;
+  $('bStop').disabled = !b; if (!b && isInf()) renderInf(); else if (!b && EDITABLE(N)) renderWarn(); else if (!b) $('bTest').disabled = false;
 }
 
 // okno pytania w stronie (systemowe confirm/prompt są w podglądzie zablokowane)
@@ -476,7 +512,7 @@ function ask(text, o = {}) {
 $('campSel').onchange = e => { cur = camps.find(c => c.id === e.target.value); renderAll(); };
 $('lvSel').onchange = e => { N = +e.target.value; renderLevel(); renderMap(); };
 $('bPrev').onclick = () => { if (N > 1) { N--; renderLvSel(); renderLevel(); renderMap(); } };
-$('bNext').onclick = () => { if (N < LAST) { N++; renderLvSel(); renderLevel(); renderMap(); } };
+$('bNext').onclick = () => { if (N < curLast()) { N++; renderLvSel(); renderLevel(); renderMap(); } };
 $('nCols').onchange = e => {
   const L = cur.levels[N], C = Math.max(1, Math.min(15, Math.round(+e.target.value) || 1)); e.target.value = C; if (C === L.cols) return;
   const d = C - L.cols; L.cols = C; L.rows = L.rows.map(r => resizeRow(r, d)); changed(); renderLevel();
@@ -493,7 +529,7 @@ $('bTest').onclick = () => runTests([N]);
 $('bTestAll').onclick = async () => {
   const per = +$('mode').value, need = per * 3;
   // pomijam poziomy z wynikiem z co najmniej tylu podejść, ile daje wybrany tryb
-  const todo = [...Array(LAST)].map((_, i) => i + 1).filter(n => (!EDITABLE(n) || levelUnits(cur.levels[n])) && !(scoreOf(n) && !scoreOf(n).stale && scoreOf(n).runs >= need && sigOf(scoreOf(n)) === upgSig(UPGSEL)));
+  const todo = [...Array(curLast())].map((_, i) => i + 1).filter(n => (isInf() || !EDITABLE(n) || levelUnits(cur.levels[n])) && !(scoreOf(n) && !scoreOf(n).stale && scoreOf(n).runs >= need && sigOf(scoreOf(n)) === upgSig(UPGSEL)));
   if (!todo.length) { toast(`Wszystkie poziomy mają już wynik z co najmniej ${need} podejść przy tych ulepszeniach.`); return; }
   const est = Math.round(todo.length * need * Math.max(avgRun, 0.75) / 60), estTxt = est >= 90 ? `ok. ${(est / 60).toFixed(1).replace('.', ',')} h` : `ok. ${Math.max(1, est)} min`;
   if (await ask(`Do przetestowania: ${todo.length} poziomów (pomijam te, które mają już wynik z co najmniej ${need} podejść przy tych samych ulepszeniach: ${upgLabel(upgSig(UPGSEL))}). ${need} podejść na poziom – szacunkowo ${estTxt}. Wyniki zapisują się po każdym poziomie: można przerwać przyciskiem „Stop” i później dokończyć. Karta z edytorem musi zostać otwarta, a komputer nie może zasnąć. Zacząć?`, { ok: 'Testuj' })) runTests(todo);
@@ -552,12 +588,127 @@ $('bSend').onclick = async () => {
   catch (e) { toast('Nie udało się wysłać – sprawdź internet albo użyj „Eksport”.'); }
 };
 
+// ---------------- v0.89.0: tryb Nieskończoność (układy z generatora gry, edycja, test bota) ----------------
+let MODE = 'camp';
+const isInf = () => MODE === 'inf';
+const INF_LAST = 200;
+const curLast = () => isInf() ? INF_LAST : LAST;
+const INF_LS = 'galaxy_editor_inf';
+let infData = { levels: {}, scores: {} };                       // levels: N -> układ ręczny; scores: N -> wynik testu
+try { Object.assign(infData, JSON.parse(localStorage.getItem(INF_LS) || '{}')); } catch (e) { }
+async function infLoadDb() { if (!db) return; try { const d = await db.collection('nieskonczonosc').doc('A').get(); const v = d && (d.data ? d.data() : d); if (v && v.levels) infData = JSON.parse(JSON.stringify(v)); } catch (e) { } }
+function infSave() {
+  try { localStorage.setItem(INF_LS, JSON.stringify(infData)); } catch (e) { }
+  $('saveState').textContent = 'zapisywanie…'; clearTimeout(infSave.t);
+  infSave.t = setTimeout(async () => { if (!db) { $('saveState').textContent = 'zapisano w przeglądarce'; return; } try { await db.collection('nieskonczonosc').doc('A').set(JSON.parse(JSON.stringify(infData))); $('saveState').textContent = 'zapisano'; } catch (e) { $('saveState').textContent = 'zapisano tylko w przeglądarce'; } }, 900);
+}
+const IG = () => GW.__galaxy;
+const infLv = n => infData.levels[n] || IG().infGenerate(n);    // układ ręczny albo z generatora
+const infUnits = L => L.rows.reduce((a, r) => a + r.length, 0);
+const infRowW = r => r.reduce((a, q) => a + (q.g || 0) + q.s, 0);
+const infCols = L => Math.max(0, ...L.rows.map(infRowW));
+const SZ_NAME = s => s < 0.85 ? 'S' : s > 1.2 ? 'L' : 'M', SZ_VAL = { S: 0.7, M: 1, L: 1.4 };
+const DEF_ARM_I = { g: 2, m: 1 };
+const infTok = q => q.t + (q.a >= 0 ? q.a : DEF_ARM_I[q.t] || 0);
+const SHAPE_PL = { block: 'prostokąt', wedgeB: 'klin (szeroki tył)', wedgeF: 'klin (szeroki przód)', diamond: 'romb', checker: 'szachownica', twin: 'dwie grupy', pyrS: 'piramida wielkości (drobne z przodu)', pyrL: 'piramida wielkości (duże z przodu)', stripes: 'pasy wielkości', core: 'rdzeń z dużych', swarm: 'rój drobnych', giants: 'olbrzymy z przodu', hourglass: 'klepsydra', columns: 'słupy' };
+const RULE_PL = { role: 'role typów', mirror: 'lustro', center: 'specjalne w środku', edges: 'specjalne na skrzydłach', bands: 'pasy kategorii' };
+function infLabel(n) { const L = infLv(n), sc = infData.scores[n]; return `Poziom ${n} · ${infUnits(L)} myśl.${infData.levels[n] ? ' · ręczny' : ' · ' + (SHAPE_PL[L.shape] || L.shape)}${sc ? ' · ' + sc.value : ''}`; }
+function infRenderLvSel() {
+  let h = '';
+  for (let a = 0; a < INF_LAST / 10; a++) { h += `<optgroup label="Poziomy ${a * 10 + 1}–${a * 10 + 10}">`; for (let n = a * 10 + 1; n <= a * 10 + 10; n++) h += `<option value="${n}"${n === N ? ' selected' : ''}>${esc(infLabel(n))}</option>`; h += '</optgroup>'; }
+  $('lvSel').innerHTML = h;
+}
+const ICELL = 34;                                               // szerokość pola (myśliwiec M) w px
+let iSel = null;
+function infEdit() { if (!infData.levels[N]) infData.levels[N] = JSON.parse(JSON.stringify(IG().infGenerate(N))); delete infData.levels[N].shape; return infData.levels[N]; }
+function infChanged() { const s = infData.scores[N]; if (s) s.stale = true; infSave(); infRenderLvSel(); renderMap(); renderInf(); }
+function renderInf() {
+  closeIPick();
+  const L = infLv(N), W = Math.max(infCols(L), 1), g = $('igrid');
+  $('lvInfo').textContent = infData.levels[N] ? 'układ ręczny' : `generator: ${SHAPE_PL[L.shape] || L.shape} · ${RULE_PL[L.rule] || L.rule}`;
+  const off = 30, wpx = Math.max(15, W) * ICELL + off + 40;
+  g.innerHTML = '';
+  L.rows.forEach((row, ri) => {
+    const line = document.createElement('div'); line.className = 'iline'; line.style.width = wpx + 'px';
+    const hmax = Math.max(1, ...row.map(q => q.s)) * ICELL * 0.866; line.style.height = (hmax + 10) + 'px';
+    line.innerHTML = `<span class="rl">${ri + 1}</span>`;
+    let x = off + (Math.max(15, W) - infRowW(row)) / 2 * ICELL;
+    row.forEach((q, i) => {
+      x += (q.g || 0) * ICELL; const w = q.s * ICELL, el = document.createElement('div');
+      el.className = 'iunit' + (iSel && iSel[0] === ri && iSel[1] === i ? ' sel' : ''); el.style.left = (x + (q.s * ICELL - w) / 2) + 'px'; el.style.top = (5 + (hmax - w * 0.866) / 2) + 'px';
+      el.innerHTML = icon(infTok(q), w - 4); el.title = `${U[q.t].name} · pancerność ${q.a >= 0 ? q.a : 'domyślna'} · wielkość ${SZ_NAME(q.s)}${q.g ? ' · odstęp ' + q.g : ''}`;
+      el.onclick = e => { e.stopPropagation(); openIPick(e.currentTarget, ri, i); }; line.appendChild(el); x += w;
+    });
+    const add = document.createElement('button'); add.className = 'iadd'; add.textContent = '+'; add.title = 'Dodaj myśliwiec na końcu rzędu'; add.style.left = (x + 6) + 'px';
+    add.onclick = e => { e.stopPropagation(); const LL = infEdit(); LL.rows[ri].push({ t: 'f', a: 0, s: 1, g: 0 }); infChanged(); };
+    line.appendChild(add); g.appendChild(line);
+  });
+  // ostrzeżenia
+  const w = [], cols = infCols(L);
+  if (cols > 15.01) w.push(`Eskadra ma ${cols.toFixed(1).replace('.', ',')} pola szerokości – najwięcej 15.`);
+  if (L.rows.length > 8) w.push('Ponad 8 rzędów.');
+  if (L.rows.some((r, ri) => ri < L.rows.length - 1 && r.some(q => q.t === 'o'))) w.push('Tarczownik poza pierwszym rzędem – jego tarcza może zasłaniać inne myśliwce.');
+  if (!infUnits(L)) w.push('Eskadra jest pusta.');
+  $('iwarn').innerHTML = w.map(t => `<div class="warn">⚠ ${esc(t)}</div>`).join('');
+  // skład: plan z generatora / układ
+  const plan = IG().infComp(N), have = {}; L.rows.flat().forEach(q => have[q.t] = (have[q.t] || 0) + 1);
+  const ids = UNITS.map(u => u.ch).filter(c => have[c] || plan[INF_T[c]]);
+  $('icomp').innerHTML = '<table><tr><th>Typ</th><th>Plan</th><th>Układ</th></tr>' + ids.map(c => `<tr><td>${icon(c + '0', 14)} ${esc(U[c].name)}</td><td>${plan[INF_T[c]] || 0}</td><td style="${(have[c] || 0) !== (plan[INF_T[c]] || 0) ? 'color:#ffc61a' : ''}">${have[c] || 0}</td></tr>`).join('') + `<tr><th>Razem</th><th>${IG().infCount(N)}</th><th>${infUnits(L)}</th></tr></table>`;
+  // utrudnienia
+  const d = IG().infDiff(N), P = IG().diffParams(d), pct = v => Math.round(v * 100) + '%', pA = 1 - P.pB - P.pC;
+  const rowsD = [['Prędkość eskadry', '×' + (1 + 0.15 * d.speed).toFixed(2).replace('.', ',')], ['Salwa co', P.salvoInterval.toFixed(2).replace('.', ',') + ' s'], ['Strzelcy w salwie', P.salvoShooters], ['Celowane strzały', pct(P.aimedP)],
+    ['Nurkowanie co', P.diveInterval ? P.diveInterval.toFixed(1).replace('.', ',') + ' s' : '–'], ['Nurkowania A / B / kamikaze', P.diveInterval ? `${pct(pA)} / ${pct(P.pB)} / ${pct(P.pC)}` : '–'], ['Krok obniżania', d.descent], ['Falowanie', pct(P.waveAmpPct)],
+    ['Szybsze pociski', '+' + Math.round((P.bulletMult - 1) * 100) + '%'], ['Strzał przy oderwaniu', P.breakShot ? 'tak' : 'nie'], ['Przyspieszanie przy ubytku', P.attrition ? 'tak' : 'nie']];
+  $('idiff').innerHTML = '<table>' + rowsD.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(String(b))}</td></tr>`).join('') + '</table>';
+  $('bTest').disabled = testing || !gameReady || !infUnits(L);
+  showScore(infData.scores[N]);
+}
+const INF_T = { f: 'normal', g: 'gunner', m: 'medic', t: 'twin', s: 'split', u: 'slash', r: 'rocket', o: 'shield', k: 'cluster', i: 'miner', n: 'sniper' };
+function openIPick(el, ri, i) {
+  iSel = [ri, i]; document.querySelectorAll('.iunit.sel').forEach(x => x.classList.remove('sel')); el.classList.add('sel');
+  const L = infLv(N), q = L.rows[ri][i], pk = $('ipick'), tok = infTok(q);
+  let h = '<div class="small muted">Typ i pancerność</div><div class="tg">';
+  for (const u of UNITS) for (let a = 0; a <= 3; a++) { const t = u.ch + a; h += `<button data-t="${t}" title="${esc(u.name)} · pancerność ${a}" class="${t === tok ? 'on' : ''}">${icon(t, 24)}</button>`; }
+  h += '</div><div class="row"><span class="small muted">Wielkość</span>' + ['S', 'M', 'L'].map(z => `<button data-s="${z}" class="${SZ_NAME(q.s) === z ? 'on' : ''}">${z}</button>`).join('');
+  h += `<span class="sp"></span><span class="small muted">Odstęp przed</span><button data-g="-0.5">−</button><span>${(q.g || 0).toFixed(1).replace('.', ',')}</span><button data-g="0.5">+</button></div>`;
+  h += '<div class="row"><button data-act="ins">Wstaw przed</button><button data-act="dup">Wstaw za</button><span class="sp"></span><button data-act="del" class="danger">Usuń</button></div>';
+  pk.innerHTML = h; pk.style.display = 'flex';
+  const b = el.getBoundingClientRect(); pk.style.left = Math.max(8, Math.min(b.left + window.scrollX - 8, window.scrollX + innerWidth - pk.offsetWidth - 8)) + 'px'; pk.style.top = (b.bottom + window.scrollY + 6) + 'px';
+  pk.onclick = e => e.stopPropagation();
+  pk.querySelectorAll('button').forEach(bt => bt.onclick = e => {
+    e.stopPropagation(); const LL = infEdit(), row = LL.rows[ri], qq = row[i];
+    if (bt.dataset.t) { qq.t = bt.dataset.t[0]; qq.a = +bt.dataset.t.slice(1); if (qq.a === (DEF_ARM_I[qq.t] || 0) && qq.t !== 'f') qq.a = -1; }
+    else if (bt.dataset.s) qq.s = SZ_VAL[bt.dataset.s];
+    else if (bt.dataset.g) qq.g = Math.max(0, Math.min(6, (qq.g || 0) + +bt.dataset.g));
+    else if (bt.dataset.act === 'del') { row.splice(i, 1); if (!row.length) LL.rows.splice(ri, 1); iSel = null; }
+    else if (bt.dataset.act === 'ins') { row.splice(i, 0, { t: qq.t, a: qq.a, s: qq.s, g: 0 }); }
+    else if (bt.dataset.act === 'dup') { row.splice(i + 1, 0, { t: qq.t, a: qq.a, s: qq.s, g: 0 }); }
+    infChanged(); if (iSel && bt.dataset.act !== 'del') { const els = document.querySelectorAll('#igrid .iline')[ri]?.querySelectorAll('.iunit'); if (els && els[i]) openIPick(els[i], ri, i); }
+  });
+}
+function closeIPick() { const pk = $('ipick'); if (pk) pk.style.display = 'none'; }
+document.addEventListener('click', e => { if (!e.target.closest('#ipick') && !e.target.closest('.iunit')) { closeIPick(); if (iSel) { iSel = null; document.querySelectorAll('.iunit.sel').forEach(x => x.classList.remove('sel')); } } });
+$('iReroll').onclick = () => { const v = ((infData.levels[N] && infData.levels[N].variant) || 0) + 1; const L = JSON.parse(JSON.stringify(IG().infGenerate(N, v))); infData.levels[N] = L; toast(`Nowy układ: ${SHAPE_PL[L.shape] || L.shape}, ${RULE_PL[L.rule] || L.rule}`); infChanged(); };
+$('iRestore').onclick = async () => { if (!infData.levels[N]) return; if (!await ask(`Usunąć zmiany poziomu ${N} i wrócić do układu z generatora?`)) return; delete infData.levels[N]; infChanged(); };
+$('iAddRow').onclick = () => { const L = infEdit(); if (L.rows.length >= 8) { toast('Najwyżej 8 rzędów.'); return; } L.rows.unshift([{ t: 'f', a: 0, s: 1, g: 0 }]); infChanged(); };
+$('iDelRow').onclick = () => { const L = infEdit(); if (L.rows.length <= 1) return; L.rows.shift(); infChanged(); };
+function pushInf() { const G = IG(); G.clearInfLayouts(); G.setUpgrades(UPGSEL); for (const n in infData.levels) G.setInfLayout(+n, JSON.parse(JSON.stringify(infData.levels[n]))); G.infMode = true; }
+function setMode(m) {
+  MODE = m; closePick(); closeIPick(); N = Math.min(N, curLast());
+  document.querySelectorAll('.cOnly').forEach(el => el.style.display = isInf() ? 'none' : '');
+  if (!isInf() && !db) $('bSend').style.display = ''; else if (!isInf()) $('bSend').style.display = 'none';
+  $('mapTitle').textContent = isInf() ? 'Mapa trudności · Nieskończoność 1–200' : 'Mapa trudności kampanii';
+  if (GW) GW.__galaxy.infMode = isInf();
+  renderAll();
+}
+$('modeSel').onchange = e => setMode(e.target.value);
+
 // ---------------- start ----------------
 (async () => {
   $('grid').innerHTML = '<div class="muted">Wczytywanie gry i kampanii…</div>';
   renderUpg();
   await initGame();
-  await loadCamps();
+  await loadCamps(); await infLoadDb();
   gameReady = true; $('testState').textContent = 'Gotowy do testu.';
   if (!db) $('bSend').style.display = '';
   renderAll();

@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.88.1',
+  version: 'v0.89.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -545,7 +545,197 @@ const campGrid = N => { if (CAMP_OVERRIDE[N]) return CAMP_OVERRIDE[N].slice(); c
 const campCols = grid => Math.max(...grid.map(r => [...r].filter(ch => ch !== '.').length));
 const campSize = grid => CAMP_SIZES.find(s => campCols(grid) <= s[0]) || CAMP_SIZES[CAMP_SIZES.length - 1];
 // v0.44.0: ostatnia fala – pełny prostokąt 15 × 5, typy losowe; Tarczownicy tylko w pierwszym rzędzie (CFG.finalShieldCols)
-const isFinal = N => isCampaign() && N === CFG.finalLevel;
+const isFinal = N => isCampaign() && !INF && N === CFG.finalLevel;
+// ---------- v0.89.0: tryb Nieskończoność (decyzje 297–303) – osobna „kampania” od poziomu 1, układy z generatora (ziarno = numer poziomu) ----------
+let INF = false;                                               // gra w trybie Nieskończoność
+const INF_OVR = {};                                            // edytor: układy podstawione ręcznie (N -> układ)
+const INF_CACHE = {};
+const INF_SZ = { S: 0.7, M: 1, L: 1.4 };                       // wielkości myśliwców w eskadrze (× wielkość bazowa)
+const INF_CH = { f: 'normal', g: 'gunner', m: 'medic', t: 'twin', s: 'split', u: 'slash', r: 'rocket', o: 'shield', k: 'cluster', i: 'miner', n: 'sniper' };
+const INF_TYPE_CH = Object.fromEntries(Object.entries(INF_CH).map(([c, t]) => [t, c]));
+// wejście typów (decyzja 299) i kategorie trudności (decyzja 298)
+const INF_ENTRY = { gunner: 2, medic: 7, twin: 13, split: 18, slash: 24, rocket: 29, shield: 35, cluster: 40, miner: 46, sniper: 51 };
+const INF_CAT = { gunner: 1, medic: 1, twin: 1, split: 2, slash: 2, rocket: 2, shield: 3, cluster: 3, miner: 3, sniper: 4 };
+// skład eskadry – punkty kontrolne [poziom, K0, K1, K2, K3, K4] (decyzja 300)
+const INF_COMP = [[1, 9, 0, 0, 0, 0], [2, 11, 3, 0, 0, 0], [10, 18, 8, 0, 0, 0], [25, 22, 10, 8, 0, 0], [50, 23, 13, 12, 8, 1], [100, 25, 17, 17, 15, 8], [200, 24, 24, 24, 30, 18]];
+const INF_MAXW = 15, INF_MAXR = 8;                             // największa eskadra: 15 × 8 pól (wielkość M)
+const infCount = N => N >= 200 ? 120 : Math.round(9 + 111 * Math.pow((N - 1) / 199, 0.6));   // decyzja 299, wariant A
+function infRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function apportion(total, w) {                                 // podział liczby całkowitej proporcjonalnie do wag (największe reszty)
+  const s = w.reduce((a, b) => a + b, 0); if (!s || total <= 0) return w.map(() => 0);
+  const raw = w.map(v => v * total / s), out = raw.map(Math.floor); let left = total - out.reduce((a, b) => a + b, 0);
+  raw.map((v, i) => [v - out[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0 && w[i] > 0) { out[i]++; left--; } });
+  return out;
+}
+// liczba myśliwców każdego typu na poziomie N
+function infComp(N) {
+  const tot = infCount(N), M = Math.min(N, 200);
+  let a = INF_COMP[0], b = INF_COMP[0];
+  for (let i = 0; i < INF_COMP.length; i++) { if (INF_COMP[i][0] <= M) a = INF_COMP[i]; if (INF_COMP[i][0] >= M) { b = INF_COMP[i]; break; } }
+  const t = b[0] === a[0] ? 0 : (M - a[0]) / (b[0] - a[0]), cat = [1, 2, 3, 4, 5].map(k => a[k] + (b[k] - a[k]) * t);
+  const types = k => Object.keys(INF_CAT).filter(id => INF_CAT[id] === k && INF_ENTRY[id] <= N).sort((x, y) => INF_ENTRY[x] - INF_ENTRY[y]);
+  for (let k = 1; k <= 4; k++) if (!types(k).length) { cat[0] += cat[k]; cat[k] = 0; }
+  const cnt = apportion(tot, cat), out = { normal: cnt[0] };
+  for (let k = 1; k <= 4; k++) {
+    const ids = types(k); if (!ids.length) continue;
+    const w = ids.map(id => clamp((N - INF_ENTRY[id] + 1) / 8, 0.3, 1)), al = apportion(cnt[k], w);
+    ids.forEach((id, i) => { const cap = 3 + 2 * (N - INF_ENTRY[id]); if (al[i] > cap) { const ex = al[i] - cap; al[i] = cap; const j = ids.findIndex((q, jj) => jj !== i && 3 + 2 * (N - INF_ENTRY[q]) > al[jj]); if (j >= 0) al[j] += ex; else out.normal += ex; } });
+    ids.forEach((id, i) => {                                   // nowy typ na poziomie wejścia: 2–3 sztuki (z innych typów kategorii, potem ze zwykłych)
+      if (INF_ENTRY[id] !== N) return; let need = 2 + N % 2 - al[i];
+      while (need > 0) { let j = -1, mx = 0; ids.forEach((q, jj) => { if (jj !== i && al[jj] > mx) { mx = al[jj]; j = jj; } }); if (j >= 0 && mx > 1) al[j]--; else if (out.normal > 1) out.normal--; else break; al[i]++; need--; }
+    });
+    ids.forEach((id, i) => { out[id] = al[i]; });
+  }
+  return out;
+}
+// utrudnienia poziomu N (decyzje 302–303): do L50 jednym tempem do dzisiejszych limitów, potem +25% limitu co 50 poziomów
+const INF_LIM = { speed: 14, descent: 20, wave: 20, salvo: 15, aimed: 21, diveA: 21, diveB: 11, kamikaze: 11, bulletSpeed: 6 };
+function infDiff(N) {
+  const d = emptyDiff(), seg = Math.floor(Math.max(0, N - 51) / 50);
+  const f = N <= 50 ? (N - 1) / 49 : 1 + 0.25 * seg + 0.25 * (N - 50 - 50 * seg) / 50;
+  for (const k in INF_LIM) d[k] = Math.round(INF_LIM[k] * f);
+  d.salvoShooters = N >= 250 ? 4 : N >= 150 ? 3 : Math.round(2 * Math.min(1, (N - 1) / 49));
+  d.breakShot = N >= 38 ? 1 : 0; d.attrition = N >= 45 ? 1 : 0; d.reinf = 0;
+  if (N > 50) {                                                // nurkowanie A: co 4 s od L51, 3 s od L101, 2 s od L151, 1 s od L200; proporcje nurkowań 20/55/25 → 30/30/40 na L200
+    d.infDiveInt = N >= 200 ? 1 : N >= 151 ? 2 : N >= 101 ? 3 : 4;
+    const u = clamp((N - 50) / 150, 0, 1); d.infPB = 0.55 - 0.25 * u; d.infPC = 0.25 + 0.15 * u;
+  }
+  d.size = infLayoutFor(N).stage - 1;
+  return d;
+}
+// ---- kształty eskadry: rzędy od przodu, w rzędzie miejsca { s: wielkość, g: odstęp przed miejscem (w polach) } ----
+const INF_SHAPES = {
+  block:    { w: 3, R: n => Math.ceil(Math.sqrt(n / 2.2)), prof: () => 1 },
+  wedgeB:   { w: 2, R: n => Math.ceil(Math.sqrt(n / 2)), prof: (r, R) => 1 + r * 2 },                      // klin – najszerzej z tyłu
+  wedgeF:   { w: 2, R: n => Math.ceil(Math.sqrt(n / 2)), prof: (r, R) => 1 + (R - 1 - r) * 2 },              // klin – najszerzej z przodu
+  diamond:  { w: 2, R: n => Math.max(3, Math.ceil(Math.sqrt(n / 1.4))), prof: (r, R) => 1 + (R - 1) / 2 - Math.abs(r - (R - 1) / 2) },
+  checker:  { w: 2, R: n => Math.ceil(Math.sqrt(n / 1.3)), prof: (r) => r % 2 ? 0.9 : 1, holes: () => true },
+  twin:     { w: 2, R: n => Math.ceil(Math.sqrt(n / 2.2)), prof: () => 1, split: () => 3 },                 // dwie grupy z przerwą
+  pyrS:     { w: 2, R: n => Math.ceil(Math.sqrt(n / 2)), prof: (r, R) => R - r, size: (r, R) => r < R / 3 ? 'S' : r < 2 * R / 3 ? 'M' : 'L' },   // z przodu drobne, z tyłu duże
+  pyrL:     { w: 1, R: n => Math.ceil(Math.sqrt(n / 2)), prof: (r, R) => 1 + r, size: (r, R) => r < R / 3 ? 'L' : r < 2 * R / 3 ? 'M' : 'S' },   // z przodu duże, z tyłu drobne
+  stripes:  { w: 2, R: n => Math.ceil(Math.sqrt(n / 2)), prof: (r) => r % 2 ? 1.4 : 1, size: r => r % 2 ? 'S' : 'M' },
+  core:     { w: 2, R: n => Math.ceil(Math.sqrt(n / 2.2)), prof: () => 1, core: true },                     // środek z dużych, boki z drobnych
+  swarm:    { w: 1, min: 30, R: n => Math.ceil(Math.sqrt(n / 2.8)), prof: () => 1, size: () => 'S' },     // rój drobnych
+  giants:   { w: 1, R: n => Math.ceil(Math.sqrt(n / 2.2)) + 1, prof: (r, R) => r === 0 ? 0.35 : 1, size: r => r === 0 ? 'L' : 'M' },   // olbrzymy z przodu
+  hourglass:{ w: 1, min: 14, R: n => Math.max(4, Math.ceil(Math.sqrt(n / 1.6))), prof: (r, R) => 1 + Math.abs(r - (R - 1) / 2) },
+  columns:  { w: 1, min: 12, R: n => Math.ceil(Math.sqrt(n / 2)), prof: () => 1, pillars: () => 2 },        // słupy po 2 z przerwami
+};
+function infRowCap(sh, r, R, sz) {                             // ile miejsc zmieści się w rzędzie
+  const s = INF_SZ[sz], k = sh.holes ? Math.floor((INF_MAXW / s + 1) / 2) : sh.split ? Math.floor((INF_MAXW - sh.split()) / s) : sh.pillars ? Math.floor((INF_MAXW + 1) / (s * 2 + 1) * 2) : Math.floor(INF_MAXW / s);
+  return Math.max(1, k);
+}
+function infShape(n, rng, name) {
+  const sh = INF_SHAPES[name];
+  for (let R = clamp(sh.R(n), 1, INF_MAXR); R <= INF_MAXR; R++) {
+    const szs = [...Array(R)].map((_, r) => sh.size ? sh.size(r, R) : 'M'), caps = szs.map((sz, r) => infRowCap(sh, r, R, sz));
+    if (caps.reduce((a, b) => a + b, 0) < n) continue;
+    let w = [...Array(R)].map((_, r) => Math.max(0.05, sh.prof(r, R))), cnt = apportion(n, w);
+    for (let it = 0; it < 50; it++) {                          // nadmiar ponad pojemność rzędu – do rzędów z miejscem
+      let ex = 0; cnt = cnt.map((c, r) => { if (c > caps[r]) { ex += c - caps[r]; return caps[r]; } return c; });
+      if (!ex) break; for (let r = 0; r < R && ex; r++) while (cnt[r] < caps[r] && ex) { cnt[r]++; ex--; }
+    }
+    if (cnt.reduce((a, b) => a + b, 0) !== n) continue;
+    return cnt.map((k, r) => infRow(sh, k, szs[r], rng)).filter(row => row.length);
+  }
+  return infShape(n, rng, n > INF_MAXW * INF_MAXR * 0.9 ? 'swarm' : 'block');
+}
+function infRow(sh, k, sz, rng) {
+  const s = INF_SZ[sz], row = [];
+  if (sh.core && k >= 5) {                                     // środek: do 3 dużych, boki drobne
+    const c = k % 2 ? Math.min(3, k - 2) : 2, side = (k - c) / 2;
+    const L = Math.floor(side), Rr = k - c - L;
+    for (let i = 0; i < L; i++) row.push({ s: INF_SZ.S, g: 0 }); for (let i = 0; i < c; i++) row.push({ s: INF_SZ.L, g: 0 }); for (let i = 0; i < Rr; i++) row.push({ s: INF_SZ.S, g: 0 });
+    return row;
+  }
+  for (let i = 0; i < k; i++) {
+    let g = 0;
+    if (sh.holes && i) g = s;
+    if (sh.split && i === Math.floor(k / 2) && k > 1) g = sh.split();
+    if (sh.pillars && i && i % sh.pillars() === 0) g = s;
+    row.push({ s, g });
+  }
+  return row;
+}
+// ---- rozmieszczenie typów w kształcie ----
+const INF_RULES = ['role', 'role', 'mirror', 'center', 'edges', 'bands'];
+function infPlace(rows, comp, rng, rule, N) {
+  const slots = [];                                            // x – środek miejsca względem środka rzędu (w polach)
+  rows.forEach((row, r) => { const W = row.reduce((a, q) => a + q.g + q.s, 0); let x = -W / 2; row.forEach((q, i) => { x += q.g; slots.push({ r, i, x: x + q.s / 2, s: q.s, t: null, a: -1 }); x += q.s; }); });
+  const R = rows.length, mir = q => slots.find(o => o !== q && o.r === q.r && !o.t && Math.abs(o.x + q.x) < 0.05);
+  const target = { 1: 0.35, 2: 0.6, 3: 0.15, 4: 0.95 };          // pasy: 0 = przód, 1 = tył
+  const score = (q, id) => {
+    const rr = R > 1 ? q.r / (R - 1) : 0, ax = Math.abs(q.x), jit = rng() * 0.01;
+    if (id === 'shield') return q.r === 0 && q.s === 1 ? ax + jit : 1e6;   // Tarczownik – tylko pierwszy rząd, wielkość M
+    if (rule === 'center') return ax + rr * 0.5 + jit;
+    if (rule === 'edges') return -ax + rr * 0.5 + jit;
+    if (rule === 'bands') return Math.abs(rr - target[INF_CAT[id]]) * 10 + ax * 0.05 + jit;
+    if (rule === 'mirror') return rng();
+    if (id === 'sniper' || id === 'miner') return -rr * 10 + ax * 0.1 + jit;                       // z tyłu
+    if (id === 'cluster') return -rr * 5 + jit;
+    if (id === 'medic') return Math.abs(rr - 0.5) * 5 + ax * 0.2 + jit;                             // środek eskadry
+    return rng();
+  };
+  const order = ['shield', 'sniper', 'miner', 'cluster', 'medic', 'rocket', 'slash', 'split', 'twin', 'gunner'];
+  for (const id of order) {
+    let n = comp[id] || 0; if (!n) continue;
+    const free = () => slots.filter(q => !q.t).sort((a, b) => score(a, id) - score(b, id));
+    while (n > 0) {
+      const q = free()[0]; if (!q || score(q, id) >= 1e6) break;
+      q.t = id; n--;
+      const m = n > 0 && mir(q); if (m && score(m, id) < 1e6) { m.t = id; n--; }
+    }
+    if (n > 0 && id === 'shield') comp.cluster = (comp.cluster || 0) + n;   // brak miejsca w pierwszym rzędzie – zamiast Tarczownika Kasetowy
+  }
+  const rest = slots.filter(q => !q.t); rest.forEach(q => q.t = 'normal');
+  // pancerność zwykłych myśliwców (decyzja 300): 1 kropka od L15, 2 od L40, 3 od L70; na L200 prawie każdy pancerny
+  const p = N < 15 ? 0 : 0.1 + 0.85 * clamp((N - 15) / 185, 0, 1), p2 = N < 40 ? 0 : 0.7 * clamp((N - 40) / 80, 0, 1), p3 = N < 70 ? 0 : 0.6 * clamp((N - 70) / 130, 0, 1);
+  const nArm = Math.round(rest.length * p), armRule = rng() < 0.5 ? 'front' : 'mirror';
+  const arm = rest.slice().sort((a, b) => armRule === 'front' ? a.r - b.r || Math.abs(a.x) - Math.abs(b.x) : rng() - 0.5);
+  const n3 = Math.round(nArm * p3), n2 = Math.round(nArm * p2);
+  arm.slice(0, nArm).forEach((q, i) => { q.a = i < n3 ? 3 : i < n3 + Math.max(0, n2 - n3) ? 2 : 1; });
+  rest.forEach(q => { if (q.a < 0) q.a = 0; });
+  return slots;
+}
+// układ poziomu N: { rows: [[{ t, a, s, g }]] } – rzędy od tyłu (góra) do przodu, jak w edytorze; t – znak typu, a – pancerność (−1 = domyślna typu)
+function infGenerate(N, variant = 0) {
+  const rng = infRng(N * 7919 + variant * 104729 + 17), n = infCount(N), comp = infComp(N);
+  const names = Object.keys(INF_SHAPES).filter(k => !INF_SHAPES[k].min || n >= INF_SHAPES[k].min);
+  const wsum = names.reduce((a, k) => a + INF_SHAPES[k].w, 0); let pick = rng() * wsum, name = names[0];
+  for (const k of names) { pick -= INF_SHAPES[k].w; if (pick <= 0) { name = k; break; } }
+  if (N <= 3) name = ['block', 'wedgeF', 'diamond'][N - 1];       // pierwsze poziomy – spokojne kształty
+  const rows = infShape(n, rng, name), rule = INF_RULES[Math.floor(rng() * INF_RULES.length)], slots = infPlace(rows, comp, rng, rule, N);
+  const out = rows.map(() => []);
+  slots.forEach(q => out[q.r][q.i] = { t: INF_TYPE_CH[q.t], a: q.t === 'normal' ? q.a : -1, s: q.s, g: rows[q.r][q.i].g });
+  return { rows: out.reverse(), shape: name, rule, variant };
+}
+const infRowW = row => row.reduce((a, q) => a + (q.g || 0) + q.s, 0);
+function infLayoutFor(N) {                                     // układ do gry (edytor może go podmienić) + wielkość bazowa i etap
+  const L = INF_OVR[N] || INF_CACHE[N] || (INF_CACHE[N] = infGenerate(N));
+  const cols = Math.max(1, ...L.rows.map(infRowW)), k = cols <= 5 ? 1 : cols > 15 ? 0.44 * 15 / cols : (() => { const P = [[5, 1], [7, 0.8], [9, 0.65], [11, 0.57], [13, 0.5], [15, 0.44]]; for (let i = 1; i < P.length; i++) if (cols <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (cols - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return 0.44; })();
+  const st = (CAMP_SIZES.find(s => Math.ceil(cols - 0.01) <= s[0]) || CAMP_SIZES[CAMP_SIZES.length - 1])[2];
+  return { L, cols, k, stage: st };
+}
+// myśliwce w szyku z układu (rząd 0 = przód); f.scale – wielkość względem g.fw
+function infFighters(L, fw, fh, gap) {
+  const rows = L.rows.slice().reverse(), cell = fw + gap, out = [];
+  const W = Math.max(...rows.map(infRowW)) * cell - gap;
+  let y = 0, prevH = 0;
+  rows.forEach((row, r) => {
+    const h = Math.max(...row.map(q => q.s), 0.5) * (fh + gap);
+    if (r) y -= prevH / 2 + h / 2; prevH = h;
+    let x = -(infRowW(row) * cell - gap) / 2;
+    for (const q of row) {
+      x += (q.g || 0) * cell; const cx = x + q.s * cell / 2 - gap / 2; x += q.s * cell;
+      const f = { sx: W / 2 + cx, sy: y, x: 0, y: -fh * 2, state: 'dead', hidden: true, et: 0, delay: 0, path: null, dt: 0, anchor: 'formation',
+        reinf: false, type: 'normal', hp: 1, maxHp: 1, gunT: 0, dive: null, scale: q.s };
+      const t = INF_CH[q.t] || 'normal'; if (t !== 'normal') initType(f, t);
+      if (q.a >= 0) f.hp = f.maxHp = clamp(q.a, 0, CFG.armorMax) + 1;
+      out.push(f);
+    }
+  });
+  return { fighters: out, W, H: -y };
+}
+
 function finalGrid() {
   const POOL = 'fff1234ggmtsukr', FRONT = 'ff12gt', pick = str => str[Math.floor(Math.random() * str.length)];
   const rows = [];
@@ -572,6 +762,11 @@ function campaignDiff(N) {
 }
 // Utrudnienia poziomu N: kampania – stała tabela, dotychczasowa – losowanie
 function levelDraw(d, N) {
+  if (INF) {                                                   // v0.89.0: Nieskończoność – utrudnienia z krzywej, nowości: wchodzące typy
+    const before = { ...d }; for (const k of ['infDiveInt', 'infPB', 'infPC']) delete d[k]; Object.assign(d, infDiff(N));
+    const up = DIFF.filter(x => x.cat !== 'T' && x.id !== 'size' && d[x.id] > (before[x.id] || 0)).map(x => x.id);
+    return [...Object.keys(INF_ENTRY).filter(id => INF_ENTRY[id] === N), ...up];
+  }
   if (!isCampaign()) return drawDifficulty(d, N);
   const before = { ...d }; Object.assign(d, campaignDiff(N));
   // v0.42.4: na ekranie przejścia – utrudnienia, które wzrosły względem poprzedniego poziomu, i nowości (nowy typ, posiłki)
@@ -620,14 +815,14 @@ function diffParams(d) {
     waveAmpPct:    0.03 * d.wave,                                    // × wysokość myśliwca (od v0.9.12: 3% na krok, maks. 60%)
     salvoInterval: CFG.baseSalvoInterval / (1 + (CFG.baseSalvoInterval / CFG.minSalvoInterval - 1) / 15 * d.salvo),   // od v0.15.1: 15 kroków od 5 s do 3 s
     attrition:     d.attrition > 0,
-    aimedP:        d.aimed ? 0.10 + 0.02 * (d.aimed - 1) : 0,
-    diveInterval:  d.diveA ? 15 - 0.5 * (d.diveA - 1) : 0,
+    aimedP:        d.aimed ? Math.min(1, 0.10 + 0.02 * (d.aimed - 1)) : 0,   // v0.89.0: maks. 100%
+    diveInterval:  d.infDiveInt || (d.diveA ? Math.max(1, 15 - 0.5 * (d.diveA - 1)) : 0),   // v0.89.0: Nieskończoność od L51 – odstęp z tabeli (decyzja 303)
     gunners:       d.gunner,
     types:         Object.fromEntries(TYPES.map(t => [t.id, d[t.id] || 0])),
     reinfEvery:    d.reinf ? 6 - d.reinf : 0,                        // 5, 4, 3
-    speedMult:     d.speed ? Math.min(3, 1 + 0.15 * d.speed) : 1,
-    pB:            d.diveB ? 0.25 + 0.03 * (d.diveB - 1) : 0,          // 25% → 55%, A zawsze min. 20%
-    pC:            d.kamikaze ? 0.15 + 0.01 * (d.kamikaze - 1) : 0,
+    speedMult:     d.speed ? Math.min(INF ? 99 : 3, 1 + 0.15 * d.speed) : 1,   // v0.89.0: w Nieskończoności bez limitu ×3
+    pB:            d.infPB ?? (d.diveB ? 0.25 + 0.03 * (d.diveB - 1) : 0),          // 25% → 55%, A zawsze min. 20%; v0.89.0: Nieskończoność od L51 – z tabeli
+    pC:            d.infPC ?? (d.kamikaze ? 0.15 + 0.01 * (d.kamikaze - 1) : 0),
     stage:         1 + d.size,
     salvoShooters: 1 + d.salvoShooters,
     breakShot:     d.breakShot > 0,
@@ -836,21 +1031,24 @@ function setupLevel() {
   const P = g.P = diffParams(g.diff);
   if (g.test) { for (const k in P.types) P.types[k] = 0; P.gunners = 0; }   // v0.21.0: test – bez typów z utrudnień (boss: eskorta ze zwykłych myśliwców)
   const testF = g.test && g.test.unit !== 'boss';
-  if (!testF && g.level % CFG.bossEvery === 0) { if (isBossG()) setupBossG(); else setupBossLevel(); return; }
+  if (!testF && !INF && g.level % CFG.bossEvery === 0) { if (isBossG()) setupBossG(); else setupBossLevel(); return; }   // v0.89.0: w Nieskończoności bez bossów
   g.boss = null;
   const st = testF ? testStage() : STAGES[P.stage - 1];
-  const grid = !testF && isCampaign() ? (isFinal(g.level) ? finalGrid() : campGrid(g.level)) : null;   // v0.41.0: kampania – układ z tabeli; v0.44.0: ostatnia fala
+  const IL = !testF && INF ? infLayoutFor(g.level) : null;   // v0.89.0: Nieskończoność – układ z generatora (mieszane wielkości)
+  const grid = !testF && !IL && isCampaign() ? (isFinal(g.level) ? finalGrid() : campGrid(g.level)) : null;   // v0.41.0: kampania – układ z tabeli; v0.44.0: ostatnia fala
   if (!testF && isFinal(g.level)) equipFull();                // v0.44.0: pełne uzbrojenie także przy kontynuacji od ostatniej fali
-  const fw = g.sw * (grid ? campSize(grid)[1] : st.size), fh = fw * Math.sqrt(3) / 2, gap = fw * CFG.gapPct;
+  const fw = g.sw * (IL ? IL.k : grid ? campSize(grid)[1] : st.size), fh = fw * Math.sqrt(3) / 2, gap = fw * CFG.gapPct;
   g.fw = fw; g.fh = fh;
   g.enemyShotSpeed = g.FH / CFG.shotCrossTime * CFG.enemyShotSpeedFactor * (P.bulletMult || 1);
   const widest = Math.max(...st.rows);
-  g.formW = grid ? (grid[0].length - 1) * (fw + gap) / 2 + fw : widest * fw + (widest - 1) * gap;
-  const nRows = grid ? grid.length : st.rows.length;
+  const IF = IL ? infFighters(IL.L, fw, fh, gap) : null;
+  g.formW = IF ? IF.W : grid ? (grid[0].length - 1) * (fw + gap) / 2 + fw : widest * fw + (widest - 1) * gap;
+  const nRows = grid ? grid.length : st.rows.length, spanY = IF ? IF.H : (nRows - 1) * (fh + gap);
 
   // Miejsca w szyku (rząd 0 = dolny)
-  const fighters = [];
-  if (grid) grid.slice().reverse().forEach((row, r) => [...row].forEach((ch, i) => {
+  const fighters = IF ? IF.fighters : [];
+  if (IF) { }
+  else if (grid) grid.slice().reverse().forEach((row, r) => [...row].forEach((ch, i) => {
     if (ch === '.') return;
     const f = { sx: fw / 2 + i * (fw + gap) / 2, sy: -r * (fh + gap), x: 0, y: -fh * 2,
       state: 'dead', hidden: true, et: 0, delay: 0, path: null, dt: 0, anchor: 'formation',
@@ -879,11 +1077,11 @@ function setupLevel() {
       P.pB = g.test.unit === 'diveB' ? 1 : 0; P.pC = g.test.unit === 'kamikaze' ? 1 : 0;
     }
   }
-  else if (!grid) assignTypes(fighters, P);
+  else if (!grid && !IF) assignTypes(fighters, P);
   // Pancerność (od v0.13.0, utrudnienie domyślne, bez komunikatu): na poziomie N do rozdzielenia N − 1 poziomów pancerności
   // między zwykłe myśliwce eskadry – najpierw każdy dostaje 1, potem 2 … (maks. 5); poziom p = p dodatkowych trafień (kropki)
   const normals = shuffle(fighters.filter(f => f.type !== 'gunner' && f.type !== 'medic'));   // od v0.15.0 pancerność także dla nowych typów (poza medykiem)
-  let pts = grid ? 0 : Math.min(Math.max(0, g.level - 1), normals.length * CFG.armorMax);   // v0.41.0: kampania – pancerność z tabeli
+  let pts = grid || IF ? 0 : Math.min(Math.max(0, g.level - 1), normals.length * CFG.armorMax);   // v0.41.0: kampania – pancerność z tabeli
   for (let lv = 1; lv <= CFG.armorMax && pts > 0; lv++) for (const f of normals) { if (pts <= 0) break; f.hp = f.maxHp = lv + 1; pts -= 1; }
 
   g.fighters = fighters;
@@ -892,7 +1090,7 @@ function setupLevel() {
   // v0.16.3 (uwagi testerów): górny rząd tuż pod przyciskami pauzy i dźwięku – odstęp od górnej ramki ≈ wysokość przycisku
   // (z marginesem i miejscem na kropki pancerności); nigdy niżej niż dotychczas (dolny rząd na 70% wysokości)
   const topGap = (BTN.size + 2 * BTN.inset) / scale + g.fw * (CFG.hitDotPct + 2 * CFG.hitDotGapPct);
-  g.formY = Math.min(g.FH * (1 - CFG.formationBottomFromBottom) - fh / 2, topGap + fh / 2 + (nRows - 1) * (fh + gap)); g.dropLeft = 0;
+  g.formY = Math.min(g.FH * (1 - CFG.formationBottomFromBottom) - fh / 2, topGap + fh / 2 + spanY); g.dropLeft = 0;
   g.dir = 1;
   g.wavePhase = 0; g.waveY = 0; g.waveAmp = 0;
   g.step = P.descentPct / 100 * g.initialDistance;
@@ -1330,7 +1528,8 @@ function regroup() {
   launchFighters(list, false);
 }
 
-function startGame(level, resume = null) {
+function startGame(level, resume = null, inf = false) {
+  INF = !!inf; if (INF) resume = null;                        // v0.89.0: Nieskończoność – osobna gra od poziomu 1
   TRAIN_NOW = null; trainOpen = null;
   boardOpen = false; statsOpen = false; achOpen = false; hint = null; menuReset();
   paused = false;
@@ -1340,7 +1539,7 @@ function startGame(level, resume = null) {
   g.gid = Date.now().toString(36); g.startLevel = g.level;   // v0.45.0: dane testowe – numer gry
   g.cpStart = START_LEVEL === 1 && level > 1 && (resume ? !!resume.cp : true);   // v0.71.0: gra od poziomu (punkt kontynuacji) – bez rankingu świata
   // kontynuacja po bossie: start z zapamiętanym wynikiem; progi dodatkowych statków przesunięte bez przyznawania statków
-  if (START_LEVEL === 1 && level > 1 && (resume || level <= checkpoint)) {
+  if (!INF && START_LEVEL === 1 && level > 1 && (resume || level <= checkpoint)) {
     const sc = resume ? resume.score : cpScore(level);       // v0.46.0: wynik dla wybranego poziomu (albo z zapisu kontynuacji)
     g.score = sc; ST().startScore = sc; ST().startLevel = level;   // v0.39.2: statystyki – wynik, z którym zaczęto
     if (resume && resume.ex) [g.extraLeft, g.extraNeed, g.extraGap] = resume.ex;   // v0.51.2: licznik nowego statku z zapisu (mógł stać przy pełnym zapasie)
@@ -1358,6 +1557,7 @@ function startGame(level, resume = null) {
 
 function endGame() {
   if (state === 'end') return;
+  if (g && INF) { flushPool(); endInfo = { level: g.level, score: g.score, newRecord: false, inf: true }; state = 'end'; endShownAt = performance.now(); return; }   // v0.89.0: Nieskończoność – na razie bez rankingu i statystyk
   if (g && g.train) { trainEnd(!!g.trainDone); return; }   // v0.55.0: trening – własny ekran wyniku                         // v0.30.0: tylko raz (wynik zapisuje się do „Twoich”)
   clearResume();                                             // v0.46.0: po końcu gry „Kontynuuj” znika
   teleLevelEnd('gameover');                                  // v0.45.0
@@ -2086,7 +2286,7 @@ function updateDive(f, dt) {
 }
 
 function saveResume() {                                     // v0.46.0: zapis na starcie poziomu (do „Kontynuuj”)
-  if (!g || g.test || g.train || START_LEVEL > 1) return;
+  if (!g || g.test || g.train || INF || START_LEVEL > 1) return;
   resumeSave = { level: g.level, score: g.score, reserve: g.reserve, ex: [g.extraLeft, g.extraNeed, g.extraGap], pods: g.pods ? { ...g.pods } : null, rapid: g.rapid || 0,
     rapidSlots: g.rapidSlots || CFG.rapidSlotsBase, shrunk: !!g.shrunk, full: !!g.fullArm, rapidGuard: g.rapidGuard || 0, rockets: !!g.rockets, gp: !!g.gamePrem, cp: !!g.cpStart, bomb: g.bombCharge || 0, aura: g.pAuraCharge || 0, mode: DIFF_MODE, v: CFG.version };
   saveJSON('galaxy_resume', resumeSave);
@@ -2208,10 +2408,10 @@ function update(dt) {
     if (g.dropLeft > 0) { const d = Math.min(g.dropLeft, g.dropRate * dt); g.formY += d; g.dropLeft -= d; }   // płynne obniżanie
     const members = g.fighters.filter(isFormationMember);
     let minL = Infinity, maxR = -Infinity;
-    for (const f of members) { minL = Math.min(minL, f.sx - fw / 2); maxR = Math.max(maxR, f.sx + fw / 2); }
+    for (const f of members) { const hw = fw * (f.type === 'mini' ? 1 : f.scale || 1) / 2; minL = Math.min(minL, f.sx - hw); maxR = Math.max(maxR, f.sx + hw); }   // v0.89.0: różne wielkości
     if (B && B.state !== 'dead') { minL = Math.min(minL, B.cx - B.W / 2); maxR = Math.max(maxR, B.cx + B.W / 2); }
     // v0.16.4 (uwagi testerów): prędkość w poziomie proporcjonalna do wielkości myśliwców (przy połowie wielkości – połowa prędkości)
-    const vMax = g.baseSpeed * Math.min(3, mult) * Math.min(1, g.fw / g.sw);
+    const vMax = g.baseSpeed * Math.min(INF ? 99 : 3, mult) * Math.min(1, g.fw / g.sw);
     // płynne zawracanie (od v0.9.0): hamowanie przed ramką i rozpędzanie po odbiciu (stałe opóźnienie → pierwiastek z odległości)
     let k = 1;
     if (minL < Infinity) {
@@ -2669,7 +2869,7 @@ function update(dt) {
     g.pool = emptyPool();
     // od v0.12.4: start nowego poziomu w stałym czasie – napisy + najdłuższy możliwy wlot; zielona aura odlicza do tej chwili równo co 1 s
     g.lockT = 0;
-    g.unlockAt = Math.max(g.transition.end, g.transition.launchAt + ((g.test ? g.test.unit === 'boss' : (g.level + 1) % CFG.bossEvery === 0) ? CFG.bossEntryTime
+    g.unlockAt = Math.max(g.transition.end, g.transition.launchAt + ((g.test ? g.test.unit === 'boss' : !INF && (g.level + 1) % CFG.bossEvery === 0) ? CFG.bossEntryTime
       : CFG.entryMaxSpread + 3 * CFG.entryGroupGap + CFG.entryDuration),
       lightUpTime() + CFG.auraSegments * CFG.levelAuraStep + CFG.lockOpenTime);   // odliczanie zaczyna się dopiero po zapaleniu aury
     SFX.play('level');
@@ -3862,7 +4062,7 @@ function drawBar() {
     const t = triUp(nx, cy, w * 0.92, h * 0.92); ctx.beginPath(); t.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); ctx.stroke();
     lowText(`${pct}%`, nx + w * 0.46 + w * 0.145);
   }
-  text(g.test ? `TEST · L${g.test.level}` : isFinal(g.level) ? Tx('hud.finalWave') : Tx('hud.level', { n: g.level }), LW / 2, cy, CFG.barFont * 0.8, c, '700');
+  text(g.test ? `TEST · L${g.test.level}` : isFinal(g.level) ? Tx('hud.finalWave') : (INF ? '∞ ' : '') + Tx('hud.level', { n: g.level }), LW / 2, cy, CFG.barFont * 0.8, c, '700');
   text(pad6(g.score), L.fx + L.fw - 4, cy, CFG.barFont, c, '700', 'right', MONO);
 }
 
@@ -4386,7 +4586,7 @@ function makeTransition(level, timeBonus, pool, drawn) {
   const outA = countStart + countDur + TR.outGap, phaseB = outA + TR.out + TR.outStep * (n + 1) + 0.1;
   const fin = !g.test && isFinal(level + 1);                  // v0.44.0: przed ostatnią falą – napis „OSTATNIA FALA” i odliczanie
   const labelsB = fin ? [] : diffLines(drawn, level + 1);
-  if (g.test ? g.test.unit === 'boss' : (level + 1) % CFG.bossEvery === 0) labelsB.unshift({ id: 'boss', text: Tx('tr.bossLabel'), cat: 'S' });
+  if (g.test ? g.test.unit === 'boss' : !INF && (level + 1) % CFG.bossEvery === 0) labelsB.unshift({ id: 'boss', text: Tx('tr.bossLabel'), cat: 'S' });
   const m = labelsB.length, outB = fin ? phaseB + CFG.finalPause : phaseB + Math.max(TR.fall, TR.rowsAt + TR.rowStep * Math.max(0, m - 1) + TR.rowIn) + TR.holdB;   // panele stoją 2 s
   const end = outB + TR.out + TR.outStep * (m + 1) + 0.1;
   return { t: 0, completedLevel: level, bonus: timeBonus, rows, total, counted: 0, drawn, labelsB, countStart, countDur, outA, phaseB, outB, end, final: fin, launchAt: phaseB + (fin ? CFG.finalPause : 0) };
@@ -4746,6 +4946,7 @@ function menuItemsFor(key, live) {                                // v0.76.0: po
   else if (key === 'graj') {
     if (resumeSave && START_LEVEL === 1) it.push({ key: 'cont', lvl: 1, label: Tx('menu.cont'), info: Tx('menu.contInfo', { n: resumeSave.level, s: fmtPts(resumeSave.score) }) });
     it.push({ key: 'new', lvl: 1, label: Tx('end.newGame') });
+    if (DEV_BUILD) it.push({ key: 'inf', lvl: 1, label: Tx('bd.infinity'), info: 'wersja robocza' });   // v0.89.0: tryb Nieskończoność (na razie tylko w wersji roboczej)
     const cps = START_LEVEL === 1 ? cpLevels() : [];
     if (cps.length) { it.push({ key: 'from', lvl: 1, label: Tx('menu.from'), kids: true, note: Tx('menu.fromNote') });
       if (sub === 'from') for (const l of cps) it.push({ key: 'lv' + l, lvl: 2, label: Tx('tr.level', { n: l }), info: Tx('common.pts', { s: fmtPts(cpScore(l)) }), level: l, par: 'from' }); }
@@ -4976,6 +5177,7 @@ function menuTap(p) {
   if (m.key === 'settings') { settingsOpen = true; return; }
   if (m.key === 'cont') { startGame(resumeSave.level, resumeSave); return; }
   if (m.key === 'new') { startGame(1); return; }
+  if (m.key === 'inf') { startGame(1, null, true); return; }   // v0.89.0
   if (m.kids) { menu.sub = menu.sub === m.key ? null : m.key;   // v0.88.0: po rozwinięciu przewija (ściska pozycje nad nią), żeby było widać całe podmenu; po zwinięciu rozsuwa
     if (menu.sub) { const it = menuItems(), kids = it.filter(q => q.par === m.key), last = kids[kids.length - 1], A2 = menuArea(), maxS = Math.max(0, it.contentH - (A2.bottom - A2.top));
       menu.msT = last ? clamp(last.ty + CFG.menuBranch.step2 / 2 + 20 - A2.bottom, Math.min(menu.msT, maxS), maxS) : menu.msT; }
@@ -5311,7 +5513,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.88.1 · 2026-12-09", "items": ["Statystyki: zakładka „Ta gra” nazywa się teraz „Ostatnia gra” (we wszystkich językach)."]}, {"v": "v0.88.0 · 2026-12-08", "items": ["Menu główne (okrąg z myśliwcami) jest wyżej – zostaje więcej miejsca na podmenu.", "Rozwinięte podmenu (np. „O grze” → „Statek i ulepszenia”): przy przewijaniu w górę pozycje nad rozwiniętą podsuwają się pod zakręt przerywanej linii i zbliżają do siebie, zamiast znikać nad nią; przewinięcie w dół rozsuwa je z powrotem. Po rozwinięciu menu samo przewija się tak, żeby było widać całe podmenu."]}, {"v": "v0.87.2 · 2026-12-08", "items": ["Podpowiedź o bombie i aurze: strzałka dymka wychodzi z jego boku i wskazuje pasek przy ramce (zamiast dolnej krawędzi)."]}, {"v": "v0.87.1 · 2026-12-08", "items": ["Podpowiedź o bombie i aurze w grze: dymek jest odsunięty na drugą stronę ekranu, więc nie zasłania paska przy ramce (dla prawo- i leworęcznych)."]}, {"v": "v0.87.0 · 2026-12-08", "items": ["Ustawienia → „Ręka dominująca” (Lewa / Prawa, domyślnie Prawa).", "Dla leworęcznych wszystko przechodzi w lustrzane odbicie: paski bomby i aury z trójkącikiem i wysuwanym przyciskiem są przy prawym boku ramki (dotknięcia w prawej ćwiartce ekranu), przyciski pauzy i dźwięku w prawym górnym rogu, licznik BONUS po lewej. Samouczek pokazuje pasek po właściwej stronie.", "Teksty podpowiedzi mówią „przy boku ramki” (bez strony), we wszystkich językach."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.89.0 · 2026-12-09", "items": ["Tryb Nieskończoność – pierwsza wersja (na razie tylko w wersji roboczej: Graj → Nieskończoność): osobna gra od poziomu 1 z gołym statkiem, bez bossów. Układy eskadr z generatora – 14 kształtów (prostokąt, kliny, romb, szachownica, dwie grupy, piramidy wielkości, pasy, rdzeń, rój, olbrzymy, klepsydra, słupy) i różne wielkości myśliwców w jednej eskadrze. Liczba i skład eskadry, wejście nowych typów i wzrost utrudnień według ustaleń (decyzje 297–303). Wynik nie trafia jeszcze do rankingu ani statystyk.", "Edytor poziomów: przełącznik „Kampania / Nieskończoność”. Dla Nieskończoności: poziomy 1–200, podgląd i edycja układu (typ, pancerność, wielkość S/M/L, odstępy, rzędy), losowanie innego układu, plan składu i utrudnienia poziomu, test bota i mapa trudności 1–200."]}, {"v": "v0.88.1 · 2026-12-09", "items": ["Statystyki: zakładka „Ta gra” nazywa się teraz „Ostatnia gra” (we wszystkich językach)."]}, {"v": "v0.88.0 · 2026-12-08", "items": ["Menu główne (okrąg z myśliwcami) jest wyżej – zostaje więcej miejsca na podmenu.", "Rozwinięte podmenu (np. „O grze” → „Statek i ulepszenia”): przy przewijaniu w górę pozycje nad rozwiniętą podsuwają się pod zakręt przerywanej linii i zbliżają do siebie, zamiast znikać nad nią; przewinięcie w dół rozsuwa je z powrotem. Po rozwinięciu menu samo przewija się tak, żeby było widać całe podmenu."]}, {"v": "v0.87.2 · 2026-12-08", "items": ["Podpowiedź o bombie i aurze: strzałka dymka wychodzi z jego boku i wskazuje pasek przy ramce (zamiast dolnej krawędzi)."]}, {"v": "v0.87.1 · 2026-12-08", "items": ["Podpowiedź o bombie i aurze w grze: dymek jest odsunięty na drugą stronę ekranu, więc nie zasłania paska przy ramce (dla prawo- i leworęcznych)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -6328,6 +6530,7 @@ function quitToMenu() {
   teleLevelEnd('quit');
   if (g.train) { TRAIN_NOW = null; paused = false; quitArmedAt = -1e9; boardOpen = false; statsOpen = false; hint = null; state = 'start'; menuReset(); trainOpen = 'setup'; return; }   // v0.55.0: trening – bez wyniku i statystyk, powrót do ustawień                                      // v0.45.0
   flushPool();
+  if (INF) { INF = false; paused = false; quitArmedAt = -1e9; boardOpen = false; statsOpen = false; hint = null; state = 'start'; return; }   // v0.89.0
   if (g.score > best && !g.test) { best = g.score; saveBest(best); }
   if (!g.test) { recordScore(g.score, g.level); saveGameStats(); }   // v0.30.0: przerwana gra też trafia do „Twoich” wyników; v0.39.0: statystyki
   paused = false; quitArmedAt = -1e9; boardOpen = false; statsOpen = false; hint = null; state = 'start';
@@ -7564,7 +7767,7 @@ buildDevPanel();
 // Hak testowy
 achInit();                                                    // v0.72.0
 window.__galaxy = { introLead,  pauseItems, bombLaunch, spawnMinis, get CFG() { return CFG; }, get menu() { return menu; }, get INTRO() { return INTRO; }, set achOpen(v) { achOpen = v; }, get achOpen() { return achOpen; }, set achMock(v) { ACH_MOCK = v; }, get ACHV() { return ACHV; }, set ACHV(v) { ACHV = v; }, get achToasts() { return achToasts; }, achCheck, achPoints, rankOf, achVal: id => achVal(ACH.find(a => a.id === id)), menuItems, menuGo, INTRO, FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
-  setDiffMode(m) { DIFF_MODE = m; }, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, ring, ringPoints, ringTap, ringBand, ringGo, ringUpdate, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
+  setDiffMode(m) { DIFF_MODE = m; }, infGenerate, infComp, infCount, infDiff, infLayoutFor, get INF() { return INF; }, INF_ENTRY, INF_CAT, setInfLayout(N, L) { if (L) INF_OVR[N] = L; else delete INF_OVR[N]; }, clearInfLayouts() { for (const k in INF_OVR) delete INF_OVR[k]; }, infMode: false, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, ring, ringPoints, ringTap, ringBand, ringGo, ringUpdate, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
   trainStart, openTrain, trainTap: p => trainTap(p), trainOpt, trainEff, trainMaxLv, get trainOpen() { return trainOpen; }, set trainOpen(v) { trainOpen = v; }, get trainRec() { return trainRec; }, get endInfo() { return endInfo; }, trainSetupLayout, trainList, trainGridTap: p => trainGridTap(p), get trainScroll() { return trainScroll; }, set trainScroll(v) { trainScroll = v; }, trainShrinkOk, trainPrepare, trainEndTap: p => trainEndTap(p),
   startGame, newGame, update, render, addScore, destroyPlayer, destroyFighter, setupLevel, bossDie, openStats, statsRows, get statsOpen() { return statsOpen; }, set statsScroll(v) { statsScroll = v; }, get lastStats() { return lastStats; },
   allocation, drawDifficulty, emptyDiff, diffParams, startDive, BG, HINTS, get hint() { return hint; }, set hint(v) { hint = v; }, drawShip, shipHitPoly, podGeom, losePod, SFX, relaunch: (l, m) => launchFighters(l, true, m), get killsTotal() { return g.killsTotal || 0; } };
