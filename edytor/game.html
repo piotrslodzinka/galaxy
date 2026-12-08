@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.89.0',
+  version: 'v0.89.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -995,7 +995,7 @@ function newGame(startLevel = 1) {
     FW, FH, sw, sh,
     shotW: sw * CFG.shotWidthPct, shotH: sh * CFG.shotHeightPct,
     shipX: FW / 2, shipY, targetX: FW / 2, shipBottom: shipY + sh / 2, shipK: 1, shrunk: false,
-    rapidSlots: CFG.rapidSlotsBase + Math.floor(Math.max(0, startLevel - 1) / (2 * CFG.bossEvery)),   // v0.18.0: start po L20 – 6, po L40 – 7 …
+    rapidSlots: CFG.rapidSlotsBase + Math.floor(Math.max(0, startLevel - 1) / (INF ? 10 : 2 * CFG.bossEvery)),   // v0.89.1: Nieskończoność – co 10 poziomów   // v0.18.0: start po L20 – 6, po L40 – 7 …
     rapidGuard: Math.floor(Math.max(0, startLevel - 1) / CFG.bossEvery) * CFG.rapidGuardPerBoss,   // v0.48.0: start od L11/21/31/41 – gwarancja za minionych bossów
     player: { state: 'alive', dt: 0, invuln: 0, invulnT: 0 },
     reserve: CFG.startShips - 1, symbols: [],
@@ -2864,6 +2864,10 @@ function update(dt) {
     if (bonus) g.pool.time = bonus;
     achLevelDone(!!B, bonus);                                // v0.72.0
     teleLevelEnd('done');                                    // v0.45.0
+    if (INF && !g.test && g.level % 10 === 0) {               // v0.89.1: Nieskończoność – nowy poziom przyspieszenia co 10 poziomów (bez bossów)
+      g.rapidSlots = (g.rapidSlots || CFG.rapidSlotsBase) + 1;
+      g.floaters.push({ x: g.FW / 2, y: g.FH * 0.62, t: 0, life: 4, c: CFG.colors.boost, align: 'center', text: Tx('toast.rapidLevel', { p: g.rapidSlots * 20 }) });
+    }
     g.transition = makeTransition(g.level, B ? null : bonus, g.pool, g.test ? [] : levelDraw(g.diff, g.level + 1));   // v0.21.0: test – ta sama konfiguracja od nowa
     if (!g.test) { const SP = ST().pts; for (const k of ['streak', 'dive', 'time', 'caps', 'boss']) SP[k] += g.pool[k] || 0; }   // v0.39.2: pula poziomu do statystyk (wcześniej liczona tylko na koniec gry)
     g.pool = emptyPool();
@@ -5513,7 +5517,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.89.0 · 2026-12-09", "items": ["Tryb Nieskończoność – pierwsza wersja (na razie tylko w wersji roboczej: Graj → Nieskończoność): osobna gra od poziomu 1 z gołym statkiem, bez bossów. Układy eskadr z generatora – 14 kształtów (prostokąt, kliny, romb, szachownica, dwie grupy, piramidy wielkości, pasy, rdzeń, rój, olbrzymy, klepsydra, słupy) i różne wielkości myśliwców w jednej eskadrze. Liczba i skład eskadry, wejście nowych typów i wzrost utrudnień według ustaleń (decyzje 297–303). Wynik nie trafia jeszcze do rankingu ani statystyk.", "Edytor poziomów: przełącznik „Kampania / Nieskończoność”. Dla Nieskończoności: poziomy 1–200, podgląd i edycja układu (typ, pancerność, wielkość S/M/L, odstępy, rzędy), losowanie innego układu, plan składu i utrudnienia poziomu, test bota i mapa trudności 1–200."]}, {"v": "v0.88.1 · 2026-12-09", "items": ["Statystyki: zakładka „Ta gra” nazywa się teraz „Ostatnia gra” (we wszystkich językach)."]}, {"v": "v0.88.0 · 2026-12-08", "items": ["Menu główne (okrąg z myśliwcami) jest wyżej – zostaje więcej miejsca na podmenu.", "Rozwinięte podmenu (np. „O grze” → „Statek i ulepszenia”): przy przewijaniu w górę pozycje nad rozwiniętą podsuwają się pod zakręt przerywanej linii i zbliżają do siebie, zamiast znikać nad nią; przewinięcie w dół rozsuwa je z powrotem. Po rozwinięciu menu samo przewija się tak, żeby było widać całe podmenu."]}, {"v": "v0.87.2 · 2026-12-08", "items": ["Podpowiedź o bombie i aurze: strzałka dymka wychodzi z jego boku i wskazuje pasek przy ramce (zamiast dolnej krawędzi)."]}, {"v": "v0.87.1 · 2026-12-08", "items": ["Podpowiedź o bombie i aurze w grze: dymek jest odsunięty na drugą stronę ekranu, więc nie zasłania paska przy ramce (dla prawo- i leworęcznych)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.89.1 · 2026-12-09", "items": ["Nieskończoność: po każdych 10 poziomach rośnie liczba miejsc przyspieszenia (+20% do maksimum), jak w kampanii po bossach."]}, {"v": "v0.89.0 · 2026-12-09", "items": ["Tryb Nieskończoność – pierwsza wersja (na razie tylko w wersji roboczej: Graj → Nieskończoność): osobna gra od poziomu 1 z gołym statkiem, bez bossów. Układy eskadr z generatora – 14 kształtów (prostokąt, kliny, romb, szachownica, dwie grupy, piramidy wielkości, pasy, rdzeń, rój, olbrzymy, klepsydra, słupy) i różne wielkości myśliwców w jednej eskadrze. Liczba i skład eskadry, wejście nowych typów i wzrost utrudnień według ustaleń (decyzje 297–303). Wynik nie trafia jeszcze do rankingu ani statystyk.", "Edytor poziomów: przełącznik „Kampania / Nieskończoność”. Dla Nieskończoności: poziomy 1–200, podgląd i edycja układu (typ, pancerność, wielkość S/M/L, odstępy, rzędy), losowanie innego układu, plan składu i utrudnienia poziomu, test bota i mapa trudności 1–200."]}, {"v": "v0.88.1 · 2026-12-09", "items": ["Statystyki: zakładka „Ta gra” nazywa się teraz „Ostatnia gra” (we wszystkich językach)."]}, {"v": "v0.88.0 · 2026-12-08", "items": ["Menu główne (okrąg z myśliwcami) jest wyżej – zostaje więcej miejsca na podmenu.", "Rozwinięte podmenu (np. „O grze” → „Statek i ulepszenia”): przy przewijaniu w górę pozycje nad rozwiniętą podsuwają się pod zakręt przerywanej linii i zbliżają do siebie, zamiast znikać nad nią; przewinięcie w dół rozsuwa je z powrotem. Po rozwinięciu menu samo przewija się tak, żeby było widać całe podmenu."]}, {"v": "v0.87.2 · 2026-12-08", "items": ["Podpowiedź o bombie i aurze: strzałka dymka wychodzi z jego boku i wskazuje pasek przy ramce (zamiast dolnej krawędzi)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
