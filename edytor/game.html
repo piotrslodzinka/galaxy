@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.87.1',
+  version: 'v0.87.2',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5294,7 +5294,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.87.1 · 2026-12-08", "items": ["Podpowiedź o bombie i aurze w grze: dymek jest odsunięty na drugą stronę ekranu, więc nie zasłania paska przy ramce (dla prawo- i leworęcznych)."]}, {"v": "v0.87.0 · 2026-12-08", "items": ["Ustawienia → „Ręka dominująca” (Lewa / Prawa, domyślnie Prawa).", "Dla leworęcznych wszystko przechodzi w lustrzane odbicie: paski bomby i aury z trójkącikiem i wysuwanym przyciskiem są przy prawym boku ramki (dotknięcia w prawej ćwiartce ekranu), przyciski pauzy i dźwięku w prawym górnym rogu, licznik BONUS po lewej. Samouczek pokazuje pasek po właściwej stronie.", "Teksty podpowiedzi mówią „przy boku ramki” (bez strony), we wszystkich językach."]}, {"v": "v0.86.1 · 2026-12-08", "items": ["Ekran Premium: podpisy bomby i aury opisują ich działanie zamiast sposobu uruchamiania („wybuch niszczy myśliwce i pociski”, „15 s ochrony · odbija pociski”), we wszystkich językach."]}, {"v": "v0.86.0 · 2026-12-08", "items": ["Nowe ikony broni: bomba zagłady – znak promieniowania w okręgu, aura ochronna – tarcza w obrysie. Widać je w wysuwanym przycisku przy ramce, na ekranie Premium i w samouczku."]}, {"v": "v0.85.1 · 2026-12-08", "items": ["Samouczek bomby i aury (podpowiedzi i „?” w Premium) pokazuje nowy wskaźnik przy lewym boku ramki: ładowanie paska, trójkącik po naładowaniu, dotknięcie wysuwające przycisk i odpalenie, a przy aurze – pasek odliczający czas działania.", "Napisy „+5% bomby” i „+10% aury” w samouczku są teraz tłumaczone na wszystkie języki."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.87.2 · 2026-12-08", "items": ["Podpowiedź o bombie i aurze: strzałka dymka wychodzi z jego boku i wskazuje pasek przy ramce (zamiast dolnej krawędzi)."]}, {"v": "v0.87.1 · 2026-12-08", "items": ["Podpowiedź o bombie i aurze w grze: dymek jest odsunięty na drugą stronę ekranu, więc nie zasłania paska przy ramce (dla prawo- i leworęcznych)."]}, {"v": "v0.87.0 · 2026-12-08", "items": ["Ustawienia → „Ręka dominująca” (Lewa / Prawa, domyślnie Prawa).", "Dla leworęcznych wszystko przechodzi w lustrzane odbicie: paski bomby i aury z trójkącikiem i wysuwanym przyciskiem są przy prawym boku ramki (dotknięcia w prawej ćwiartce ekranu), przyciski pauzy i dźwięku w prawym górnym rogu, licznik BONUS po lewej. Samouczek pokazuje pasek po właściwej stronie.", "Teksty podpowiedzi mówią „przy boku ramki” (bez strony), we wszystkich językach."]}, {"v": "v0.86.1 · 2026-12-08", "items": ["Ekran Premium: podpisy bomby i aury opisują ich działanie zamiast sposobu uruchamiania („wybuch niszczy myśliwce i pociski”, „15 s ochrony · odbija pociski”), we wszystkich językach."]}, {"v": "v0.86.0 · 2026-12-08", "items": ["Nowe ikony broni: bomba zagłady – znak promieniowania w okręgu, aura ochronna – tarcza w obrysie. Widać je w wysuwanym przycisku przy ramce, na ekranie Premium i w samouczku."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -6920,7 +6920,7 @@ function hintLayout() {
   const x = clamp(t0.x - w / 2, L.fx + (L.fw - w) / 2 - L.fw * 0.06, L.fx + (L.fw - w) / 2 + L.fw * 0.06);
   const xx = t0.edge === 'L' ? L.fx + L.fw - w - 12 : t0.edge === 'R' ? L.fx + 12 : clamp(x, L.fx + 12, L.fx + L.fw - w - 12);   // v0.87.1: pasek przy ramce – dymek odsunięty na drugą stronę
   const fy = y + h - pad * 0.7 - 20, n = hint.list.length;
-  return { H, title, col: hintColor(col), lines, lh, T, x: xx, y, w, h, pad, below, sim, simH, px: clamp(t0.x, xx + 50, xx + w - 50), fy,
+  return { H, title, col: hintColor(col), lines, lh, T, x: xx, y, w, h, pad, below, sim, simH, px: clamp(t0.x, xx + 50, xx + w - 50), fy, side: t0.edge || null, py: clamp(t0.y, y + 50, y + h - 50),   // v0.87.2: strzałka z boku – w stronę paska przy ramce
     prev: n > 1 ? { x: xx + pad - 20, y: fy - 40, w: 90, h: 80 } : null, next: n > 1 ? { x: xx + pad + 150, y: fy - 40, w: 90, h: 80 } : null };
 }
 function drawHint() {
@@ -6936,7 +6936,8 @@ function drawHint() {
   roundRectPath(Hl.x, Hl.y, Hl.w, Hl.h, 26); ctx.fillStyle = '#0d1428'; ctx.fill(); ctx.lineWidth = 4.5; ctx.strokeStyle = CFG.colors.ship; ctx.stroke();
   if (T.length) {                                             // strzałka w stronę pierwszego obiektu
     ctx.fillStyle = CFG.colors.ship; ctx.beginPath();
-    if (Hl.below) { ctx.moveTo(Hl.px - 22, Hl.y); ctx.lineTo(Hl.px + 22, Hl.y); ctx.lineTo(Hl.px, Hl.y - 26); }
+    if (Hl.side) { const ex = Hl.side === 'L' ? Hl.x : Hl.x + Hl.w, dir = Hl.side === 'L' ? -1 : 1; ctx.moveTo(ex, Hl.py - 22); ctx.lineTo(ex, Hl.py + 22); ctx.lineTo(ex + dir * 26, Hl.py); }
+    else if (Hl.below) { ctx.moveTo(Hl.px - 22, Hl.y); ctx.lineTo(Hl.px + 22, Hl.y); ctx.lineTo(Hl.px, Hl.y - 26); }
     else { ctx.moveTo(Hl.px - 22, Hl.y + Hl.h); ctx.lineTo(Hl.px + 22, Hl.y + Hl.h); ctx.lineTo(Hl.px, Hl.y + Hl.h + 26); }
     ctx.closePath(); ctx.fill();
   }
