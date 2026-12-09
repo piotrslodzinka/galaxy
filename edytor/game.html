@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.97.0',
+  version: 'v0.97.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -4132,7 +4132,8 @@ function baseColor(f) {
   return CFG.colors.fighter;
 }
 function fighterLook(f) {
-  const shape = f.type === 'gunner' ? vShape(f.x, f.y, g.fw, g.fh) : triDown(f.x, f.y, g.fw, g.fh);
+  const sc = f.scale || 1, FW1 = g.fw * sc, FH1 = g.fh * sc;   // v0.97.1: 2D – rozmiar z eskadry (Nieskończoność), jak pole trafienia i 3D
+  const shape = f.type === 'gunner' ? vShape(f.x, f.y, FW1, FH1) : triDown(f.x, f.y, FW1, FH1);
   if (f.type === 'laser') {                               // laser: ładowanie = miganie i przejście w zieleń; wiązka = zielony
     const L = g.boss ? g.boss.laser : { phase: 'idle' };
     const base = mixColor(CFG.colors.laser, CFG.colors.laserPale, (f.maxHp - f.hp) / (f.maxHp - 1));
@@ -4153,7 +4154,7 @@ function fighterLook(f) {
   const t = diveTiltOf(f);
   if (t) {                                                 // przechył: węższy; w lewo ciemniejszy, w prawo jaśniejszy
     const n = diveNarrow(f), c = mixRgb(toRgb(color), t < 0 ? [0, 0, 0] : [255, 255, 255], CFG.shipTiltShade * Math.abs(t));
-    return { shape: f.type === 'gunner' ? vShape(f.x, f.y, g.fw * n, g.fh) : triDown(f.x, f.y, g.fw * n, g.fh), color: rgbStr(c), alpha, narrow: n, raw: color };
+    return { shape: f.type === 'gunner' ? vShape(f.x, f.y, FW1 * n, FH1) : triDown(f.x, f.y, FW1 * n, FH1), color: rgbStr(c), alpha, narrow: n, raw: color };
   }
   return { shape, color, alpha, narrow: 1, raw: color };
 }
@@ -5761,7 +5762,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.97.0 · 2026-12-09", "items": ["Osiągnięcia w grze pojawiają się po napisach końca poziomu (nie zasłaniają bonusów), po 4 naraz: wpadają kolejno i wypadają razem; kolejne – w następnej czwórce.", "Koniec gry: muzyka gra dalej. Najpierw ekran „Osiągnięcia w tej grze” (wszystkie zdobyte w grze, z punktami i punktami specjalnymi), dotknięcie – „Podsumowanie gry” (statystyki tej gry), dotknięcie – ekran końcowy jak dotąd; na nim muzyka wycisza się przez 5 s.", "Gdy w grze nie było osiągnięć – od razu podsumowanie."]}, {"v": "v0.96.5 · 2026-12-09", "items": ["Premium: opisy „Działka rakietowe” i „Gwarantowane przyspieszenie” (podpis i „?”) uwzględniają Nieskończoność, we wszystkich 6 językach.", "Nieskończoność: gwarantowane przyspieszenie +20% co 10 ukończonych poziomów (w kampanii – jak dotąd za bossa).", "Nowa ocena trudności: ile statków kosztuje przejście całego poziomu (podejścia nieukończone w 4 min przeliczane na cały poziom), skala logarytmiczna bez nasycenia (30 ≈ 2 statki, 50 ≈ 6, 70 ≈ 15, 100 ≈ 50).", "Ocena z widełkami (np. 57 ±4); przy dużym rozrzucie edytor sam dokłada podejścia (najwyżej 2× więcej).", "Wyniki ze starej skali oznaczone „stara skala – przetestuj ponownie”; „Testuj wszystkie” je przelicza."]}, {"v": "v0.96.4 · 2026-12-09", "items": ["„Kontynuuj” startuje od razu, bez zakupów. Ekran „Wznów grę” z zakupami za punkty specjalne jest tylko przy „Start od poziomu” (Kampania i Nieskończoność) i „Od poziomu N” na końcu gry."]}, {"v": "v0.96.3 · 2026-12-09", "items": ["„Wznów grę”: ikony jak w grze i w Premium – kapsuły (skrzydłowi, przyspieszenie, statek, działka), bomba ze znakiem promieniowania w kółku, aura z fioletową tarczą; niedostępne pozycje przygaszone razem z ikoną."]}, {"v": "v0.96.2 · 2026-12-09", "items": ["„Wznów grę”: poprawka – przy starcie od poziomu (bez zapisu „Kontynuuj”) zakupy się nie włączały i punkty nie schodziły; przyspieszenie nie wchodziło też przy starcie od poziomu w Nieskończoności. Teraz wszystkie zakupy działają we wszystkich wejściach.", "Pasek nad ramką: bez szarży – sam nick (bez symbolu i podpisu)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.97.1 · 2026-12-09", "items": ["Widok 2D: zwykłe myśliwce i strzelcy rysowały się zawsze w rozmiarze podstawowym, a nie w swoim rozmiarze z eskadry Nieskończoności – nachodziły na siebie, a pociski „znikały” w myśliwcu, trafiając w sąsiada. Teraz rysunek = pole trafienia = widok 3D."]}, {"v": "v0.97.0 · 2026-12-09", "items": ["Osiągnięcia w grze pojawiają się po napisach końca poziomu (nie zasłaniają bonusów), po 4 naraz: wpadają kolejno i wypadają razem; kolejne – w następnej czwórce.", "Koniec gry: muzyka gra dalej. Najpierw ekran „Osiągnięcia w tej grze” (wszystkie zdobyte w grze, z punktami i punktami specjalnymi), dotknięcie – „Podsumowanie gry” (statystyki tej gry), dotknięcie – ekran końcowy jak dotąd; na nim muzyka wycisza się przez 5 s.", "Gdy w grze nie było osiągnięć – od razu podsumowanie."]}, {"v": "v0.96.5 · 2026-12-09", "items": ["Premium: opisy „Działka rakietowe” i „Gwarantowane przyspieszenie” (podpis i „?”) uwzględniają Nieskończoność, we wszystkich 6 językach.", "Nieskończoność: gwarantowane przyspieszenie +20% co 10 ukończonych poziomów (w kampanii – jak dotąd za bossa).", "Nowa ocena trudności: ile statków kosztuje przejście całego poziomu (podejścia nieukończone w 4 min przeliczane na cały poziom), skala logarytmiczna bez nasycenia (30 ≈ 2 statki, 50 ≈ 6, 70 ≈ 15, 100 ≈ 50).", "Ocena z widełkami (np. 57 ±4); przy dużym rozrzucie edytor sam dokłada podejścia (najwyżej 2× więcej).", "Wyniki ze starej skali oznaczone „stara skala – przetestuj ponownie”; „Testuj wszystkie” je przelicza."]}, {"v": "v0.96.4 · 2026-12-09", "items": ["„Kontynuuj” startuje od razu, bez zakupów. Ekran „Wznów grę” z zakupami za punkty specjalne jest tylko przy „Start od poziomu” (Kampania i Nieskończoność) i „Od poziomu N” na końcu gry."]}, {"v": "v0.96.3 · 2026-12-09", "items": ["„Wznów grę”: ikony jak w grze i w Premium – kapsuły (skrzydłowi, przyspieszenie, statek, działka), bomba ze znakiem promieniowania w kółku, aura z fioletową tarczą; niedostępne pozycje przygaszone razem z ikoną."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
