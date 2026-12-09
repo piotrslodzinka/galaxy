@@ -726,5 +726,7 @@
   "set.handR": "Droite",
   "prem.13.d": "partie sans fin dès le niveau 1",
   "menu.infLockPrem": "à débloquer dans Premium",
-  "menu.infLockCamp": "après avoir terminé la campagne"
+  "menu.infLockCamp": "après avoir terminé la campagne",
+  "st.tryb": "Mode",
+  "menu.infBest": "record {s} pts"
 }

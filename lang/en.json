@@ -726,5 +726,7 @@
   "set.handR": "Right",
   "prem.13.d": "endless game from level 1",
   "menu.infLockPrem": "unlock in Premium",
-  "menu.infLockCamp": "after finishing the campaign"
+  "menu.infLockCamp": "after finishing the campaign",
+  "st.tryb": "Mode",
+  "menu.infBest": "best {s} pts"
 }

@@ -726,5 +726,7 @@
   "set.handR": "Rechts",
   "prem.13.d": "endloses Spiel ab Level 1",
   "menu.infLockPrem": "in Premium freischalten",
-  "menu.infLockCamp": "nach Abschluss der Kampagne"
+  "menu.infLockCamp": "nach Abschluss der Kampagne",
+  "st.tryb": "Modus",
+  "menu.infBest": "Rekord {s} Pkt."
 }

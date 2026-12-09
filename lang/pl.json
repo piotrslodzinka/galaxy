@@ -728,5 +728,7 @@
   "set.handR": "Prawa",
   "prem.13.d": "gra bez końca od poziomu 1",
   "menu.infLockPrem": "odblokuj w Premium",
-  "menu.infLockCamp": "po ukończeniu kampanii"
+  "menu.infLockCamp": "po ukończeniu kampanii",
+  "st.tryb": "Tryb",
+  "menu.infBest": "rekord {s} pkt"
 }
