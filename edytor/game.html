@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.90.1',
+  version: 'v0.90.2',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5550,7 +5550,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.90.1 · 2026-12-09", "items": ["Wersja robocza: tryb Nieskończoność włącza się w Premium → TRYBY GRY → „Tryb Nieskończoność” (przełącznik); po włączeniu w menu Graj pojawia się pozycja „Nieskończoność”. U testerów nadal „w przygotowaniu”."]}, {"v": "v0.90.0 · 2026-12-09", "items": ["Nieskończoność: myśliwce nie nachodzą na siebie – większe odstępy między rzędami (miejsce na bryły 3D i kropki pancerności, kropki w wielkości myśliwca); najmniejszy myśliwiec ma co najmniej 45% szerokości statku (na niskich ekranach przy 8 rzędach – mniej), w rzędzie najwyżej 15 myśliwców.", "Nieskończoność: Tarczownik stoi w pierwszym rzędzie albo z pustym miejscem przed sobą (i po jednym w bok), nigdy w tylnym rzędzie, z co najmniej 2 polami przerwy od innego Tarczownika. Gdy nie ma miejsca – zamiast niego inny dostępny typ (Kasetowy nie pojawia się już przed L40).", "Działka rakietowe namierzają najpierw bomby kasetowe i rakiety wroga (i je zestrzeliwują), potem myśliwce.", "Bomba zagłady ma stały zasięg wybuchu – 2 szerokości statku (wcześniej zależał od wielkości myśliwców).", "Snajper: po namierzeniu (ostatnie 0,3 s przed strzałem) linia celownika robi się czerwona i ciągła – czas uciekać.", "Mina Minowca: stała wielkość – 150% szerokości statku; niszczą ją 3 trafienia; każde trafienie gasi jeden z 3 segmentów w środku miny (z błyskiem).", "Edytor (Nieskończoność): ostrzeżenia o zasadach Tarczownika."]}, {"v": "v0.89.2 · 2026-12-09", "items": ["Nieskończoność: wielkość myśliwców dobierana także do wysokości eskadry – wszystkie rzędy mieszczą się pod przyciskami pauzy i dźwięku, bez nachodzenia na przyciski i na siebie (sprawdzone dla poziomów 1–200 na 3 wysokościach ekranu)."]}, {"v": "v0.89.1 · 2026-12-09", "items": ["Nieskończoność: po każdych 10 poziomach rośnie liczba miejsc przyspieszenia (+20% do maksimum), jak w kampanii po bossach."]}, {"v": "v0.89.0 · 2026-12-09", "items": ["Tryb Nieskończoność – pierwsza wersja (na razie tylko w wersji roboczej: Graj → Nieskończoność): osobna gra od poziomu 1 z gołym statkiem, bez bossów. Układy eskadr z generatora – 14 kształtów (prostokąt, kliny, romb, szachownica, dwie grupy, piramidy wielkości, pasy, rdzeń, rój, olbrzymy, klepsydra, słupy) i różne wielkości myśliwców w jednej eskadrze. Liczba i skład eskadry, wejście nowych typów i wzrost utrudnień według ustaleń (decyzje 297–303). Wynik nie trafia jeszcze do rankingu ani statystyk.", "Edytor poziomów: przełącznik „Kampania / Nieskończoność”. Dla Nieskończoności: poziomy 1–200, podgląd i edycja układu (typ, pancerność, wielkość S/M/L, odstępy, rzędy), losowanie innego układu, plan składu i utrudnienia poziomu, test bota i mapa trudności 1–200."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.90.2 · 2026-12-09", "items": ["Panel „Start testowy” (wersja robocza): w wierszu „Trudność” nowa opcja „nieskończoność” – start od wybranego poziomu w trybie Nieskończoność (z wybranymi skrzydłowymi, przyspieszeniem, zmniejszeniem i zapasem)."]}, {"v": "v0.90.1 · 2026-12-09", "items": ["Wersja robocza: tryb Nieskończoność włącza się w Premium → TRYBY GRY → „Tryb Nieskończoność” (przełącznik); po włączeniu w menu Graj pojawia się pozycja „Nieskończoność”. U testerów nadal „w przygotowaniu”."]}, {"v": "v0.90.0 · 2026-12-09", "items": ["Nieskończoność: myśliwce nie nachodzą na siebie – większe odstępy między rzędami (miejsce na bryły 3D i kropki pancerności, kropki w wielkości myśliwca); najmniejszy myśliwiec ma co najmniej 45% szerokości statku (na niskich ekranach przy 8 rzędach – mniej), w rzędzie najwyżej 15 myśliwców.", "Nieskończoność: Tarczownik stoi w pierwszym rzędzie albo z pustym miejscem przed sobą (i po jednym w bok), nigdy w tylnym rzędzie, z co najmniej 2 polami przerwy od innego Tarczownika. Gdy nie ma miejsca – zamiast niego inny dostępny typ (Kasetowy nie pojawia się już przed L40).", "Działka rakietowe namierzają najpierw bomby kasetowe i rakiety wroga (i je zestrzeliwują), potem myśliwce.", "Bomba zagłady ma stały zasięg wybuchu – 2 szerokości statku (wcześniej zależał od wielkości myśliwców).", "Snajper: po namierzeniu (ostatnie 0,3 s przed strzałem) linia celownika robi się czerwona i ciągła – czas uciekać.", "Mina Minowca: stała wielkość – 150% szerokości statku; niszczą ją 3 trafienia; każde trafienie gasi jeden z 3 segmentów w środku miny (z błyskiem).", "Edytor (Nieskończoność): ostrzeżenia o zasadach Tarczownika."]}, {"v": "v0.89.2 · 2026-12-09", "items": ["Nieskończoność: wielkość myśliwców dobierana także do wysokości eskadry – wszystkie rzędy mieszczą się pod przyciskami pauzy i dźwięku, bez nachodzenia na przyciski i na siebie (sprawdzone dla poziomów 1–200 na 3 wysokościach ekranu)."]}, {"v": "v0.89.1 · 2026-12-09", "items": ["Nieskończoność: po każdych 10 poziomach rośnie liczba miejsc przyspieszenia (+20% do maksimum), jak w kampanii po bossach."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -7732,7 +7732,7 @@ function devRender() {
   devPanel.innerHTML = `<div class="hd"><span>${inGame ? 'NOWA GRA (wersja robocza)' : 'START TESTOWY (wersja robocza)'}</span><button data-act="min">${devStart.min ? 'pokaż' : 'zwiń'}</button></div>
   <div class="body">
   ${inGame ? `<div class="row"><span class="lab">Kapsuła</span><span class="seg">${[['pods', 'skrzydłowi'], ['podL', 'lewy'], ['podR', 'prawy'], ['rapid', 'błyskawica'], ['shrink', 'zmniejsz.'], ['life', 'statek']].map(([v, t]) => `<button data-cap="${v}">${t}</button>`).join('')}</span></div>` : ''}
-  <div class="row"><span class="lab">Trudność</span><span class="seg">${seg('diff', [['campaign', 'kampania'], ['old', 'dotychczasowa']])}</span></div>
+  <div class="row"><span class="lab">Trudność</span><span class="seg">${seg('diff', [['campaign', 'kampania'], ['old', 'dotychczasowa'], ['inf', 'nieskończoność']])}</span></div>
   <div class="row"><span class="lab">Tryb</span><span class="seg">${seg('mode', [['game', 'gra'], ['test', 'test jednostki'], ['bg', 'test tła']])}</span></div>
   ${test ? `<div class="row"><span class="lab">Jednostka</span><span class="seg">${seg('unit', TEST_UNITS)}</span></div>
   ${devStart.unit === 'boss' ? `<div class="row"><span class="lab">Boss</span><span class="seg">${seg('boss', Array.from({ length: 9 }, (_, i) => [i + 1, String(i + 1)]))}</span></div>`
@@ -7744,12 +7744,12 @@ function devRender() {
     <input id="devLv" type="number" min="1" max="200" value="${devStart.level}"><button data-act="lv" data-d="1">+</button><button data-act="lv" data-d="10">+10</button></span></div>
   <div class="row"><span class="lab">Model wlotu</span><span class="seg">${seg('entry', [['rnd', 'losowy'], ...ENTRY_MODELS.map(m => [m, m + ' · ' + ENTRY_NAMES[m]])])}</span></div>
   <div class="row"><span class="lab">Skrzydłowi</span><span class="seg">${seg('pods', [['none', 'brak'], ['L', 'lewy'], ['R', 'prawy'], ['both', 'oba']])}</span></div>
-  <div class="row"><span class="lab">Przyspieszenie</span><span class="seg">${seg('rapid', Array.from({ length: CFG.rapidSlotsBase + Math.floor((devStart.level - 1) / (2 * CFG.bossEvery)) + 1 }, (_, i) => [i, i ? '+' + i * 20 : '0']))}</span></div>
+  <div class="row"><span class="lab">Przyspieszenie</span><span class="seg">${seg('rapid', Array.from({ length: CFG.rapidSlotsBase + Math.floor((devStart.level - 1) / (devStart.diff === 'inf' ? 10 : 2 * CFG.bossEvery)) + 1 }, (_, i) => [i, i ? '+' + i * 20 : '0']))}</span></div>
   <div class="row"><span class="lab">Zmniejszenie</span><span class="seg">${seg('shrink', [[false, 'nie'], [true, 'tak']])}</span></div>
   <div class="row"><span class="lab">Zapas statków</span><span class="seg">${seg('reserve', [[0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4']])}</span></div>
   <button class="go" data-act="go">${goText}</button>
   <div class="note">${test ? `Na planszy tylko wybrana jednostka${devStart.unit === 'boss' ? ' (boss z eskortą jak w grze)' : ''}. Utrudnienia (prędkość, salwy, nurkowania, pancerność …) jak na poziomie ${devStart.level}; nowe typy z utrudnień pominięte, zielony statek wyłączony. Po zestrzeleniu wszystkich – ta sama konfiguracja od nowa. Eskadra najwyżej 80% szerokości ramki.`
-    : `${devStart.level > 1 ? (devStart.diff === 'old' ? `Utrudnienia i nowe typy myśliwców losowane jak przy przejściu poziomów 1–${devStart.level - 1}. ` : `Kampania: układ i utrudnienia poziomu ${devStart.level} z tabeli. `) : ''}Zmniejszenie działa tylko, jeśli myśliwce na tym poziomie są mniejsze od statku. Wynik startuje od 0.`}</div></div>`;
+    : `${devStart.diff === 'inf' ? `Nieskończoność: układ z generatora i utrudnienia poziomu ${devStart.level}, bez bossów. ` : ''}${devStart.level > 1 && devStart.diff !== 'inf' ? (devStart.diff === 'old' ? `Utrudnienia i nowe typy myśliwców losowane jak przy przejściu poziomów 1–${devStart.level - 1}. ` : `Kampania: układ i utrudnienia poziomu ${devStart.level} z tabeli. `) : ''}Zmniejszenie działa tylko, jeśli myśliwce na tym poziomie są mniejsze od statku. Wynik startuje od 0.`}</div></div>`;
 }
 // v0.28.0: test tła – wybór elementów (dowolne połączenie), start pokazuje samo tło
 function devRenderBg(seg, inGame) {
@@ -7775,6 +7775,7 @@ function devStartGame() {
   paused = false; fitCanvas(); computeLayout();
   if (devStart.mode === 'bg') { BG.setOnly(new Set(devStart.bg || [])); state = 'bgtest'; return; }   // v0.28.0
   TEST_NEXT = devStart.mode === 'test' ? { unit: devStart.unit, count: devStart.count, lines: devStart.lines, size: devStart.size, boss: devStart.boss, level: devStart.level, aura: devStart.aura } : null;
+  INF = devStart.diff === 'inf' && devStart.mode !== 'test';   // v0.90.2: start testowy w trybie Nieskończoność
   newGame(devStart.level); devApply();
   state = 'playing';
 }
@@ -7787,7 +7788,7 @@ function buildDevPanel() {
   devPanel.addEventListener('keydown', e => e.stopPropagation());
   devPanel.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.k) { const k = b.dataset.k, v = b.dataset.v; devStart[k] = k === 'shrink' ? v === 'true' : (['pods', 'mode', 'unit', 'aura', 'entry', 'diff'].includes(k) ? v : Number(v)); if (k === 'diff') DIFF_MODE = v; }
+    if (b.dataset.k) { const k = b.dataset.k, v = b.dataset.v; devStart[k] = k === 'shrink' ? v === 'true' : (['pods', 'mode', 'unit', 'aura', 'entry', 'diff'].includes(k) ? v : Number(v)); if (k === 'diff') DIFF_MODE = v === 'old' ? 'old' : 'campaign'; }   // v0.90.2: nieskończoność – tryb Nieskończoność
     else if (b.dataset.cap) { if (state === 'playing') { (g.capsules ||= []).push({ x: g.shipX, y: g.FH * 0.15, type: b.dataset.cap }); paused = false; } return; }   // v0.35.1: kapsuła nad statkiem, gra rusza
     else if (b.dataset.act === 'lv') devStart.level = clamp(devStart.level + Number(b.dataset.d), 1, 200);
     else if (b.dataset.act === 'min') devStart.min = !devStart.min;
