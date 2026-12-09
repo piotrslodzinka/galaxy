@@ -643,7 +643,7 @@
   "hint.prCamps.t": "More campaigns",
   "hint.prCamps.d": "Coming soon. New campaigns with their own squadron layouts, bosses and finale. First Invasion is included in the game.",
   "hint.prInf.t": "Infinity mode",
-  "hint.prInf.d": "Coming soon. Endless play: ever harder levels, new fighter types (snipers, miners) and a separate ranking.",
+  "hint.prInf.d": "A separate endless game from level 1 – you start with a bare ship, no bosses. Generated squadrons: surprising shapes and fighters of different sizes, and with every level more fighters, new types (including the Sniper and Miner, absent from the campaign) and rising difficulty. Every 10 levels the rapid fire maximum grows. Available after finishing the campaign: play → New game → Infinity.",
   "hint.podArmor.t": "Wingman armor",
   "hint.podArmor.d": "When you already have a wingman, another capsule gives it an armor dot – at most 2 dots under the wingman. At full armor the capsule gives points: +50 (the capsule for both – +25 for each fully armored one).",
   "hint.rockets.t": "Rocket launcher capsule",
@@ -724,5 +724,7 @@
   "set.handD": "switches the side of bomb and aura",
   "set.handL": "Left",
   "set.handR": "Right",
-  "prem.13.d": "endless game from level 1"
+  "prem.13.d": "endless game from level 1",
+  "menu.infLockPrem": "unlock in Premium",
+  "menu.infLockCamp": "after finishing the campaign"
 }

@@ -643,7 +643,7 @@
   "hint.prCamps.t": "Más campañas",
   "hint.prCamps.d": "En preparación. Nuevas campañas con sus propias formaciones, jefes y final. Primera Invasión está incluida en el juego.",
   "hint.prInf.t": "Modo Infinito",
-  "hint.prInf.d": "En preparación. Juego sin fin: niveles cada vez más difíciles, nuevos tipos de cazas (francotiradores, minadores) y un ranking aparte.",
+  "hint.prInf.d": "Una partida sin fin aparte desde el nivel 1: empiezas con la nave desnuda, sin jefes. Escuadrones generados: formas sorprendentes y cazas de distintos tamaños, y en cada nivel más cazas, nuevos tipos (también el Francotirador y el Minador, que no están en la campaña) y más dificultad. Cada 10 niveles crece el máximo de disparo rápido. Disponible al terminar la campaña: jugar → Nueva partida → Infinito.",
   "hint.podArmor.t": "Blindaje de escoltas",
   "hint.podArmor.d": "Si ya tienes un escolta, la siguiente cápsula le da un punto de blindaje – como máximo 2 puntos bajo el escolta. Con el blindaje completo, la cápsula da puntos: +50 (la cápsula de ambos – +25 por cada uno con blindaje completo).",
   "hint.rockets.t": "Cápsula de lanzacohetes",
@@ -724,5 +724,7 @@
   "set.handD": "cambia el lado de la bomba y el aura",
   "set.handL": "Izquierda",
   "set.handR": "Derecha",
-  "prem.13.d": "partida sin fin desde el nivel 1"
+  "prem.13.d": "partida sin fin desde el nivel 1",
+  "menu.infLockPrem": "desbloquéalo en Premium",
+  "menu.infLockCamp": "al terminar la campaña"
 }

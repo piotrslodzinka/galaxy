@@ -643,7 +643,7 @@
   "hint.prCamps.t": "Weitere Kampagnen",
   "hint.prCamps.d": "In Vorbereitung. Neue Kampagnen mit eigenen Staffelaufstellungen, Bossen und Finale. Erste Invasion ist im Spiel enthalten.",
   "hint.prInf.t": "Modus Unendlich",
-  "hint.prInf.d": "In Vorbereitung. Endlos spielen: immer schwerere Level, neue Jägertypen (Scharfschützen, Minenleger) und eine eigene Rangliste.",
+  "hint.prInf.d": "Ein eigenes endloses Spiel ab Level 1 – du startest mit einem nackten Schiff, ohne Bosse. Generierte Staffeln: überraschende Formen und Jäger unterschiedlicher Größe, mit jedem Level mehr Jäger, neue Typen (auch Scharfschütze und Minenleger, die es in der Kampagne nicht gibt) und steigende Schwierigkeit. Alle 10 Level wächst das Schnellfeuer-Maximum. Verfügbar nach Abschluss der Kampagne: spielen → Neues Spiel → Unendlich.",
   "hint.podArmor.t": "Panzerung der Flügelmänner",
   "hint.podArmor.d": "Hast du schon einen Flügelmann, gibt ihm eine weitere Kapsel einen Panzerpunkt – höchstens 2 Punkte unter dem Flügelmann. Bei voller Panzerung gibt die Kapsel Punkte: +50 (Kapsel für beide – +25 für jeden voll gepanzerten).",
   "hint.rockets.t": "Raketenwerfer-Kapsel",
@@ -724,5 +724,7 @@
   "set.handD": "wechselt die Seite von Bombe und Aura",
   "set.handL": "Links",
   "set.handR": "Rechts",
-  "prem.13.d": "endloses Spiel ab Level 1"
+  "prem.13.d": "endloses Spiel ab Level 1",
+  "menu.infLockPrem": "in Premium freischalten",
+  "menu.infLockCamp": "nach Abschluss der Kampagne"
 }

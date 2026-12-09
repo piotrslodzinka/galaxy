@@ -645,7 +645,7 @@
   "hint.prCamps.t": "Kolejne kampanie",
   "hint.prCamps.d": "W przygotowaniu. Nowe kampanie z własnymi układami eskadr, bossami i finałem. Pierwsza inwazja jest w cenie gry.",
   "hint.prInf.t": "Tryb Nieskończoność",
-  "hint.prInf.d": "W przygotowaniu. Gra bez końca: poziomy coraz trudniejsze, nowe typy myśliwców (snajperzy, minowcy) i osobny ranking.",
+  "hint.prInf.d": "Osobna gra bez końca od poziomu 1 – zaczynasz z gołym statkiem, bez bossów. Eskadry z generatora: zaskakujące kształty i myśliwce różnej wielkości, a z każdym poziomem więcej myśliwców, nowe typy (także Snajper i Minowiec, których nie ma w kampanii) i coraz większa trudność. Co 10 poziomów rośnie maksimum przyspieszenia. Dostępna po ukończeniu kampanii: Graj → Nowa gra → Nieskończoność.",
   "hint.podArmor.t": "Pancerz skrzydłowych",
   "hint.podArmor.d": "Gdy skrzydłowy już jest, kolejna kapsuła daje mu kropkę pancerza – najwyżej 2 kropki pod skrzydłowym. Przy pełnym pancerzu kapsuła daje punkty: +50 (kapsuła obu – +25 za każdego z pełnym pancerzem).",
   "hint.rockets.t": "Kapsuła działek rakietowych",
@@ -726,5 +726,7 @@
   "set.handD": "zmienia stronę bomby i aury",
   "set.handL": "Lewa",
   "set.handR": "Prawa",
-  "prem.13.d": "gra bez końca od poziomu 1"
+  "prem.13.d": "gra bez końca od poziomu 1",
+  "menu.infLockPrem": "odblokuj w Premium",
+  "menu.infLockCamp": "po ukończeniu kampanii"
 }

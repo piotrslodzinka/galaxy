@@ -643,7 +643,7 @@
   "hint.prCamps.t": "Altre campagne",
   "hint.prCamps.d": "In arrivo. Nuove campagne con formazioni, boss e finale propri. Prima Invasione è inclusa nel gioco.",
   "hint.prInf.t": "Modalità Infinito",
-  "hint.prInf.d": "In arrivo. Gioco senza fine: livelli sempre più difficili, nuovi tipi di caccia (cecchini, posamine) e una classifica a parte.",
+  "hint.prInf.d": "Una partita infinita a parte dal livello 1: parti con la nave nuda, senza boss. Squadriglie generate: forme sorprendenti e caccia di dimensioni diverse, e a ogni livello più caccia, nuovi tipi (anche il Cecchino e il Posamine, assenti nella campagna) e difficoltà crescente. Ogni 10 livelli cresce il massimo del fuoco rapido. Disponibile dopo la campagna: gioca → Nuova partita → Infinito.",
   "hint.podArmor.t": "Corazza dei gregari",
   "hint.podArmor.d": "Se hai già un gregario, la capsula successiva gli dà un punto corazza – al massimo 2 punti sotto il gregario. A corazza piena, la capsula dà punti: +50 (capsula di entrambi – +25 per ognuno a corazza piena).",
   "hint.rockets.t": "Capsula lanciarazzi",
@@ -724,5 +724,7 @@
   "set.handD": "cambia il lato di bomba e aura",
   "set.handL": "Sinistra",
   "set.handR": "Destra",
-  "prem.13.d": "partita infinita dal livello 1"
+  "prem.13.d": "partita infinita dal livello 1",
+  "menu.infLockPrem": "sblocca in Premium",
+  "menu.infLockCamp": "dopo aver finito la campagna"
 }

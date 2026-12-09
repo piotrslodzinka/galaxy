@@ -643,7 +643,7 @@
   "hint.prCamps.t": "Autres campagnes",
   "hint.prCamps.d": "En préparation. De nouvelles campagnes avec leurs propres formations, boss et finale. Première Invasion est incluse dans le jeu.",
   "hint.prInf.t": "Mode Infini",
-  "hint.prInf.d": "En préparation. Jeu sans fin : niveaux de plus en plus durs, nouveaux types de chasseurs (snipers, mineurs) et un classement à part.",
+  "hint.prInf.d": "Une partie sans fin à part dès le niveau 1 : tu commences avec un vaisseau nu, sans boss. Escadrilles générées : formes surprenantes et chasseurs de tailles différentes, et à chaque niveau plus de chasseurs, de nouveaux types (dont le Sniper et le Mineur, absents de la campagne) et une difficulté croissante. Tous les 10 niveaux, le maximum de tir rapide augmente. Disponible après la campagne : jouer → Nouvelle partie → Infini.",
   "hint.podArmor.t": "Blindage des ailiers",
   "hint.podArmor.d": "Si tu as déjà un ailier, la capsule suivante lui donne un point de blindage – 2 points maximum sous l'ailier. Au blindage max, la capsule rapporte des points : +50 (capsule des deux – +25 par ailier au blindage max).",
   "hint.rockets.t": "Capsule de lance-roquettes",
@@ -724,5 +724,7 @@
   "set.handD": "change le côté de la bombe et de l'aura",
   "set.handL": "Gauche",
   "set.handR": "Droite",
-  "prem.13.d": "partie sans fin dès le niveau 1"
+  "prem.13.d": "partie sans fin dès le niveau 1",
+  "menu.infLockPrem": "à débloquer dans Premium",
+  "menu.infLockCamp": "après avoir terminé la campagne"
 }
