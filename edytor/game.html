@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.89.2',
+  version: 'v0.90.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -286,7 +286,8 @@ const CFG = {
   bombRapidCharge: 0.05,            // v0.50.0: kapsuła przyspieszenia doładowuje bombę o 5% (jej +50 pkt zostaje)
   bombHeightPct: 0.80,              // v0.50.0: bomba wybucha na 80% wysokości ramki (licząc od dołu)
   bombFlight: 0.55,                 // [s] v0.50.0: lot bomby z kadłuba statku
-  bombRadiusFighters: 3,            // v0.50.0: promień wybuchu – 3 szerokości myśliwca
+  bombRadiusFighters: 3,            // v0.50.0: promień wybuchu – 3 szerokości myśliwca (do v0.89 – rósł i malał z myśliwcami)
+  bombRadiusShips: 2,               // v0.90.0: stały promień wybuchu – 2 szerokości statku (≈ 3 myśliwce średniej wielkości), niezależnie od wielkości myśliwców
   bombDamage: 3,                    // v0.50.0: wybuch zdejmuje 3 poziomy pancerza (myśliwiec z 4 kropkami zostaje z 1)
   skin3dTiltDeg: 18,                // v0.52.0: Skin 3D – pochylenie kamery (widać grzbiet modelu)
   skin3dRollDeg: 35,
@@ -454,7 +455,7 @@ const NT = {
   clusterBrakeTime: 0.6, clusterHoldTime: 1.5, clusterSpreadTime: 0.25, clusterSpreadPct: 0.2, clusterPauseTime: 0.2,   // v0.22.1: po zawiśnięciu trójkąty rozsuwają się promieniście o 20% swojej wielkości (0,25 s), pauza 0,2 s, wybuch   // v0.19.1: bomba hamuje przed miejscem rozpadu (0,6 s) i wisi tam 1,5 s
   clusterShade: 0.45,              // v0.65.4: trójkąty bomby Kasetowego – światło z prawej góry: prawy górny w kolorze typu, lewy dolny ciemniejszy o 45%
   clusterBurstPct: 0.4, clusterMinFallPct: 0.1, clusterFrags: 5, clusterSpreadDeg: 50,   // v0.16.7: rozpad na 60% wysokości od dołu (0,4 od góry; było 0,6); zrzucona niżej – po spadku o 10% wysokości
-  mineSpeed: 0.5, mineStopPct: 0.55, mineLife: 6.0, mineDrift: 0.05, minerMax: 2,
+  mineSpeed: 0.5, mineStopPct: 0.55, mineLife: 6.0, mineDrift: 0.05, minerMax: 2, mineHp: 3, mineShipPct: 1.5,   // v0.90.0: mina – 3 trafienia, stała wielkość 150% szer. statku
   shotKillBonus: 2,                 // zestrzelenie rakiety, bomby albo miny
   // v0.22.0: efekty zestrzelenia – bomba „rozsypuje się” (trójkąty szarzeją i gasną, nieszkodliwe), mina wybucha w powietrzu (błysk, pierścień, kolce)
   splashTime: 0.45, splashShotN: 5, splashFighterN: 11, splashSpreadDeg: 35, splashFighterSpreadDeg: 75, splashFighterSpeed: 3.2, splashFighterTime: 0.65,   // v0.26.1: myśliwiec – szerzej, szybciej, dłużej; v0.26.2: rozrzut 2× mocniejszy (prędkość 1,6 → 3,2)   // v0.26.0: rozprysk pocisków i myśliwców na aurze statku
@@ -622,7 +623,7 @@ const INF_SHAPES = {
 };
 function infRowCap(sh, r, R, sz) {                             // ile miejsc zmieści się w rzędzie
   const s = INF_SZ[sz], k = sh.holes ? Math.floor((INF_MAXW / s + 1) / 2) : sh.split ? Math.floor((INF_MAXW - sh.split()) / s) : sh.pillars ? Math.floor((INF_MAXW + 1) / (s * 2 + 1) * 2) : Math.floor(INF_MAXW / s);
-  return Math.max(1, k);
+  return Math.max(1, Math.min(15, k));                         // v0.90.0: najwyżej 15 myśliwców w rzędzie (każdej wielkości) – żeby najmniejsze nie były malutkie
 }
 function infShape(n, rng, name) {
   const sh = INF_SHAPES[name];
@@ -663,9 +664,12 @@ function infPlace(rows, comp, rng, rule, N) {
   rows.forEach((row, r) => { const W = row.reduce((a, q) => a + q.g + q.s, 0); let x = -W / 2; row.forEach((q, i) => { x += q.g; slots.push({ r, i, x: x + q.s / 2, s: q.s, t: null, a: -1 }); x += q.s; }); });
   const R = rows.length, mir = q => slots.find(o => o !== q && o.r === q.r && !o.t && Math.abs(o.x + q.x) < 0.05);
   const target = { 1: 0.35, 2: 0.6, 3: 0.15, 4: 0.95 };          // pasy: 0 = przód, 1 = tył
+  // v0.90.0: Tarczownik – wielkość M; pierwszy rząd albo pusto przed nim (pod nim na ekranie: miejsce i po jednym w bok); nie w tylnym rzędzie; między Tarczownikami ≥ 2 pola przerwy
+  const shieldOk = q => q.s === 1 && (q.r === 0 || q.r < R - 1) && (q.r === 0 || !slots.some(o => o.r === q.r - 1 && Math.abs(o.x - q.x) < 1.5))
+    && !slots.some(o => o !== q && o.t === 'shield' && o.r === q.r && Math.abs(o.x - q.x) < 3);
   const score = (q, id) => {
     const rr = R > 1 ? q.r / (R - 1) : 0, ax = Math.abs(q.x), jit = rng() * 0.01;
-    if (id === 'shield') return q.r === 0 && q.s === 1 ? ax + jit : 1e6;   // Tarczownik – tylko pierwszy rząd, wielkość M
+    if (id === 'shield') return shieldOk(q) ? q.r * 3 + ax + jit : 1e6;   // v0.90.0: Tarczownik – zasady z decyzji 308, najchętniej pierwszy rząd
     if (rule === 'center') return ax + rr * 0.5 + jit;
     if (rule === 'edges') return -ax + rr * 0.5 + jit;
     if (rule === 'bands') return Math.abs(rr - target[INF_CAT[id]]) * 10 + ax * 0.05 + jit;
@@ -684,7 +688,7 @@ function infPlace(rows, comp, rng, rule, N) {
       q.t = id; n--;
       const m = n > 0 && mir(q); if (m && score(m, id) < 1e6) { m.t = id; n--; }
     }
-    if (n > 0 && id === 'shield') comp.cluster = (comp.cluster || 0) + n;   // brak miejsca w pierwszym rzędzie – zamiast Tarczownika Kasetowy
+    if (n > 0 && id === 'shield') { const fb = ['cluster', 'miner', 'rocket', 'slash', 'split'].find(t => INF_ENTRY[t] <= N); comp[fb || 'normal'] = (comp[fb || 'normal'] || 0) + n; }   // v0.90.0: brak miejsca – zamiast Tarczownika inny dostępny typ (nie przed jego wejściem)
   }
   const rest = slots.filter(q => !q.t); rest.forEach(q => q.t = 'normal');
   // pancerność zwykłych myśliwców (decyzja 300): 1 kropka od L15, 2 od L40, 3 od L70; na L200 prawie każdy pancerny
@@ -715,13 +719,24 @@ function infLayoutFor(N) {                                     // układ do gry 
   const st = (CAMP_SIZES.find(s => Math.ceil(cols - 0.01) <= s[0]) || CAMP_SIZES[CAMP_SIZES.length - 1])[2];
   return { L, cols, k, stage: st };
 }
+const INF_MIN = 0.45, INF_ROWX = 0.1;                        // najmniejszy myśliwiec (× szer. statku); dodatkowy odstęp rzędów (× wielkość) – miejsce na bryły 3D
+function infFit(IL, Hav) {                                     // największa wielkość bazowa k (× szer. statku), przy której eskadra mieści się w polu
+  const gp = CFG.gapPct, sw = g.sw, R = IL.L.rows;
+  const ok = (k, mn) => { let H = 0, W = 0;
+    for (const row of R) { let w = 0, mx = 0; for (const q of row) { const a = Math.max(q.s * k, mn); w += ((q.g || 0) * k + a) * (1 + gp); mx = Math.max(mx, a); } W = Math.max(W, w - mx * gp); H += mx * (Math.sqrt(3) / 2 + gp + INF_ROWX); }
+    return W * sw <= g.FW * 0.8 && H * sw <= Hav; };
+  let mn = INF_MIN; while (mn > 0.2 && !ok(0.15, mn)) mn -= 0.025;
+  let lo = 0.15, hi = Math.max(lo, IL.k); if (ok(hi, mn)) lo = hi; else for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (ok(m, mn)) lo = m; else hi = m; }
+  const k = lo, L = { rows: R.map(row => row.map(q => ({ ...q, s: Math.max(q.s * k, mn) / k }))) };
+  return { k, mn, L };
+}
 // myśliwce w szyku z układu (rząd 0 = przód); f.scale – wielkość względem g.fw
 function infFighters(L, fw, fh, gap) {
   const rows = L.rows.slice().reverse(), cell = fw + gap, out = [];
   const W = Math.max(...rows.map(infRowW)) * cell - gap;
   let y = 0, prevH = 0;
   rows.forEach((row, r) => {
-    const h = Math.max(...row.map(q => q.s), 0.5) * (fh + gap);
+    const ms = Math.max(...row.map(q => q.s), 0.5), h = ms * (fh + gap + g.fw * INF_ROWX);   // v0.90.0: odstęp rzędów na bryły 3D i kropki
     if (r) y -= prevH / 2 + h / 2; prevH = h;
     let x = -(infRowW(row) * cell - gap) / 2;
     for (const q of row) {
@@ -1037,13 +1052,13 @@ function setupLevel() {
   const IL = !testF && INF ? infLayoutFor(g.level) : null;   // v0.89.0: Nieskończoność – układ z generatora (mieszane wielkości)
   const grid = !testF && !IL && isCampaign() ? (isFinal(g.level) ? finalGrid() : campGrid(g.level)) : null;   // v0.41.0: kampania – układ z tabeli; v0.44.0: ostatnia fala
   if (!testF && isFinal(g.level)) equipFull();                // v0.44.0: pełne uzbrojenie także przy kontynuacji od ostatniej fali
-  // v0.89.2: Nieskończoność – wielkość także wg wysokości: wszystkie rzędy mieszczą się między przyciskami u góry a 70% wysokości (bez nachodzenia na przyciski i na siebie)
-  const kH = IL ? (g.FH * (1 - CFG.formationBottomFromBottom) - (BTN.size * BTN.game + 2 * BTN.inset) / scale - g.sw * (CFG.hitDotPct + 2 * CFG.hitDotGapPct)) / (IL.L.rows.reduce((a, r) => a + Math.max(0.5, ...r.map(q => q.s)), 0) * g.sw * (Math.sqrt(3) / 2 + CFG.gapPct)) * 0.95 : 1;
-  const fw = g.sw * (IL ? Math.min(IL.k, kH) : grid ? campSize(grid)[1] : st.size), fh = fw * Math.sqrt(3) / 2, gap = fw * CFG.gapPct;
+  // v0.90.0: Nieskończoność – wielkość dobierana do szerokości (≤ 80% pola) i wysokości (między przyciskami a 70% pola); najmniejszy myśliwiec ≥ 45% statku (decyzja 307)
+  const IFIT = IL ? infFit(IL, g.FH * (1 - CFG.formationBottomFromBottom) - (BTN.size * BTN.game + 2 * BTN.inset) / scale - g.sw * (CFG.hitDotPct + 2 * CFG.hitDotGapPct)) : null;
+  const fw = g.sw * (IFIT ? IFIT.k : grid ? campSize(grid)[1] : st.size), fh = fw * Math.sqrt(3) / 2, gap = fw * CFG.gapPct;
   g.fw = fw; g.fh = fh;
   g.enemyShotSpeed = g.FH / CFG.shotCrossTime * CFG.enemyShotSpeedFactor * (P.bulletMult || 1);
   const widest = Math.max(...st.rows);
-  const IF = IL ? infFighters(IL.L, fw, fh, gap) : null;
+  const IF = IL ? infFighters(IFIT.L, fw, fh, gap) : null;
   g.formW = IF ? IF.W : grid ? (grid[0].length - 1) * (fw + gap) / 2 + fw : widest * fw + (widest - 1) * gap;
   const nRows = grid ? grid.length : st.rows.length, spanY = IF ? IF.H + Math.max(0, IF.topS - 1) * (fh / 2 + fw * (CFG.hitDotPct + 2 * CFG.hitDotGapPct)) : (nRows - 1) * (fh + gap);   // v0.89.2: duży tylny rząd – wyżej o różnicę wielkości
 
@@ -1612,6 +1627,7 @@ function bombBtn() {                                            // przycisk przy
   const Lp = progressLayout(), free = g.FH - g.shipBottom;
   return { x: Lp.sx / 2, y: (Lp.y1 + Lp.y3) / 2, r: Math.max(18, Math.min(Lp.sx * 0.42, free * 0.3)) };
 }
+const bombR = () => CFG.bombRadiusShips * g.FW * CFG.shipWidthPct;   // v0.90.0: stały zasięg wybuchu
 function bombLaunch() {
   const P = g.player;
   if (!upgOn('bomb') || (g.bombCharge || 0) < 1 || P.state !== 'alive' || g.bombFx) return false;
@@ -1620,7 +1636,7 @@ function bombLaunch() {
   SFX.play('bombGo'); if (!g.test) ST().bombs = (ST().bombs || 0) + 1; return true;
 }
 function bombExplode(x, y) {
-  const R = CFG.bombRadiusFighters * g.fw, dmg = CFG.bombDamage;
+  const R = bombR(), dmg = CFG.bombDamage;
   for (const f of g.fighters) {
     if (!isAliveFighter(f) || Math.hypot(f.x - x, f.y - y) > R + g.fw * 0.3) continue;
     if (f.type === 'shield') shatterShield(f);
@@ -1646,11 +1662,11 @@ function drawBomb() {
   const F = g.bombFx, col = CFG.colors.kamikaze;
   if (F) {
     if (F.phase === 'fly') {
-      const u = clamp(F.t / CFG.bombFlight, 0, 1), e = 1 - (1 - u) * (1 - u), y = F.y0 + (F.y1 - F.y0) * e, r = g.fw * 0.32;
+      const u = clamp(F.t / CFG.bombFlight, 0, 1), e = 1 - (1 - u) * (1 - u), y = F.y0 + (F.y1 - F.y0) * e, r = g.FW * CFG.shipWidthPct * 0.3;   // v0.90.0: stała wielkość
       ctx.fillStyle = col; ctx.beginPath(); ctx.arc(F.x, y, r, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffe0b0'; ctx.beginPath(); ctx.arc(F.x, y + r * 1.4 + Math.random() * r * 0.4, r * 0.35, 0, Math.PI * 2); ctx.fill();
     } else {
-      const u = clamp(F.t / CFG.bombBlast, 0, 1), R = CFG.bombRadiusFighters * g.fw * (0.35 + 0.65 * Math.sqrt(u));
+      const u = clamp(F.t / CFG.bombBlast, 0, 1), R = bombR() * (0.35 + 0.65 * Math.sqrt(u));
       ctx.save(); ctx.globalAlpha = 0.35 * (1 - u); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(F.x, F.y1, R, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1 - u; ctx.lineWidth = g.fw * 0.12; ctx.strokeStyle = '#ffd08a'; ctx.beginPath(); ctx.arc(F.x, F.y1, R, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
     }
@@ -1895,7 +1911,7 @@ function shotSize(s) {
     case 'rocket': return [W * 2.8, H * 2.0];               // v0.42.4: rakieta 2× większa
     case 'bomb': { const d = bombBaseD(s) * (1 + NT.clusterSpreadPct * bombSpread(s)); return [d, d]; }   // v0.22.1: pole trafienia obejmuje rozsunięte trójkąty
     case 'tfrag': return [W * NT.clusterFragScale, W * NT.clusterFragScale];
-    case 'mine': return [W * 3.2, W * 3.2];
+    case 'mine': { const d = NT.mineShipPct * g.FW * CFG.shipWidthPct; return [d, d]; }   // v0.90.0: stała wielkość
     default: return [W, H];
   }
 }
@@ -2039,6 +2055,7 @@ function updateProjectile(s, dt) {
       s.vx = Math.cos(th) * v; s.vy = Math.sin(th) * v;
     }
   } else if (s.kind === 'mine') {
+    if (s.hitT != null) s.hitT += dt;                        // v0.90.0: błysk po trafieniu
     if (!s.hang && s.y >= FH * NT.mineStopPct) { s.hang = true; s.vy = 0; s.vx = (Math.random() < 0.5 ? -1 : 1) * NT.mineDrift * FW; }
     if (s.hang) {
       s.life += dt;
@@ -2684,7 +2701,12 @@ function update(dt) {
     if (s.rocketP) {                                          // v0.44.0: rakieta skręca do najbliższego wroga
       s.age += dt;
       if (s.age > CFG.rocketLife || s.x < -g.FW * 0.1 || s.x > g.FW * 1.1 || s.y > g.FH) { s.dead = true; continue; }
-      if (!s.tgt || !isAliveFighter(s.tgt)) { let bd = Infinity; s.tgt = null; for (const f of g.fighters) if (isAliveFighter(f)) { const d = Math.hypot(f.x - s.x, f.y - s.y); if (d < bd) { bd = d; s.tgt = f; } } }
+      // v0.90.0: najpierw bomby kasetowe i rakiety wroga (do zestrzelenia), potem najbliższy myśliwiec
+      const projT = g.shots.filter(o => o.owner === 'enemy' && !o.dead && o.shootable && (o.kind === 'bomb' || o.kind === 'rocket'));
+      const tOk = t => t && (t.owner === 'enemy' ? !t.dead : isAliveFighter(t));
+      if (!tOk(s.tgt) || (s.tgt.owner !== 'enemy' && projT.length)) { let bd = Infinity; s.tgt = null;
+        for (const o of projT) { const d = Math.hypot(o.x - s.x, o.y - s.y); if (d < bd) { bd = d; s.tgt = o; } }
+        if (!s.tgt) for (const f of g.fighters) if (isAliveFighter(f)) { const d = Math.hypot(f.x - s.x, f.y - s.y); if (d < bd) { bd = d; s.tgt = f; } } }
       const sp = Math.hypot(s.vx, s.vy); let a = Math.atan2(s.vy, s.vx);
       if (s.tgt) { let da = Math.atan2(s.tgt.y - s.y, s.tgt.x - s.x) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); a += clamp(da, -CFG.rocketTurn * dt, CFG.rocketTurn * dt); }
       s.vx = Math.cos(a) * sp; s.vy = Math.sin(a) * sp;
@@ -2698,7 +2720,8 @@ function update(dt) {
     if (s.owner === 'player') {
       if (barrierHit(s, top, bottom, true)) { s.dead = true; stHit(s); continue; }   // v0.39.1: trafienie w barierę liczy się jako celne
       // od v0.15.0: rakieta, bomba i mina do zestrzelenia (+2); łuk osłaniacza zatrzymuje strzał
-      const proj = !s.rocketP && g.shots.find(o => o.owner === 'enemy' && o.shootable && !o.dead && polysOverlap(r, shotRect(o)));
+      const proj = g.shots.find(o => o.owner === 'enemy' && o.shootable && !o.dead && polysOverlap(r, shotRect(o)));   // v0.90.0: rakiety gracza też zestrzeliwują pociski
+      if (proj && proj.kind === 'mine' && (proj.hp ??= NT.mineHp) > 1) { s.dead = true; stHit(s); proj.hp--; proj.hitT = 0; SFX.play('hit'); continue; }   // v0.90.0: mina – 3 trafienia, każde gasi jeden segment rdzenia
       if (proj) { s.dead = true; stHit(s); if (!g.test) { stInc(ST().moving, proj.kind); ST().pts.kills += NT.shotKillBonus; if (proj.kind === 'bomb') achAdd('proj'); else if (proj.kind === 'rocket') achAdd('rock'); } proj.dead = true; shotDownFx(proj); addScore(NT.shotKillBonus); g.floaters.push({ x: proj.x + 10, y: proj.y - 6, t: 0, text: `+${NT.shotKillBonus}` }); SFX.play('hit'); continue; }   // v0.72.3: rakieta/bomba – osiągnięcie
       const shd = shieldHit(s, top, bottom);
       if (shd) { s.dead = true; stHit(s); breakShieldPlate(shd.f, shd.i); SFX.play('hit'); continue; }   // v0.39.1: trafienie w łuk liczy się jako celne; v0.42.0: pęka 1 płyta
@@ -3794,8 +3817,8 @@ const BG = (() => {
 // Kropki nad podstawą („za” jednostką): o jedną mniej niż pozostałych trafień, w kolorze jednostki
 // (pancerny – w kolorze krawędzi). Każde trafienie zabiera jedną kropkę; przy 1 pozostałym trafieniu kropek nie ma.
 function drawHitDots(f, color, alpha) {
-  const d = g.fw * CFG.hitDotPct, gap = g.fw * CFG.hitDotGapPct, n = f.hp - 1;   // kropki = trafienia ponad ostatnie (2 trafienia → 1 kropka)
-  const w = n * d + (n - 1) * gap, y = f.y - g.fh / 2 - gap - d / 2;
+  const sc = f.type === 'mini' ? 1 : f.scale || 1, d = g.fw * sc * CFG.hitDotPct, gap = g.fw * sc * CFG.hitDotGapPct, n = f.hp - 1;   // kropki = trafienia ponad ostatnie (2 trafienia → 1 kropka); v0.90.0: wg wielkości myśliwca
+  const w = n * d + (n - 1) * gap, y = f.y - g.fh * sc / 2 - gap - d / 2;
   ctx.globalAlpha = alpha; ctx.fillStyle = color;
   for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(f.x - w / 2 + d / 2 + i * (d + gap), y, d / 2, 0, Math.PI * 2); ctx.fill(); }
   ctx.globalAlpha = 1;
@@ -4155,7 +4178,8 @@ function drawTypeExtras() {
       f.plates.forEach((on, i) => { if (on) fillTrisG([shieldTri(G, i)], SHIELD_TONES[i % 4], 1); });
     }
     if (f.type === 'sniper' && f.aim && live) {
-      ctx.globalAlpha = 0.75; ctx.strokeStyle = TYPE_CFG.sniper.color; ctx.lineWidth = 2; ctx.setLineDash([6, 8]);
+      const lock = f.aim.t >= NT.sniperAim - NT.sniperLock;   // v0.90.0: po namierzeniu (ostatnie 0,3 s) – czerwona, ciągła, grubsza linia: sygnał do ucieczki
+      ctx.globalAlpha = lock ? 0.95 : 0.75; ctx.strokeStyle = lock ? '#ff2a36' : TYPE_CFG.sniper.color; ctx.lineWidth = lock ? 4 : 2; ctx.setLineDash(lock ? [] : [6, 8]);
       ctx.beginPath(); ctx.moveTo(f.x, f.y + g.fh / 2); ctx.lineTo(f.aim.x, f.aim.y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
     }
     if (f.type === 'medic' && f.heal && live) {                 // v0.41.1: linie do wszystkich leczonych sąsiadów
@@ -4213,6 +4237,13 @@ function drawProjectile(s) {
     ctx.globalAlpha = s.hang ? clamp((NT.mineLife - s.life) / 0.6, 0, 1) : 1;
     ctx.lineWidth = w * 0.11; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); ctx.lineTo(cx + w / 2 * Math.cos(a), cy + w / 2 * Math.sin(a)); ctx.stroke(); }
+    { // v0.90.0: rdzeń z 3 segmentów – każde trafienie gasi jeden (błysk gasnącego segmentu)
+      const n = NT.mineHp, left = s.hp ?? n, rc = r * 0.62, sp = 0.18, rot = -Math.PI / 2; ctx.fillStyle = shotColor(s);
+      for (let i = 0; i < n; i++) { const a0 = rot + i * 2 * Math.PI / n + sp / 2, a1 = rot + (i + 1) * 2 * Math.PI / n - sp / 2;
+        const on = i < left, fl = !on && i === left && s.hitT != null && s.hitT < 0.35;
+        if (!on && !fl) continue; ctx.save(); if (fl) { ctx.globalAlpha *= 1 - s.hitT / 0.35; ctx.fillStyle = '#ffffff'; } else ctx.fillStyle = shotColor(s);
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, fl ? rc * (1 + s.hitT) : rc, a0, a1); ctx.closePath(); ctx.fill(); ctx.restore(); }
+    }
     ctx.globalAlpha = 1; return;
   }
   const a = Math.atan2(s.vx || 0, s.vy);
@@ -5519,7 +5550,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.89.2 · 2026-12-09", "items": ["Nieskończoność: wielkość myśliwców dobierana także do wysokości eskadry – wszystkie rzędy mieszczą się pod przyciskami pauzy i dźwięku, bez nachodzenia na przyciski i na siebie (sprawdzone dla poziomów 1–200 na 3 wysokościach ekranu)."]}, {"v": "v0.89.1 · 2026-12-09", "items": ["Nieskończoność: po każdych 10 poziomach rośnie liczba miejsc przyspieszenia (+20% do maksimum), jak w kampanii po bossach."]}, {"v": "v0.89.0 · 2026-12-09", "items": ["Tryb Nieskończoność – pierwsza wersja (na razie tylko w wersji roboczej: Graj → Nieskończoność): osobna gra od poziomu 1 z gołym statkiem, bez bossów. Układy eskadr z generatora – 14 kształtów (prostokąt, kliny, romb, szachownica, dwie grupy, piramidy wielkości, pasy, rdzeń, rój, olbrzymy, klepsydra, słupy) i różne wielkości myśliwców w jednej eskadrze. Liczba i skład eskadry, wejście nowych typów i wzrost utrudnień według ustaleń (decyzje 297–303). Wynik nie trafia jeszcze do rankingu ani statystyk.", "Edytor poziomów: przełącznik „Kampania / Nieskończoność”. Dla Nieskończoności: poziomy 1–200, podgląd i edycja układu (typ, pancerność, wielkość S/M/L, odstępy, rzędy), losowanie innego układu, plan składu i utrudnienia poziomu, test bota i mapa trudności 1–200."]}, {"v": "v0.88.1 · 2026-12-09", "items": ["Statystyki: zakładka „Ta gra” nazywa się teraz „Ostatnia gra” (we wszystkich językach)."]}, {"v": "v0.88.0 · 2026-12-08", "items": ["Menu główne (okrąg z myśliwcami) jest wyżej – zostaje więcej miejsca na podmenu.", "Rozwinięte podmenu (np. „O grze” → „Statek i ulepszenia”): przy przewijaniu w górę pozycje nad rozwiniętą podsuwają się pod zakręt przerywanej linii i zbliżają do siebie, zamiast znikać nad nią; przewinięcie w dół rozsuwa je z powrotem. Po rozwinięciu menu samo przewija się tak, żeby było widać całe podmenu."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.90.0 · 2026-12-09", "items": ["Nieskończoność: myśliwce nie nachodzą na siebie – większe odstępy między rzędami (miejsce na bryły 3D i kropki pancerności, kropki w wielkości myśliwca); najmniejszy myśliwiec ma co najmniej 45% szerokości statku (na niskich ekranach przy 8 rzędach – mniej), w rzędzie najwyżej 15 myśliwców.", "Nieskończoność: Tarczownik stoi w pierwszym rzędzie albo z pustym miejscem przed sobą (i po jednym w bok), nigdy w tylnym rzędzie, z co najmniej 2 polami przerwy od innego Tarczownika. Gdy nie ma miejsca – zamiast niego inny dostępny typ (Kasetowy nie pojawia się już przed L40).", "Działka rakietowe namierzają najpierw bomby kasetowe i rakiety wroga (i je zestrzeliwują), potem myśliwce.", "Bomba zagłady ma stały zasięg wybuchu – 2 szerokości statku (wcześniej zależał od wielkości myśliwców).", "Snajper: po namierzeniu (ostatnie 0,3 s przed strzałem) linia celownika robi się czerwona i ciągła – czas uciekać.", "Mina Minowca: stała wielkość – 150% szerokości statku; niszczą ją 3 trafienia; każde trafienie gasi jeden z 3 segmentów w środku miny (z błyskiem).", "Edytor (Nieskończoność): ostrzeżenia o zasadach Tarczownika."]}, {"v": "v0.89.2 · 2026-12-09", "items": ["Nieskończoność: wielkość myśliwców dobierana także do wysokości eskadry – wszystkie rzędy mieszczą się pod przyciskami pauzy i dźwięku, bez nachodzenia na przyciski i na siebie (sprawdzone dla poziomów 1–200 na 3 wysokościach ekranu)."]}, {"v": "v0.89.1 · 2026-12-09", "items": ["Nieskończoność: po każdych 10 poziomach rośnie liczba miejsc przyspieszenia (+20% do maksimum), jak w kampanii po bossach."]}, {"v": "v0.89.0 · 2026-12-09", "items": ["Tryb Nieskończoność – pierwsza wersja (na razie tylko w wersji roboczej: Graj → Nieskończoność): osobna gra od poziomu 1 z gołym statkiem, bez bossów. Układy eskadr z generatora – 14 kształtów (prostokąt, kliny, romb, szachownica, dwie grupy, piramidy wielkości, pasy, rdzeń, rój, olbrzymy, klepsydra, słupy) i różne wielkości myśliwców w jednej eskadrze. Liczba i skład eskadry, wejście nowych typów i wzrost utrudnień według ustaleń (decyzje 297–303). Wynik nie trafia jeszcze do rankingu ani statystyk.", "Edytor poziomów: przełącznik „Kampania / Nieskończoność”. Dla Nieskończoności: poziomy 1–200, podgląd i edycja układu (typ, pancerność, wielkość S/M/L, odstępy, rzędy), losowanie innego układu, plan składu i utrudnienia poziomu, test bota i mapa trudności 1–200."]}, {"v": "v0.88.1 · 2026-12-09", "items": ["Statystyki: zakładka „Ta gra” nazywa się teraz „Ostatnia gra” (we wszystkich językach)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },

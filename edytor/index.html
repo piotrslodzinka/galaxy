@@ -647,7 +647,15 @@ function renderInf() {
   const w = [], cols = infCols(L);
   if (cols > 15.01) w.push(`Eskadra ma ${cols.toFixed(1).replace('.', ',')} pola szerokości – najwięcej 15.`);
   if (L.rows.length > 8) w.push('Ponad 8 rzędów.');
-  if (L.rows.some((r, ri) => ri < L.rows.length - 1 && r.some(q => q.t === 'o'))) w.push('Tarczownik poza pierwszym rzędem – jego tarcza może zasłaniać inne myśliwce.');
+  { // v0.90.0: zasady Tarczownika – wielkość M; pierwszy rząd albo pusto przed nim (miejsce i po jednym w bok); nie w tylnym rzędzie; między Tarczownikami ≥ 2 pola przerwy
+    const R = L.rows.length, xs = L.rows.map(row => { const W = infRowW(row); let x = -W / 2; return row.map(q => { x += q.g || 0; const c = x + q.s / 2; x += q.s; return c; }); }), bad = new Set();
+    L.rows.forEach((row, ri) => row.forEach((q, i) => { if (q.t !== 'o') return; const x = xs[ri][i];
+      if (q.s !== 1) bad.add('wielkość inna niż M');
+      if (R > 1 && ri === 0) bad.add('stoi w tylnym (górnym) rzędzie');
+      if (ri < R - 1 && L.rows[ri + 1].some((o, j) => Math.abs(xs[ri + 1][j] - x) < 1.5)) bad.add('przed nim (niżej) nie jest pusto – miejsce i po jednym w bok');
+      if (row.some((o, j) => j !== i && o.t === 'o' && Math.abs(xs[ri][j] - x) < 3)) bad.add('za blisko innego Tarczownika – potrzeba 2 pól przerwy'); }));
+    if (bad.size) w.push('Tarczownik: ' + [...bad].join('; ') + '.');
+  }
   if (!infUnits(L)) w.push('Eskadra jest pusta.');
   $('iwarn').innerHTML = w.map(t => `<div class="warn">⚠ ${esc(t)}</div>`).join('');
   // skład: plan z generatora / układ

@@ -64,7 +64,7 @@ window.BOT = (() => {
     // bomba zagłady: gdy w promieniu wybuchu nad statkiem są co najmniej 4 myśliwce (albo boss)
     const GG = window.__galaxy, C = GG.CFG;
     if (GG.upgrades.bomb && (g.bombCharge || 0) >= 1 && !g.bombFx) {
-      const R = C.bombRadiusFighters * g.fw, y = g.FH * (1 - C.bombHeightPct);
+      const R = (C.bombRadiusShips || 2) * g.FW * C.shipWidthPct, y = g.FH * (1 - C.bombHeightPct);   // v0.90.0: stały zasięg
       const n = g.fighters.filter(f => f.state !== 'dead' && f.state !== 'dying' && !f.hidden && Math.hypot(f.x - g.shipX, f.y - y) < R).length;
       if (n >= 4 || (g.boss && g.boss.state === 'alive' && Math.abs(g.formX + g.boss.cx - g.shipX) < R)) GG.bombLaunch();
     }
