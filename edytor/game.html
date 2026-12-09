@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.90.3',
+  version: 'v0.90.4',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -1574,7 +1574,8 @@ function startGame(level, resume = null, inf = false) {
 
 function endGame() {
   if (state === 'end') return;
-  if (g && INF) { flushPool(); endInfo = { level: g.level, score: g.score, newRecord: false, inf: true }; state = 'end'; endShownAt = performance.now(); return; }   // v0.89.0: Nieskończoność – na razie bez rankingu i statystyk
+  if (g && INF) { flushPool(); let ib = 0; try { ib = +localStorage.getItem('galaxy_inf_best') || 0; } catch (e) { } const nr = g.score > ib && !g.test; if (nr) { ib = g.score; try { localStorage.setItem('galaxy_inf_best', String(ib)); } catch (e) { } }
+    endInfo = { level: g.level, score: g.score, newRecord: nr, inf: true, best: ib }; state = 'end'; endShownAt = performance.now(); return; }   // v0.90.4: Nieskończoność – własny najlepszy wynik, bez kampanijnego „Od poziomu”   // v0.89.0: Nieskończoność – na razie bez rankingu i statystyk
   if (g && g.train) { trainEnd(!!g.trainDone); return; }   // v0.55.0: trening – własny ekran wyniku                         // v0.30.0: tylko raz (wynik zapisuje się do „Twoich”)
   clearResume();                                             // v0.46.0: po końcu gry „Kontynuuj” znika
   teleLevelEnd('gameover');                                  // v0.45.0
@@ -4711,11 +4712,12 @@ const inRect = (p, b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= 
 const startButtons = () => [{ b: buttonRect(LH * 0.545), label: Tx('end.newGame'), level: 1 },
                             { b: buttonRect(LH * 0.625), label: Tx('end.fromLevel', { n: checkpoint }), level: checkpoint, alt: true }];
 function endLayout() {                                         // v0.47.0
-  const rows = [[Tx('end.level'), endInfo.complete ? Tx('end.final') : Tx('hud.level', { n: endInfo.level })], [Tx('end.score'), fmtPts(endInfo.score)],
-    [Tx('end.best'), endInfo.newRecord ? Tx('end.newRecord', { s: fmtPts(best) }) : fmtPts(best), endInfo.newRecord ? CFG.colors.accent : null]];
+  const bst = endInfo.inf ? endInfo.best : best;   // v0.90.4: Nieskończoność – najlepszy wynik z tego trybu
+  const rows = [[Tx('end.level'), endInfo.complete ? Tx('end.final') : (endInfo.inf ? '∞ ' : '') + Tx('hud.level', { n: endInfo.level })], [Tx('end.score'), fmtPts(endInfo.score)],
+    [Tx('end.best'), endInfo.newRecord ? Tx('end.newRecord', { s: fmtPts(bst) }) : fmtPts(bst), endInfo.newRecord ? CFG.colors.accent : null]];
   if (endInfo.rank) rows.push([Tx('end.worldToday'), endInfo.rank.cp ? Tx('end.notCounted') : endInfo.rank.world ? Tx('end.place', { n: fmtNum(endInfo.rank.world) }) : endInfo.rank.done ? '—' : '…', endInfo.rank.cp ? CFG.colors.muted : CFG.colors.ship]);   // v0.71.0   // v0.66.0: z Firebase
   const sep = PY() + 220 + rows.length * 62, y0 = sep + 100, items = [{ key: 'new', icon: 'play', label: Tx('end.playAgain'), col: CFG.colors.ship }];
-  if (checkpoint > 1) items.push({ key: 'cp', icon: 'lv', label: Tx('end.fromLevel', { n: checkpoint }), info: Tx('end.cpInfo', { s: fmtPts(cpScore(checkpoint)) }), level: checkpoint });   // v0.71.0
+  if (checkpoint > 1 && !endInfo.inf) items.push({ key: 'cp', icon: 'lv', label: Tx('end.fromLevel', { n: checkpoint }), info: Tx('end.cpInfo', { s: fmtPts(cpScore(checkpoint)) }), level: checkpoint });   // v0.71.0
   items.push({ key: 'board', icon: 'cup', label: Tx('end.board') }, { key: 'stats', icon: 'chart', label: Tx('end.stats') }, { key: 'menu', icon: 'home', label: Tx('end.menu') });
   const st = Math.min(112, (L.fy + L.fh - 70 - y0) / Math.max(1, items.length - 1));   // niski ekran – ciaśniej
   items.forEach((m, i) => m.y = y0 + i * st);
@@ -4725,7 +4727,7 @@ function endTap(p) {
   if (performance.now() - endShownAt <= 400) return;
   const m = endLayout().items.find(q => Math.abs(p.y - q.y) < 56); if (!m) return;
   SFX.play('menu');
-  if (m.key === 'new') startGame(1); else if (m.key === 'cp') startGame(m.level);
+  if (m.key === 'new') startGame(1, null, !!endInfo.inf); else if (m.key === 'cp') startGame(m.level);   // v0.90.4: Nieskończoność – od nowa w tym samym trybie
   else if (m.key === 'board') boardOpen = true; else if (m.key === 'stats') openStats(0);
   else if (m.key === 'menu') { state = 'start'; menuReset(); }
 }
@@ -5551,7 +5553,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.90.3 · 2026-12-09", "items": ["Mina Minowca o połowę mniejsza (75% szerokości statku); segmenty w jej środku wyraźnie rozsunięte – nie nakładają się."]}, {"v": "v0.90.2 · 2026-12-09", "items": ["Panel „Start testowy” (wersja robocza): w wierszu „Trudność” nowa opcja „nieskończoność” – start od wybranego poziomu w trybie Nieskończoność (z wybranymi skrzydłowymi, przyspieszeniem, zmniejszeniem i zapasem)."]}, {"v": "v0.90.1 · 2026-12-09", "items": ["Wersja robocza: tryb Nieskończoność włącza się w Premium → TRYBY GRY → „Tryb Nieskończoność” (przełącznik); po włączeniu w menu Graj pojawia się pozycja „Nieskończoność”. U testerów nadal „w przygotowaniu”."]}, {"v": "v0.90.0 · 2026-12-09", "items": ["Nieskończoność: myśliwce nie nachodzą na siebie – większe odstępy między rzędami (miejsce na bryły 3D i kropki pancerności, kropki w wielkości myśliwca); najmniejszy myśliwiec ma co najmniej 45% szerokości statku (na niskich ekranach przy 8 rzędach – mniej), w rzędzie najwyżej 15 myśliwców.", "Nieskończoność: Tarczownik stoi w pierwszym rzędzie albo z pustym miejscem przed sobą (i po jednym w bok), nigdy w tylnym rzędzie, z co najmniej 2 polami przerwy od innego Tarczownika. Gdy nie ma miejsca – zamiast niego inny dostępny typ (Kasetowy nie pojawia się już przed L40).", "Działka rakietowe namierzają najpierw bomby kasetowe i rakiety wroga (i je zestrzeliwują), potem myśliwce.", "Bomba zagłady ma stały zasięg wybuchu – 2 szerokości statku (wcześniej zależał od wielkości myśliwców).", "Snajper: po namierzeniu (ostatnie 0,3 s przed strzałem) linia celownika robi się czerwona i ciągła – czas uciekać.", "Mina Minowca: stała wielkość – 150% szerokości statku; niszczą ją 3 trafienia; każde trafienie gasi jeden z 3 segmentów w środku miny (z błyskiem).", "Edytor (Nieskończoność): ostrzeżenia o zasadach Tarczownika."]}, {"v": "v0.89.2 · 2026-12-09", "items": ["Nieskończoność: wielkość myśliwców dobierana także do wysokości eskadry – wszystkie rzędy mieszczą się pod przyciskami pauzy i dźwięku, bez nachodzenia na przyciski i na siebie (sprawdzone dla poziomów 1–200 na 3 wysokościach ekranu)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.90.4 · 2026-12-09", "items": ["Nieskończoność – ekran końca gry: bez kampanijnego „Od poziomu …”; „Zagraj od nowa” zaczyna znów Nieskończoność; „Najlepszy” to najlepszy wynik z Nieskończoności (osobny od kampanii); poziom z oznaczeniem ∞."]}, {"v": "v0.90.3 · 2026-12-09", "items": ["Mina Minowca o połowę mniejsza (75% szerokości statku); segmenty w jej środku wyraźnie rozsunięte – nie nakładają się."]}, {"v": "v0.90.2 · 2026-12-09", "items": ["Panel „Start testowy” (wersja robocza): w wierszu „Trudność” nowa opcja „nieskończoność” – start od wybranego poziomu w trybie Nieskończoność (z wybranymi skrzydłowymi, przyspieszeniem, zmniejszeniem i zapasem)."]}, {"v": "v0.90.1 · 2026-12-09", "items": ["Wersja robocza: tryb Nieskończoność włącza się w Premium → TRYBY GRY → „Tryb Nieskończoność” (przełącznik); po włączeniu w menu Graj pojawia się pozycja „Nieskończoność”. U testerów nadal „w przygotowaniu”."]}, {"v": "v0.90.0 · 2026-12-09", "items": ["Nieskończoność: myśliwce nie nachodzą na siebie – większe odstępy między rzędami (miejsce na bryły 3D i kropki pancerności, kropki w wielkości myśliwca); najmniejszy myśliwiec ma co najmniej 45% szerokości statku (na niskich ekranach przy 8 rzędach – mniej), w rzędzie najwyżej 15 myśliwców.", "Nieskończoność: Tarczownik stoi w pierwszym rzędzie albo z pustym miejscem przed sobą (i po jednym w bok), nigdy w tylnym rzędzie, z co najmniej 2 polami przerwy od innego Tarczownika. Gdy nie ma miejsca – zamiast niego inny dostępny typ (Kasetowy nie pojawia się już przed L40).", "Działka rakietowe namierzają najpierw bomby kasetowe i rakiety wroga (i je zestrzeliwują), potem myśliwce.", "Bomba zagłady ma stały zasięg wybuchu – 2 szerokości statku (wcześniej zależał od wielkości myśliwców).", "Snajper: po namierzeniu (ostatnie 0,3 s przed strzałem) linia celownika robi się czerwona i ciągła – czas uciekać.", "Mina Minowca: stała wielkość – 150% szerokości statku; niszczą ją 3 trafienia; każde trafienie gasi jeden z 3 segmentów w środku miny (z błyskiem).", "Edytor (Nieskończoność): ostrzeżenia o zasadach Tarczownika."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
