@@ -97,7 +97,9 @@ window.BOT = (() => {
       if (g.transition || g.complete || GG.state !== 'playing') break;
       if (++k % chunk === 0) await yieldNow();
     }
-    return { N, prof: profName, done: !!(g.transition || g.complete), deaths, time: Math.round(t), causes };
+    const done = !!(g.transition || g.complete), alive = g.fighters.filter(f => f.state !== 'dead' && f.state !== 'dying').length, tot = g.fighters.length || 1;   // v0.97.0 (edytor): ile poziomu zrobiono – do oceny trudności
+    const cleared = done ? 1 : g.boss ? Math.max(0, 1 - g.boss.hp / (g.boss.maxHp || 1)) * 0.7 + (1 - alive / tot) * 0.3 : 1 - alive / tot;
+    return { N, prof: profName, done, deaths, time: Math.round(t), causes, cleared: +cleared.toFixed(3) };
   }
   return { run, PROF };
 })();
