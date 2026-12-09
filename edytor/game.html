@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.89.1',
+  version: 'v0.89.2',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -733,7 +733,7 @@ function infFighters(L, fw, fh, gap) {
       out.push(f);
     }
   });
-  return { fighters: out, W, H: -y };
+  return { fighters: out, W, H: -y, topS: Math.max(0.5, ...rows[rows.length - 1].map(q => q.s)) };
 }
 
 function finalGrid() {
@@ -1037,13 +1037,15 @@ function setupLevel() {
   const IL = !testF && INF ? infLayoutFor(g.level) : null;   // v0.89.0: Nieskończoność – układ z generatora (mieszane wielkości)
   const grid = !testF && !IL && isCampaign() ? (isFinal(g.level) ? finalGrid() : campGrid(g.level)) : null;   // v0.41.0: kampania – układ z tabeli; v0.44.0: ostatnia fala
   if (!testF && isFinal(g.level)) equipFull();                // v0.44.0: pełne uzbrojenie także przy kontynuacji od ostatniej fali
-  const fw = g.sw * (IL ? IL.k : grid ? campSize(grid)[1] : st.size), fh = fw * Math.sqrt(3) / 2, gap = fw * CFG.gapPct;
+  // v0.89.2: Nieskończoność – wielkość także wg wysokości: wszystkie rzędy mieszczą się między przyciskami u góry a 70% wysokości (bez nachodzenia na przyciski i na siebie)
+  const kH = IL ? (g.FH * (1 - CFG.formationBottomFromBottom) - (BTN.size * BTN.game + 2 * BTN.inset) / scale - g.sw * (CFG.hitDotPct + 2 * CFG.hitDotGapPct)) / (IL.L.rows.reduce((a, r) => a + Math.max(0.5, ...r.map(q => q.s)), 0) * g.sw * (Math.sqrt(3) / 2 + CFG.gapPct)) * 0.95 : 1;
+  const fw = g.sw * (IL ? Math.min(IL.k, kH) : grid ? campSize(grid)[1] : st.size), fh = fw * Math.sqrt(3) / 2, gap = fw * CFG.gapPct;
   g.fw = fw; g.fh = fh;
   g.enemyShotSpeed = g.FH / CFG.shotCrossTime * CFG.enemyShotSpeedFactor * (P.bulletMult || 1);
   const widest = Math.max(...st.rows);
   const IF = IL ? infFighters(IL.L, fw, fh, gap) : null;
   g.formW = IF ? IF.W : grid ? (grid[0].length - 1) * (fw + gap) / 2 + fw : widest * fw + (widest - 1) * gap;
-  const nRows = grid ? grid.length : st.rows.length, spanY = IF ? IF.H : (nRows - 1) * (fh + gap);
+  const nRows = grid ? grid.length : st.rows.length, spanY = IF ? IF.H + Math.max(0, IF.topS - 1) * (fh / 2 + fw * (CFG.hitDotPct + 2 * CFG.hitDotGapPct)) : (nRows - 1) * (fh + gap);   // v0.89.2: duży tylny rząd – wyżej o różnicę wielkości
 
   // Miejsca w szyku (rząd 0 = dolny)
   const fighters = IF ? IF.fighters : [];
@@ -1089,7 +1091,7 @@ function setupLevel() {
   g.formX = (g.FW - g.formW) / 2;
   // v0.16.3 (uwagi testerów): górny rząd tuż pod przyciskami pauzy i dźwięku – odstęp od górnej ramki ≈ wysokość przycisku
   // (z marginesem i miejscem na kropki pancerności); nigdy niżej niż dotychczas (dolny rząd na 70% wysokości)
-  const topGap = (BTN.size + 2 * BTN.inset) / scale + g.fw * (CFG.hitDotPct + 2 * CFG.hitDotGapPct);
+  const topGap = ((IL ? BTN.size * BTN.game : BTN.size) + 2 * BTN.inset) / scale + g.fw * (CFG.hitDotPct + 2 * CFG.hitDotGapPct);   // v0.89.2: Nieskończoność – pod przyciskami w ich wielkości w grze
   g.formY = Math.min(g.FH * (1 - CFG.formationBottomFromBottom) - fh / 2, topGap + fh / 2 + spanY); g.dropLeft = 0;
   g.dir = 1;
   g.wavePhase = 0; g.waveY = 0; g.waveAmp = 0;
@@ -5517,7 +5519,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.89.1 · 2026-12-09", "items": ["Nieskończoność: po każdych 10 poziomach rośnie liczba miejsc przyspieszenia (+20% do maksimum), jak w kampanii po bossach."]}, {"v": "v0.89.0 · 2026-12-09", "items": ["Tryb Nieskończoność – pierwsza wersja (na razie tylko w wersji roboczej: Graj → Nieskończoność): osobna gra od poziomu 1 z gołym statkiem, bez bossów. Układy eskadr z generatora – 14 kształtów (prostokąt, kliny, romb, szachownica, dwie grupy, piramidy wielkości, pasy, rdzeń, rój, olbrzymy, klepsydra, słupy) i różne wielkości myśliwców w jednej eskadrze. Liczba i skład eskadry, wejście nowych typów i wzrost utrudnień według ustaleń (decyzje 297–303). Wynik nie trafia jeszcze do rankingu ani statystyk.", "Edytor poziomów: przełącznik „Kampania / Nieskończoność”. Dla Nieskończoności: poziomy 1–200, podgląd i edycja układu (typ, pancerność, wielkość S/M/L, odstępy, rzędy), losowanie innego układu, plan składu i utrudnienia poziomu, test bota i mapa trudności 1–200."]}, {"v": "v0.88.1 · 2026-12-09", "items": ["Statystyki: zakładka „Ta gra” nazywa się teraz „Ostatnia gra” (we wszystkich językach)."]}, {"v": "v0.88.0 · 2026-12-08", "items": ["Menu główne (okrąg z myśliwcami) jest wyżej – zostaje więcej miejsca na podmenu.", "Rozwinięte podmenu (np. „O grze” → „Statek i ulepszenia”): przy przewijaniu w górę pozycje nad rozwiniętą podsuwają się pod zakręt przerywanej linii i zbliżają do siebie, zamiast znikać nad nią; przewinięcie w dół rozsuwa je z powrotem. Po rozwinięciu menu samo przewija się tak, żeby było widać całe podmenu."]}, {"v": "v0.87.2 · 2026-12-08", "items": ["Podpowiedź o bombie i aurze: strzałka dymka wychodzi z jego boku i wskazuje pasek przy ramce (zamiast dolnej krawędzi)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.89.2 · 2026-12-09", "items": ["Nieskończoność: wielkość myśliwców dobierana także do wysokości eskadry – wszystkie rzędy mieszczą się pod przyciskami pauzy i dźwięku, bez nachodzenia na przyciski i na siebie (sprawdzone dla poziomów 1–200 na 3 wysokościach ekranu)."]}, {"v": "v0.89.1 · 2026-12-09", "items": ["Nieskończoność: po każdych 10 poziomach rośnie liczba miejsc przyspieszenia (+20% do maksimum), jak w kampanii po bossach."]}, {"v": "v0.89.0 · 2026-12-09", "items": ["Tryb Nieskończoność – pierwsza wersja (na razie tylko w wersji roboczej: Graj → Nieskończoność): osobna gra od poziomu 1 z gołym statkiem, bez bossów. Układy eskadr z generatora – 14 kształtów (prostokąt, kliny, romb, szachownica, dwie grupy, piramidy wielkości, pasy, rdzeń, rój, olbrzymy, klepsydra, słupy) i różne wielkości myśliwców w jednej eskadrze. Liczba i skład eskadry, wejście nowych typów i wzrost utrudnień według ustaleń (decyzje 297–303). Wynik nie trafia jeszcze do rankingu ani statystyk.", "Edytor poziomów: przełącznik „Kampania / Nieskończoność”. Dla Nieskończoności: poziomy 1–200, podgląd i edycja układu (typ, pancerność, wielkość S/M/L, odstępy, rzędy), losowanie innego układu, plan składu i utrudnienia poziomu, test bota i mapa trudności 1–200."]}, {"v": "v0.88.1 · 2026-12-09", "items": ["Statystyki: zakładka „Ta gra” nazywa się teraz „Ostatnia gra” (we wszystkich językach)."]}, {"v": "v0.88.0 · 2026-12-08", "items": ["Menu główne (okrąg z myśliwcami) jest wyżej – zostaje więcej miejsca na podmenu.", "Rozwinięte podmenu (np. „O grze” → „Statek i ulepszenia”): przy przewijaniu w górę pozycje nad rozwiniętą podsuwają się pod zakręt przerywanej linii i zbliżają do siebie, zamiast znikać nad nią; przewinięcie w dół rozsuwa je z powrotem. Po rozwinięciu menu samo przewija się tak, żeby było widać całe podmenu."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
