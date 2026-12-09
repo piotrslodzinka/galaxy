@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.90.4',
+  version: 'v0.91.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -519,10 +519,9 @@ const CAMPAIGN = {
 };
 const CAMP_CH = { g: 'gunner', m: 'medic', t: 'twin', s: 'split', u: 'slash', o: 'shield', k: 'cluster', r: 'rocket' };
 const CAMP_SIZES = [[5, 1.00, 1], [7, 0.80, 3], [9, 0.65, 5], [11, 0.57, 7], [13, 0.50, 9], [15, 0.44, 11]];   // W1–W6: [maks. kolumn, wielkość, etap STAGES]
-let DIFF_MODE = 'campaign';                                  // wersja robocza: przełącznik „kampania / dotychczasowa” (testerzy zawsze kampania)
+let DIFF_MODE = 'campaign';                                  // v0.91.0: zawsze kampania (tryb „dotychczasowa” usunięty)
 const isCampaign = () => DIFF_MODE === 'campaign';
-// po L50 (do czasu trybu Infinity, v0.42) – powtarzane układy L41–49 przy trudności z L49
-const campLevel = N => N % CFG.bossEvery === 0 ? null : CAMPAIGN[N <= 49 ? N : 41 + (N - 1) % 10] || null;
+const campLevel = N => N % CFG.bossEvery === 0 || N > 49 ? null : CAMPAIGN[N] || null;   // v0.91.0: kampania – tylko L1–49 z tabeli (L50 boss, L51 ostatnia fala)
 // v0.47.1: edytor poziomów – układ podstawiony z zewnątrz (pełne rzędy, bez lustra); v0.47.2: rzędy mogą być tablicami znaczników typ+pancerność
 const CAMP_OVERRIDE = {};
 // v0.48.3: edytor poziomów – włączanie/wyłączanie ulepszeń do testów bota (w grze zawsze wszystkie włączone)
@@ -847,7 +846,7 @@ function diffParams(d) {
 
 // ---------- tryb testowy ----------
 const hashLevel = (location.hash.match(/^#level-(\d+)$/) || [])[1];
-const START_LEVEL = Math.max(1, parseInt(hashLevel || '1', 10));
+const START_LEVEL = Math.min(51, Math.max(1, parseInt(hashLevel || '1', 10) || 1));   // v0.91.0: kampania – tylko 50 poziomów + ostatnia fala
 let DEBUG = location.hash === '#debug' || START_LEVEL > 1;
 
 const canvas = document.getElementById('c');
@@ -901,6 +900,11 @@ let resumeSave = loadJSON('galaxy_resume', null);
 let cpScores = loadJSON('galaxy_cp_scores', {});
 if (checkpoint > 1 && cpScores[checkpoint] == null) { cpScores[checkpoint] = checkpointScore; saveJSON('galaxy_cp_scores', cpScores); }   // przeniesienie dotychczasowego punktu kontynuacji
 const CP_LEVELS = [11, 21, 31, 41];
+// v0.91.0: kampania ma tylko 50 poziomów i ostatnią falę (51) – zapisy spoza niej (dawny tryb „dotychczasowa”) są usuwane
+if (resumeSave && !(resumeSave.level >= 1 && resumeSave.level <= 51)) { resumeSave = null; saveJSON('galaxy_resume', null); }
+if (checkpoint > 51) { checkpoint = 0; saveCheckpoint(0); }
+for (const k in cpScores) if (+k > 51) { delete cpScores[k]; saveJSON('galaxy_cp_scores', cpScores); }
+
 const cpLevels = () => CP_LEVELS.filter(l => l <= checkpoint);
 const cpScore = l => cpScores[l] != null ? cpScores[l] : (l === checkpoint ? checkpointScore : 0);
 function loadBest() { try { return parseInt(localStorage.getItem('galaxy_best') || '0', 10) || 0; } catch (e) { return 0; } }
@@ -5553,7 +5557,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.90.4 · 2026-12-09", "items": ["Nieskończoność – ekran końca gry: bez kampanijnego „Od poziomu …”; „Zagraj od nowa” zaczyna znów Nieskończoność; „Najlepszy” to najlepszy wynik z Nieskończoności (osobny od kampanii); poziom z oznaczeniem ∞."]}, {"v": "v0.90.3 · 2026-12-09", "items": ["Mina Minowca o połowę mniejsza (75% szerokości statku); segmenty w jej środku wyraźnie rozsunięte – nie nakładają się."]}, {"v": "v0.90.2 · 2026-12-09", "items": ["Panel „Start testowy” (wersja robocza): w wierszu „Trudność” nowa opcja „nieskończoność” – start od wybranego poziomu w trybie Nieskończoność (z wybranymi skrzydłowymi, przyspieszeniem, zmniejszeniem i zapasem)."]}, {"v": "v0.90.1 · 2026-12-09", "items": ["Wersja robocza: tryb Nieskończoność włącza się w Premium → TRYBY GRY → „Tryb Nieskończoność” (przełącznik); po włączeniu w menu Graj pojawia się pozycja „Nieskończoność”. U testerów nadal „w przygotowaniu”."]}, {"v": "v0.90.0 · 2026-12-09", "items": ["Nieskończoność: myśliwce nie nachodzą na siebie – większe odstępy między rzędami (miejsce na bryły 3D i kropki pancerności, kropki w wielkości myśliwca); najmniejszy myśliwiec ma co najmniej 45% szerokości statku (na niskich ekranach przy 8 rzędach – mniej), w rzędzie najwyżej 15 myśliwców.", "Nieskończoność: Tarczownik stoi w pierwszym rzędzie albo z pustym miejscem przed sobą (i po jednym w bok), nigdy w tylnym rzędzie, z co najmniej 2 polami przerwy od innego Tarczownika. Gdy nie ma miejsca – zamiast niego inny dostępny typ (Kasetowy nie pojawia się już przed L40).", "Działka rakietowe namierzają najpierw bomby kasetowe i rakiety wroga (i je zestrzeliwują), potem myśliwce.", "Bomba zagłady ma stały zasięg wybuchu – 2 szerokości statku (wcześniej zależał od wielkości myśliwców).", "Snajper: po namierzeniu (ostatnie 0,3 s przed strzałem) linia celownika robi się czerwona i ciągła – czas uciekać.", "Mina Minowca: stała wielkość – 150% szerokości statku; niszczą ją 3 trafienia; każde trafienie gasi jeden z 3 segmentów w środku miny (z błyskiem).", "Edytor (Nieskończoność): ostrzeżenia o zasadach Tarczownika."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.91.0 · 2026-12-09", "items": ["Kampania ma tylko 50 poziomów i ostatnią falę – nic więcej. Usunięty tryb trudności „dotychczasowa” (wersja robocza) i powtarzanie układów po L50; zapisy spoza kampanii (kontynuacja, „Od poziomu”, wyniki po bossach powyżej L51) są przy starcie usuwane.", "Start testowy: trudność „kampania” (poziomy 1–51) albo „nieskończoność” (1–200)."]}, {"v": "v0.90.4 · 2026-12-09", "items": ["Nieskończoność – ekran końca gry: bez kampanijnego „Od poziomu …”; „Zagraj od nowa” zaczyna znów Nieskończoność; „Najlepszy” to najlepszy wynik z Nieskończoności (osobny od kampanii); poziom z oznaczeniem ∞."]}, {"v": "v0.90.3 · 2026-12-09", "items": ["Mina Minowca o połowę mniejsza (75% szerokości statku); segmenty w jej środku wyraźnie rozsunięte – nie nakładają się."]}, {"v": "v0.90.2 · 2026-12-09", "items": ["Panel „Start testowy” (wersja robocza): w wierszu „Trudność” nowa opcja „nieskończoność” – start od wybranego poziomu w trybie Nieskończoność (z wybranymi skrzydłowymi, przyspieszeniem, zmniejszeniem i zapasem)."]}, {"v": "v0.90.1 · 2026-12-09", "items": ["Wersja robocza: tryb Nieskończoność włącza się w Premium → TRYBY GRY → „Tryb Nieskończoność” (przełącznik); po włączeniu w menu Graj pojawia się pozycja „Nieskończoność”. U testerów nadal „w przygotowaniu”."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -7735,7 +7739,7 @@ function devRender() {
   devPanel.innerHTML = `<div class="hd"><span>${inGame ? 'NOWA GRA (wersja robocza)' : 'START TESTOWY (wersja robocza)'}</span><button data-act="min">${devStart.min ? 'pokaż' : 'zwiń'}</button></div>
   <div class="body">
   ${inGame ? `<div class="row"><span class="lab">Kapsuła</span><span class="seg">${[['pods', 'skrzydłowi'], ['podL', 'lewy'], ['podR', 'prawy'], ['rapid', 'błyskawica'], ['shrink', 'zmniejsz.'], ['life', 'statek']].map(([v, t]) => `<button data-cap="${v}">${t}</button>`).join('')}</span></div>` : ''}
-  <div class="row"><span class="lab">Trudność</span><span class="seg">${seg('diff', [['campaign', 'kampania'], ['old', 'dotychczasowa'], ['inf', 'nieskończoność']])}</span></div>
+  <div class="row"><span class="lab">Trudność</span><span class="seg">${seg('diff', [['campaign', 'kampania'], ['inf', 'nieskończoność']])}</span></div>
   <div class="row"><span class="lab">Tryb</span><span class="seg">${seg('mode', [['game', 'gra'], ['test', 'test jednostki'], ['bg', 'test tła']])}</span></div>
   ${test ? `<div class="row"><span class="lab">Jednostka</span><span class="seg">${seg('unit', TEST_UNITS)}</span></div>
   ${devStart.unit === 'boss' ? `<div class="row"><span class="lab">Boss</span><span class="seg">${seg('boss', Array.from({ length: 9 }, (_, i) => [i + 1, String(i + 1)]))}</span></div>`
@@ -7752,7 +7756,7 @@ function devRender() {
   <div class="row"><span class="lab">Zapas statków</span><span class="seg">${seg('reserve', [[0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4']])}</span></div>
   <button class="go" data-act="go">${goText}</button>
   <div class="note">${test ? `Na planszy tylko wybrana jednostka${devStart.unit === 'boss' ? ' (boss z eskortą jak w grze)' : ''}. Utrudnienia (prędkość, salwy, nurkowania, pancerność …) jak na poziomie ${devStart.level}; nowe typy z utrudnień pominięte, zielony statek wyłączony. Po zestrzeleniu wszystkich – ta sama konfiguracja od nowa. Eskadra najwyżej 80% szerokości ramki.`
-    : `${devStart.diff === 'inf' ? `Nieskończoność: układ z generatora i utrudnienia poziomu ${devStart.level}, bez bossów. ` : ''}${devStart.level > 1 && devStart.diff !== 'inf' ? (devStart.diff === 'old' ? `Utrudnienia i nowe typy myśliwców losowane jak przy przejściu poziomów 1–${devStart.level - 1}. ` : `Kampania: układ i utrudnienia poziomu ${devStart.level} z tabeli. `) : ''}Zmniejszenie działa tylko, jeśli myśliwce na tym poziomie są mniejsze od statku. Wynik startuje od 0.`}</div></div>`;
+    : `${devStart.diff === 'inf' ? `Nieskończoność: układ z generatora i utrudnienia poziomu ${devStart.level}, bez bossów. ` : ''}${devStart.level > 1 && devStart.diff !== 'inf' ? (false ? `Utrudnienia i nowe typy myśliwców losowane jak przy przejściu poziomów 1–${devStart.level - 1}. ` : `Kampania: układ i utrudnienia poziomu ${devStart.level} z tabeli. `) : ''}Zmniejszenie działa tylko, jeśli myśliwce na tym poziomie są mniejsze od statku. Wynik startuje od 0.`}</div></div>`;
 }
 // v0.28.0: test tła – wybór elementów (dowolne połączenie), start pokazuje samo tło
 function devRenderBg(seg, inGame) {
@@ -7784,23 +7788,23 @@ function devStartGame() {
 }
 function buildDevPanel() {
   if (!DEV_BUILD) return;
-  devLoad(); DIFF_MODE = devStart.diff === 'old' ? 'old' : 'campaign';   // v0.41.0: przełącznik trudności (wersja robocza)
+  devLoad(); DIFF_MODE = 'campaign'; if (devStart.diff !== 'inf') devStart.diff = 'campaign'; if (devStart.diff !== 'inf') devStart.level = clamp(devStart.level, 1, 51);   // v0.91.0: bez trybu „dotychczasowa”; kampania do L51
   devPanel = document.createElement('div'); devPanel.id = 'devstart';
   document.body.appendChild(devPanel);
   for (const ev of ['pointerdown', 'pointerup', 'touchstart']) devPanel.addEventListener(ev, e => e.stopPropagation());
   devPanel.addEventListener('keydown', e => e.stopPropagation());
   devPanel.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.k) { const k = b.dataset.k, v = b.dataset.v; devStart[k] = k === 'shrink' ? v === 'true' : (['pods', 'mode', 'unit', 'aura', 'entry', 'diff'].includes(k) ? v : Number(v)); if (k === 'diff') DIFF_MODE = v === 'old' ? 'old' : 'campaign'; }   // v0.90.2: nieskończoność – tryb Nieskończoność
+    if (b.dataset.k) { const k = b.dataset.k, v = b.dataset.v; devStart[k] = k === 'shrink' ? v === 'true' : (['pods', 'mode', 'unit', 'aura', 'entry', 'diff'].includes(k) ? v : Number(v)); if (k === 'diff') { DIFF_MODE = 'campaign'; if (v !== 'inf') devStart.level = clamp(devStart.level, 1, 51); } }   // v0.90.2: nieskończoność – tryb Nieskończoność
     else if (b.dataset.cap) { if (state === 'playing') { (g.capsules ||= []).push({ x: g.shipX, y: g.FH * 0.15, type: b.dataset.cap }); paused = false; } return; }   // v0.35.1: kapsuła nad statkiem, gra rusza
-    else if (b.dataset.act === 'lv') devStart.level = clamp(devStart.level + Number(b.dataset.d), 1, 200);
+    else if (b.dataset.act === 'lv') devStart.level = clamp(devStart.level + Number(b.dataset.d), 1, devStart.diff === 'inf' ? 200 : 51);
     else if (b.dataset.act === 'min') devStart.min = !devStart.min;
     else if (b.dataset.bg) { const on = new Set(devStart.bg || []); on.has(b.dataset.bg) ? on.delete(b.dataset.bg) : on.add(b.dataset.bg); devStart.bg = BG_ITEMS.map(x => x[0]).filter(k => on.has(k)); }
     else if (b.dataset.bgall) devStart.bg = b.dataset.bgall === '1' ? BG_ITEMS.map(x => x[0]) : [];
     else if (b.dataset.act === 'go') { devSave(); devStartGame(); return; }
     devSave(); devRender();
   });
-  devPanel.addEventListener('change', e => { if (e.target.id === 'devLv') { devStart.level = clamp(parseInt(e.target.value, 10) || 1, 1, 200); devSave(); devRender(); } });
+  devPanel.addEventListener('change', e => { if (e.target.id === 'devLv') { devStart.level = clamp(parseInt(e.target.value, 10) || 1, 1, devStart.diff === 'inf' ? 200 : 51); devSave(); devRender(); } });
   devRender();
 }
 buildDevPanel();
@@ -7808,7 +7812,8 @@ buildDevPanel();
 // Hak testowy
 achInit();                                                    // v0.72.0
 window.__galaxy = { introLead,  pauseItems, bombLaunch, spawnMinis, get CFG() { return CFG; }, get menu() { return menu; }, get INTRO() { return INTRO; }, set achOpen(v) { achOpen = v; }, get achOpen() { return achOpen; }, set achMock(v) { ACH_MOCK = v; }, get ACHV() { return ACHV; }, set ACHV(v) { ACHV = v; }, get achToasts() { return achToasts; }, achCheck, achPoints, rankOf, achVal: id => achVal(ACH.find(a => a.id === id)), menuItems, menuGo, INTRO, FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
-  setDiffMode(m) { DIFF_MODE = m; }, infGenerate, infComp, infCount, infDiff, infLayoutFor, get INF() { return INF; }, INF_ENTRY, INF_CAT, setInfLayout(N, L) { if (L) INF_OVR[N] = L; else delete INF_OVR[N]; }, clearInfLayouts() { for (const k in INF_OVR) delete INF_OVR[k]; }, infMode: false, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, ring, ringPoints, ringTap, ringBand, ringGo, ringUpdate, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
+  setDiffMode(m) { DIFF_MODE = 'campaign'; },   // v0.91.0: tylko kampania
+ infGenerate, infComp, infCount, infDiff, infLayoutFor, get INF() { return INF; }, INF_ENTRY, INF_CAT, setInfLayout(N, L) { if (L) INF_OVR[N] = L; else delete INF_OVR[N]; }, clearInfLayouts() { for (const k in INF_OVR) delete INF_OVR[k]; }, infMode: false, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, ring, ringPoints, ringTap, ringBand, ringGo, ringUpdate, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
   trainStart, openTrain, trainTap: p => trainTap(p), trainOpt, trainEff, trainMaxLv, get trainOpen() { return trainOpen; }, set trainOpen(v) { trainOpen = v; }, get trainRec() { return trainRec; }, get endInfo() { return endInfo; }, trainSetupLayout, trainList, trainGridTap: p => trainGridTap(p), get trainScroll() { return trainScroll; }, set trainScroll(v) { trainScroll = v; }, trainShrinkOk, trainPrepare, trainEndTap: p => trainEndTap(p),
   startGame, newGame, update, render, addScore, destroyPlayer, destroyFighter, setupLevel, bossDie, openStats, statsRows, get statsOpen() { return statsOpen; }, set statsScroll(v) { statsScroll = v; }, get lastStats() { return lastStats; },
   allocation, drawDifficulty, emptyDiff, diffParams, startDive, BG, HINTS, get hint() { return hint; }, set hint(v) { hint = v; }, drawShip, shipHitPoly, podGeom, losePod, SFX, relaunch: (l, m) => launchFighters(l, true, m), get killsTotal() { return g.killsTotal || 0; } };
