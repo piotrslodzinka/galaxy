@@ -75,7 +75,7 @@
   "menu.board": "classifiche",
   "menu.ach": "obiettivi",
   "menu.cont": "Continua",
-  "menu.contInfo": "L{n} · {s} pt",
+  "menu.contInfo": "{m} · L{n} · {s} pt",
   "menu.from": "Inizia dal livello",
   "menu.fromNote": "non conta per la classifica mondiale – vedrai il risultato in «Tuoi»",
   "about.play": "Come si gioca",

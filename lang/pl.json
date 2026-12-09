@@ -75,7 +75,7 @@
   "menu.board": "tablica wyników",
   "menu.ach": "osiągnięcia",
   "menu.cont": "Kontynuuj",
-  "menu.contInfo": "L{n} · {s} pkt",
+  "menu.contInfo": "{m} · L{n} · {s} pkt",
   "menu.from": "Start od poziomu",
   "menu.fromNote": "nie liczy się do rankingu świata – wynik zobaczysz w „Twoje”",
   "about.play": "Jak grać",

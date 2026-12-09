@@ -75,7 +75,7 @@
   "menu.board": "bestenlisten",
   "menu.ach": "erfolge",
   "menu.cont": "Fortsetzen",
-  "menu.contInfo": "L{n} · {s} Pkt.",
+  "menu.contInfo": "{m} · L{n} · {s} Pkt.",
   "menu.from": "Ab Level starten",
   "menu.fromNote": "zählt nicht für die Weltrangliste – dein Ergebnis findest du unter „Deine“",
   "about.play": "Spielanleitung",

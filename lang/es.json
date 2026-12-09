@@ -75,7 +75,7 @@
   "menu.board": "clasificaciones",
   "menu.ach": "logros",
   "menu.cont": "Continuar",
-  "menu.contInfo": "N{n} · {s} pts",
+  "menu.contInfo": "{m} · N{n} · {s} pts",
   "menu.from": "Empezar desde nivel",
   "menu.fromNote": "no cuenta para el ranking mundial – verás tu resultado en «Tuyos»",
   "about.play": "Cómo jugar",

@@ -75,7 +75,7 @@
   "menu.board": "classements",
   "menu.ach": "succès",
   "menu.cont": "Continuer",
-  "menu.contInfo": "N{n} · {s} pts",
+  "menu.contInfo": "{m} · N{n} · {s} pts",
   "menu.from": "Commencer au niveau",
   "menu.fromNote": "ne compte pas pour le classement mondial – ton score sera dans « Les tiens »",
   "about.play": "Comment jouer",

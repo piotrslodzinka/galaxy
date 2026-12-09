@@ -75,7 +75,7 @@
   "menu.board": "leaderboards",
   "menu.ach": "achievements",
   "menu.cont": "Continue",
-  "menu.contInfo": "L{n} · {s} pts",
+  "menu.contInfo": "{m} · L{n} · {s} pts",
   "menu.from": "Start from level",
   "menu.fromNote": "not counted in the world ranking – you'll find your score under “Yours”",
   "about.play": "How to play",
