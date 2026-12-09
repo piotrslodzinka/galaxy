@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.95.0',
+  version: 'v0.96.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -911,7 +911,7 @@ for (const k in cpScores) if (+k > 51) { delete cpScores[k]; saveJSON('galaxy_cp
 
 const cpLevels = () => CP_LEVELS.filter(l => l <= checkpoint);
 // v0.92.0: Nieskończoność – dostępna z premium i po ukończeniu kampanii (decyzja 297; w wersji roboczej bez warunku kampanii); null = dostępna, inaczej klucz podpisu blokady
-const infLock = () => !premium.inf ? 'menu.infLockPrem' : !DEV_BUILD && !((ACHV._got || {}).camp & 1) ? 'menu.infLockCamp' : null;
+const infLock = () => !premium.inf ? 'menu.infLockPrem' : !DEV_BUILD && !((ACHV._got || {}).camp & 1) && !loadJSON('galaxy_camp_done', 0) ? 'menu.infLockCamp' : null;
 const cpScore = l => cpScores[l] != null ? cpScores[l] : (l === checkpoint ? checkpointScore : 0);
 function loadBest() { try { return parseInt(localStorage.getItem('galaxy_best') || '0', 10) || 0; } catch (e) { return 0; } }
 function saveBest(v) { try { localStorage.setItem('galaxy_best', String(v)); } catch (e) { } }
@@ -5374,15 +5374,25 @@ let achOpen = false, achScroll = 0, achDrag = null;
 let achPop = -1;                                                 // otwarty opis (indeks w ACH), -1 = brak
 let ACH_MOCK = null;                                             // test: podstawione wartości
 let ACHV = loadJSON('galaxy_ach', {});                           // v0.72.0: { id: wartość, _got: { id: zdobyte stopnie }, _rank }
+// v0.96.0: jednorazowe zerowanie osiągnięć u wszystkich (ACH_RESET – podbić, żeby wyzerować ponownie); ukończenie kampanii zostaje osobno (odblokowanie Nieskończoności)
+const ACH_RESET = 1;
+if ((+loadJSON('galaxy_ach_reset', 0) || 0) < ACH_RESET) {
+  if ((ACHV._got || {}).camp & 1) saveJSON('galaxy_camp_done', 1);
+  ACHV = {}; saveJSON('galaxy_ach', ACHV); saveJSON('galaxy_spec_spent', 0); saveJSON('galaxy_ach_reset', ACH_RESET);
+}
 function achVal(a) {
   if (ACH_MOCK) return ACH_MOCK[a.id] || 0;
-  if (a.id === 'trainB') { let n = 0; for (const lv in trainRec) if (+lv <= 50 && trainRec[lv].basic > 0) n++; return n; }   // rekordy Basic (trening i kampania)
-  if (a.id === 'trainBoss') return (trainRec[10] && trainRec[10].basic) || 0;
+  if (a.id === 'trainB') return (ACHV.trainBLv || []).length;   // v0.96.0: poziomy przejęte w Basic od zerowania osiągnięć (trening i kampania)
+  if (a.id === 'trainBoss') return ACHV.trainBossT || 0;
   if (a.kind === 'set') return ACHV[a.id + 'Lv'] || [];
   return ACHV[a.id] || 0;
 }
 let achToasts = [];                                              // komunikaty o zdobyciu (kolejka)
-function achSave() { saveJSON('galaxy_ach', ACHV); }
+function achSave() { saveJSON('galaxy_ach', ACHV); if (typeof specSync === 'function') specSync(); }
+function achTrainNote(lv, cat, t) {                            // v0.96.0: przejście poziomu w Basic – do osiągnięć „trainB” / „trainBoss”
+  if (cat !== 'basic' || !(t > 0) || lv > 50) return; const L2 = ACHV.trainBLv || (ACHV.trainBLv = []); if (!L2.includes(lv)) L2.push(lv);
+  if (lv === 10 && !(ACHV.trainBossT > 0 && ACHV.trainBossT <= t)) ACHV.trainBossT = t; achSave();
+}
 function achAdd(id, n = 1) { if (!g || g.test) return; ACHV[id] = (ACHV[id] || 0) + n; }
 function achMax(id, v) { if (!g || g.test || !(v > (ACHV[id] || 0))) return; ACHV[id] = v; }
 function achCheck(silent) {                                      // nowe stopnie → komunikat; zapis
@@ -5466,8 +5476,18 @@ function achDone(a, v = achVal(a)) { return a.tiers.filter((t, k) => achTier(a, 
 const SPEC_COL = '#ff4fae';
 let specSpent = +loadJSON('galaxy_spec_spent', 0) || 0;
 const specEarned = () => { let n = 0; for (const a of ACH) { const v = achVal(a); a.tiers.forEach((t, k) => { if (achTier(a, k, v)) n++; }); } return n; };
-const specPts = () => Math.max(0, specEarned() - specSpent);
-function specSpend(n) { specSpent += n; saveJSON('galaxy_spec_spent', specSpent); }
+const SPEC_GRANT = 1000, SPEC_EPOCH = 1;                          // v0.96.0: 1000 punktów na start dla każdego; epoka – zapis w bazie z innej epoki jest pomijany
+const specPts = () => Math.max(0, SPEC_GRANT + specEarned() - specSpent);
+let specSyncT = null, specLast = '';
+function specSync(now) {                                         // v0.96.0: saldo w Firebase (spec/{uid}) – po każdej zmianie (z opóźnieniem) i przy starcie
+  const send = () => { specSyncT = null; const e = specEarned(), k = `${e}|${specSpent}`; if (k === specLast) return; specLast = k; FB.specPut({ bal: specPts(), earned: e, spent: specSpent, grant: SPEC_GRANT, e: SPEC_EPOCH }); };
+  if (specSyncT) clearTimeout(specSyncT); if (now) send(); else specSyncT = setTimeout(send, 3000);
+}
+async function specLoad() {                                      // v0.96.0: przy starcie – wydane z bazy (gdy w urządzeniu mniej, np. po wyczyszczeniu danych), potem zapis aktualnego salda
+  try { const r = await FB.specGet(); if (r && r.e === SPEC_EPOCH && r.spent > specSpent) { specSpent = r.spent; saveJSON('galaxy_spec_spent', specSpent); } } catch (e) { }
+  specSync(true);
+}
+function specSpend(n) { specSpent += n; saveJSON('galaxy_spec_spent', specSpent); specSync(true); }
 function drawSpecIcon(x, y, s, col = SPEC_COL) {                 // symbol punktów: heksagon (kontur) ze statkiem w środku (decyzja S4)
   const r = s / 2; ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(2, s * 0.1); ctx.lineJoin = 'round';
   ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i * Math.PI / 3; ctx.lineTo(x + Math.cos(a) * r * 0.92, y + Math.sin(a) * r * 0.92); } ctx.closePath(); ctx.stroke();
@@ -5685,7 +5705,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.95.0 · 2026-12-09", "items": ["Nowa waluta: punkty specjalne (różowe, symbol heksagonu ze statkiem). +1 za każdy zdobyty próg osiągnięć (razem 96) – zdobyte wcześniej liczą się od razu.", "Poza grą nad ramką: z lewej szarża i nick, z prawej punkty specjalne.", "Osiągnięcia: przy każdym progu różowe +1, na karcie licznik zdobytych.", "„Wznów grę”: przed „Kontynuuj” i „Start od poziomu” (Kampania i Nieskończoność) można dokupić na start – skrzydłowych, przyspieszenie, dodatkowy statek, a z premium działka rakietowe, gotową bombę i aurę; każda rzecz 1 punkt. Opcje premium bez premium są wyszarzone."]}, {"v": "v0.94.0 · 2026-12-09", "items": ["Wyniki → Nieskończoność: działa ranking świata (Wynik / Level, Dziś / Tydzień / Zawsze, poziom bez limitu „50+”) i „Twoje” – 10 najlepszych gier w Nieskończoności na tym urządzeniu (także przerwanych).", "Statystyki: „Ostatnia gra” pokazuje tryb; „Wszystkie gry” mają przełącznik Kampania / Nieskończoność – sumy i rekordy osobno dla każdego trybu.", "Menu: pod „Nieskończoność” rekord tego trybu."]}, {"v": "v0.93.0 · 2026-12-09", "items": ["Menu Graj: „Start od poziomu” rozwija się na „Kampania” i „Nieskończoność”, a dopiero one na listę poziomów.", "Nieskończoność ma punkty startu co 10 poziomów (11, 21, 31…) – zapamiętany wynik z początku tego poziomu, jak po bossach w kampanii.", "„Kontynuuj” mówi, czego to kontynuacja (np. „Kampania · L23 · 48 210 pkt”). Nieskończoność ma własny zapis – można mieć jednocześnie przerwaną kampanię i przerwaną Nieskończoność."]}, {"v": "v0.92.0 · 2026-12-09", "items": ["Tryb Nieskończoność wydany: przełącznik w Premium → TRYBY GRY dla wszystkich; nowy opis w „?” (jak działa tryb i gdzie go znaleźć).", "Menu Graj: „Nowa gra” rozwija się na „Kampania” i „Nieskończoność”. Nieskończoność bez premium – podpis „odblokuj w Premium” (dotknięcie otwiera Premium); bez ukończonej kampanii – „po ukończeniu kampanii”.", "Menu: odstępy między pozycjami liczone od głównego napisu – podpis pod nim (np. przy „Kontynuuj”) nie rozsuwa pozycji."]}, {"v": "v0.91.0 · 2026-12-09", "items": ["Kampania ma tylko 50 poziomów i ostatnią falę – nic więcej. Usunięty tryb trudności „dotychczasowa” (wersja robocza) i powtarzanie układów po L50; zapisy spoza kampanii (kontynuacja, „Od poziomu”, wyniki po bossach powyżej L51) są przy starcie usuwane.", "Start testowy: trudność „kampania” (poziomy 1–51) albo „nieskończoność” (1–200)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.96.0 · 2026-12-09", "items": ["Saldo punktów specjalnych zapisuje się w bazie (Firebase) – po każdej zmianie i przy starcie gry.", "Każdy gracz dostaje 1000 punktów specjalnych na start.", "Osiągnięcia wyzerowane u wszystkich (jednorazowo, przy pierwszym uruchomieniu tej wersji) – razem z nimi szarża i wydane punkty. Ukończona kampania zostaje zapamiętana (Nieskończoność dalej odblokowana).", "Osiągnięcia „Basic na poziomach” i „Boss w Basic” liczą przejścia od zerowania (rekordy czasów w treningu zostają)."]}, {"v": "v0.95.0 · 2026-12-09", "items": ["Nowa waluta: punkty specjalne (różowe, symbol heksagonu ze statkiem). +1 za każdy zdobyty próg osiągnięć (razem 96) – zdobyte wcześniej liczą się od razu.", "Poza grą nad ramką: z lewej szarża i nick, z prawej punkty specjalne.", "Osiągnięcia: przy każdym progu różowe +1, na karcie licznik zdobytych.", "„Wznów grę”: przed „Kontynuuj” i „Start od poziomu” (Kampania i Nieskończoność) można dokupić na start – skrzydłowych, przyspieszenie, dodatkowy statek, a z premium działka rakietowe, gotową bombę i aurę; każda rzecz 1 punkt. Opcje premium bez premium są wyszarzone."]}, {"v": "v0.94.0 · 2026-12-09", "items": ["Wyniki → Nieskończoność: działa ranking świata (Wynik / Level, Dziś / Tydzień / Zawsze, poziom bez limitu „50+”) i „Twoje” – 10 najlepszych gier w Nieskończoności na tym urządzeniu (także przerwanych).", "Statystyki: „Ostatnia gra” pokazuje tryb; „Wszystkie gry” mają przełącznik Kampania / Nieskończoność – sumy i rekordy osobno dla każdego trybu.", "Menu: pod „Nieskończoność” rekord tego trybu."]}, {"v": "v0.93.0 · 2026-12-09", "items": ["Menu Graj: „Start od poziomu” rozwija się na „Kampania” i „Nieskończoność”, a dopiero one na listę poziomów.", "Nieskończoność ma punkty startu co 10 poziomów (11, 21, 31…) – zapamiętany wynik z początku tego poziomu, jak po bossach w kampanii.", "„Kontynuuj” mówi, czego to kontynuacja (np. „Kampania · L23 · 48 210 pkt”). Nieskończoność ma własny zapis – można mieć jednocześnie przerwaną kampanię i przerwaną Nieskończoność."]}, {"v": "v0.92.0 · 2026-12-09", "items": ["Tryb Nieskończoność wydany: przełącznik w Premium → TRYBY GRY dla wszystkich; nowy opis w „?” (jak działa tryb i gdzie go znaleźć).", "Menu Graj: „Nowa gra” rozwija się na „Kampania” i „Nieskończoność”. Nieskończoność bez premium – podpis „odblokuj w Premium” (dotknięcie otwiera Premium); bez ukończonej kampanii – „po ukończeniu kampanii”.", "Menu: odstępy między pozycjami liczone od głównego napisu – podpis pod nim (np. przy „Kontynuuj”) nie rozsuwa pozycji."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -5958,11 +5978,14 @@ const FB = (() => {
         for (const lv in trainRec) for (const cat of TRAIN_MODES) { const t = trainRec[lv][cat]; if (+lv <= 50 && t > 0) await ltSend(+lv, cat, t).catch(() => { }); }
       })());
     },
-    warm() { return on() ? token().then(() => { this.wr(); this.syncRank(); }).catch(() => { }) : Promise.resolve(); },
+    warm() { return on() ? token().then(() => { this.wr(); this.syncRank(); specLoad(); }).catch(() => { }) : Promise.resolve(); },
     // v0.76.1: szarża gracza w jego wpisie best/{uid} (odświeżana przy starcie i po awansie) – inni czytają ją stamtąd dla każdej listy i rekordu
     async syncRank() { if (!on() || !TELE.nick) return; try { await token(); const u = au.uid, r = myRank(), cur = await get('best/' + u); if (!cur || cur.r === r) return; await put('best/' + u, { uid: u, nick: cur.nick, s: cur.s, l: cur.l, ts: cur.ts || Date.now(), r }); RKC[u] = r; } catch (e) { } },
     rk(uid) { if (!uid) return -1; if (uid === au.uid) return myRank(); if (uid in RKC) return RKC[uid]; if (on()) { RKQ.add(uid); if (!rkT) rkT = setTimeout(rkLoad, 150); } return -1; },   // szarża dowolnego gracza (z pamięci; brakujące – doczytanie)   // v0.69.0: logowanie i rekordy świata już przy ładowaniu
     tele(rec) { if (on()) bg(token().then(() => add('tele', { ...rec, uid: au.uid }))); },
+    // v0.96.0: saldo punktów specjalnych – spec/{uid}: { uid, nick, bal, earned, spent, grant, e, ts }
+    specPut(o) { if (on()) bg(token().then(() => put('spec/' + au.uid, { uid: au.uid, nick: nick(), ...o, ts: Date.now() }))); },
+    async specGet() { if (!on()) return null; await token(); return get('spec/' + au.uid); },
     // v0.67.0: unikalny nick – rezerwacja w nicks/{nick małymi literami}; zajęty → propozycja z kolejną liczbą (Piotr → Piotr1, Piotr2…)
     async claimNick(n) {
       if (!on()) return { ok: true, offline: true };
@@ -6398,6 +6421,7 @@ function campRecord() {                                       // v0.61.0: czas p
   if (g.test || g.train || START_LEVEL > 1 || g.level > TRAIN_MAX || !g.levelTimerOn) return;
   campCatSample();
   const cat = TRAIN_MODES[g.lvCat || 0], t = Math.round(g.levelTime * 10) / 10, rec = trainRec[g.level] || (trainRec[g.level] = {});
+  achTrainNote(g.level, cat, t);
   if (rec[cat] == null || t < rec[cat]) { rec[cat] = t; saveJSON('galaxy_train_rec', trainRec); g.campRec = { lv: g.level, cat, t }; FB.levelTime(g.level, cat, t); }
 }
 function trainLevelDone() {                                    // ostatni wróg zestrzelony – krótka chwila i ekran wyniku
@@ -6415,6 +6439,7 @@ function trainEnd(done) {
   const T = g.train, rec = trainRec[T.lv] || (trainRec[T.lv] = {}), prev = rec[T.cat], time = done ? g.trainDone.time : null;
   const newRec = done && (prev == null || time < prev);
   if (newRec) { rec[T.cat] = time; saveJSON('galaxy_train_rec', trainRec); FB.levelTime(T.lv, T.cat, time); }   // v0.66.0
+  if (done) achTrainNote(T.lv, T.cat, time);
   const tl = g.tl || {};
   achCheck();                                               // v0.72.0: rekordy treningu
   endInfo = { train: true, done, level: T.lv, cat: T.cat, time, prev, newRec, lost: (tl.deaths || []).length, acc: tl.shots ? Math.round(100 * tl.hits / tl.shots) : null };
