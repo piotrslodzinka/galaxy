@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.96.3',
+  version: 'v0.96.4',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5321,8 +5321,8 @@ function menuTap(p) {
   if (m.key === 'wyniki') { boardOpen = true; return; }
   if (m.key === 'stats') { openStats(1); return; }
   if (m.key === 'settings') { settingsOpen = true; return; }
-  if (m.key === 'cont') { openShop(resumeSave.level, resumeSave, false); return; }   // v0.95.0: najpierw „Wznów grę”
-  if (m.key === 'contI') { openShop(infResume.level, infResume, true); return; }   // v0.93.0
+  if (m.key === 'cont') { startGame(resumeSave.level, resumeSave); return; }   // v0.96.4: Kontynuuj – bez zakupów (tylko Start od poziomu)
+  if (m.key === 'contI') { startGame(infResume.level, infResume, true); return; }   // v0.93.0
   if (m.key === 'new') { startGame(1); return; }
   if (m.key === 'inf') { const lk = infLock(); if (lk === 'menu.infLockPrem') { premiumOpen = true; premiumScroll = 0; return; } if (!lk) startGame(1, null, true); return; }   // v0.92.0: zablokowana – bez premium otwiera Premium
   if (m.kids && m.lvl === 2) { menu.sub2 = menu.sub2 === m.key ? null : m.key;   // v0.93.0: poziom 3 (Start od poziomu → tryb → poziomy)
@@ -5709,7 +5709,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.96.3 · 2026-12-09", "items": ["„Wznów grę”: ikony jak w grze i w Premium – kapsuły (skrzydłowi, przyspieszenie, statek, działka), bomba ze znakiem promieniowania w kółku, aura z fioletową tarczą; niedostępne pozycje przygaszone razem z ikoną."]}, {"v": "v0.96.2 · 2026-12-09", "items": ["„Wznów grę”: poprawka – przy starcie od poziomu (bez zapisu „Kontynuuj”) zakupy się nie włączały i punkty nie schodziły; przyspieszenie nie wchodziło też przy starcie od poziomu w Nieskończoności. Teraz wszystkie zakupy działają we wszystkich wejściach.", "Pasek nad ramką: bez szarży – sam nick (bez symbolu i podpisu)."]}, {"v": "v0.96.1 · 2026-12-09", "items": ["Pasek nad ramką: z lewej symbol szarży, obok nick, pod nickiem nazwa szarży (bez szarży – „bez rangi”)."]}, {"v": "v0.96.0 · 2026-12-09", "items": ["Saldo punktów specjalnych zapisuje się w bazie (Firebase) – po każdej zmianie i przy starcie gry.", "Każdy gracz dostaje 1000 punktów specjalnych na start.", "Osiągnięcia wyzerowane u wszystkich (jednorazowo, przy pierwszym uruchomieniu tej wersji) – razem z nimi szarża i wydane punkty. Ukończona kampania zostaje zapamiętana (Nieskończoność dalej odblokowana).", "Osiągnięcia „Basic na poziomach” i „Boss w Basic” liczą przejścia od zerowania (rekordy czasów w treningu zostają)."]}, {"v": "v0.95.0 · 2026-12-09", "items": ["Nowa waluta: punkty specjalne (różowe, symbol heksagonu ze statkiem). +1 za każdy zdobyty próg osiągnięć (razem 96) – zdobyte wcześniej liczą się od razu.", "Poza grą nad ramką: z lewej szarża i nick, z prawej punkty specjalne.", "Osiągnięcia: przy każdym progu różowe +1, na karcie licznik zdobytych.", "„Wznów grę”: przed „Kontynuuj” i „Start od poziomu” (Kampania i Nieskończoność) można dokupić na start – skrzydłowych, przyspieszenie, dodatkowy statek, a z premium działka rakietowe, gotową bombę i aurę; każda rzecz 1 punkt. Opcje premium bez premium są wyszarzone."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.96.4 · 2026-12-09", "items": ["„Kontynuuj” startuje od razu, bez zakupów. Ekran „Wznów grę” z zakupami za punkty specjalne jest tylko przy „Start od poziomu” (Kampania i Nieskończoność) i „Od poziomu N” na końcu gry."]}, {"v": "v0.96.3 · 2026-12-09", "items": ["„Wznów grę”: ikony jak w grze i w Premium – kapsuły (skrzydłowi, przyspieszenie, statek, działka), bomba ze znakiem promieniowania w kółku, aura z fioletową tarczą; niedostępne pozycje przygaszone razem z ikoną."]}, {"v": "v0.96.2 · 2026-12-09", "items": ["„Wznów grę”: poprawka – przy starcie od poziomu (bez zapisu „Kontynuuj”) zakupy się nie włączały i punkty nie schodziły; przyspieszenie nie wchodziło też przy starcie od poziomu w Nieskończoności. Teraz wszystkie zakupy działają we wszystkich wejściach.", "Pasek nad ramką: bez szarży – sam nick (bez symbolu i podpisu)."]}, {"v": "v0.96.1 · 2026-12-09", "items": ["Pasek nad ramką: z lewej symbol szarży, obok nick, pod nickiem nazwa szarży (bez szarży – „bez rangi”)."]}, {"v": "v0.96.0 · 2026-12-09", "items": ["Saldo punktów specjalnych zapisuje się w bazie (Firebase) – po każdej zmianie i przy starcie gry.", "Każdy gracz dostaje 1000 punktów specjalnych na start.", "Osiągnięcia wyzerowane u wszystkich (jednorazowo, przy pierwszym uruchomieniu tej wersji) – razem z nimi szarża i wydane punkty. Ukończona kampania zostaje zapamiętana (Nieskończoność dalej odblokowana).", "Osiągnięcia „Basic na poziomach” i „Boss w Basic” liczą przejścia od zerowania (rekordy czasów w treningu zostają)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
