@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.96.0',
+  version: 'v0.96.4',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -4779,9 +4779,10 @@ function drawShop() {
   for (const r of S.rows) {
     const cap = shopCap(r.k), v = shop.sel[r.k], lock = cap === null, dead = lock || cap === 0, y = r.y, al = dead ? 0.42 : 1;
     ctx.save(); ctx.globalAlpha = al;
-    const ix = S.x0 + 30; roundRectPath(ix - 30, y - 30, 60, 60, 14); ctx.fillStyle = '#141b33'; ctx.fill();
-    if (r.k === 'bomb' || r.k === 'aura') drawWeaponIcon(r.k, ix, y, 46, r.k === 'bomb' ? PREM_GOLD : CFG.colors.ship, false);
-    else statsIcon({ cap: r.k === 'ship' ? 'life' : r.k === 'rockets' ? 'full' : r.k }, ix, y);
+    const ix = S.x0 + 30;                                        // v0.96.3: ikony jak w grze i w Premium – kapsuły, bomba (znak w kółku), aura (fioletowa tarcza)
+    if (r.k === 'bomb') premIcon('bomb', ix, y, 28); else if (r.k === 'aura') premIcon('auraP', ix, y, 28);
+    else drawCapsule({ type: r.k === 'ship' ? 'life' : r.k, x: ix, y }, 28);
+    ctx.globalAlpha = al; if (dead) { ctx.save(); ctx.globalAlpha = 0.58; ctx.fillStyle = CFG.colors.bg; ctx.beginPath(); ctx.arc(ix, y, 34, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }   // kapsuła ustawia własną przezroczystość – przygaszenie niedostępnych
     text(Tx('shop.' + r.k), S.x0 + 84, y - 17, 32, CFG.colors.text, '700', 'left');
     text(lock ? Tx('shop.prem') : cap === 0 && !v ? Tx('shop.maxed') : Tx('shop.' + r.k + 'D'), S.x0 + 84, y + 22, 24, lock ? PREM_GOLD : M, '500', 'left');
     const cx = S.xr;
@@ -4810,8 +4811,9 @@ function shopTap(p) {
 function shopPlay(buy) {
   const S = shop; shop = null; startGame(S.level, S.resume, S.inf); if (!buy) return;
   const b = S.sel; let n = 0;                                    // płaci się tylko za to, co faktycznie weszło
-  if (b.pods && !(+g.pods.left && +g.pods.right)) { g.pods = { left: Math.max(1, +g.pods.left || 0), right: Math.max(1, +g.pods.right || 0) }; n++; }
-  for (let i = 0; i < b.rapid; i++) if (g.rapid + 1e-6 < rapidMaxNow()) { g.rapid = Math.min(rapidMaxNow(), g.rapid + CFG.rapidStep); n++; }
+  const P0 = g.pods || { left: 0, right: 0 };                   // v0.96.2: start od poziomu – gra nie ma jeszcze skrzydłowych (wcześniej błąd i nic się nie włączało)
+  if (b.pods && !(+P0.left && +P0.right)) { g.pods = { left: Math.max(1, +P0.left || 0), right: Math.max(1, +P0.right || 0) }; n++; }
+  for (let i = 0; i < b.rapid; i++) if ((g.rapid || 0) + 1e-6 < rapidMaxNow()) { g.rapid = Math.min(rapidMaxNow(), (g.rapid || 0) + CFG.rapidStep); n++; }
   for (let i = 0; i < b.ship; i++) if (g.reserve < maxReserve()) { g.reserve++; n++; }
   if (b.rockets && !g.rockets && upgOn('rockets')) { g.rockets = true; g.rocketT = 0.5; n++; }
   if (b.bomb && (g.bombCharge || 0) < 1 && upgOn('bomb')) { g.bombCharge = 1; n++; }
@@ -5319,8 +5321,8 @@ function menuTap(p) {
   if (m.key === 'wyniki') { boardOpen = true; return; }
   if (m.key === 'stats') { openStats(1); return; }
   if (m.key === 'settings') { settingsOpen = true; return; }
-  if (m.key === 'cont') { openShop(resumeSave.level, resumeSave, false); return; }   // v0.95.0: najpierw „Wznów grę”
-  if (m.key === 'contI') { openShop(infResume.level, infResume, true); return; }   // v0.93.0
+  if (m.key === 'cont') { startGame(resumeSave.level, resumeSave); return; }   // v0.96.4: Kontynuuj – bez zakupów (tylko Start od poziomu)
+  if (m.key === 'contI') { startGame(infResume.level, infResume, true); return; }   // v0.93.0
   if (m.key === 'new') { startGame(1); return; }
   if (m.key === 'inf') { const lk = infLock(); if (lk === 'menu.infLockPrem') { premiumOpen = true; premiumScroll = 0; return; } if (!lk) startGame(1, null, true); return; }   // v0.92.0: zablokowana – bez premium otwiera Premium
   if (m.kids && m.lvl === 2) { menu.sub2 = menu.sub2 === m.key ? null : m.key;   // v0.93.0: poziom 3 (Start od poziomu → tryb → poziomy)
@@ -5499,9 +5501,11 @@ function drawSpecAmt(v, xr, y, fs, col = SPEC_COL, w = '800') {     // liczba + 
 // v0.95.0: pasek nad ramką poza grą – z lewej szarża (sam symbol) i nick, z prawej punkty specjalne
 function drawProfileBar() {
   if (consentOpen) return;
-  const cy = L.barY + L.barH / 2, h = L.barH, r = myRank(); let x = L.fx + 8;
-  if (r >= 0) { drawRankBadge(r, x + h * 0.42, cy, h * 0.85); x += h * 0.95; }
-  text(TELE.nick || '—', x, cy, CFG.barFont * 0.8, CFG.colors.text, '700', 'left');
+  const cy = L.barY + L.barH / 2, h = L.barH, r = myRank(); let x = L.fx + 8;   // v0.96.1: symbol szarży, obok nick, pod nickiem nazwa szarży
+  if (r < 0) text(TELE.nick || '—', x, cy, CFG.barFont * 0.72, CFG.colors.text, '700', 'left');   // v0.96.2: bez szarży – sam nick
+  else { drawRankBadge(r, x + h * 0.42, cy, h * 0.85); x += h * 0.95;
+    text(TELE.nick || '—', x, cy - h * 0.17, CFG.barFont * 0.72, CFG.colors.text, '700', 'left');
+    text(RANKS[r][0], x, cy + h * 0.27, CFG.barFont * 0.46, r >= 7 ? PREM_GOLD : CFG.colors.muted, '600', 'left'); }
   drawSpecAmt(specPts(), L.fx + L.fw - 8, cy, CFG.barFont * 0.85);
 }
 function achPoints() { let p = 0; for (const a of ACH) { const v = achVal(a); a.tiers.forEach((t, k) => { if (achTier(a, k, v)) p += t[1]; }); } return p; }
@@ -5705,7 +5709,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.96.0 · 2026-12-09", "items": ["Saldo punktów specjalnych zapisuje się w bazie (Firebase) – po każdej zmianie i przy starcie gry.", "Każdy gracz dostaje 1000 punktów specjalnych na start.", "Osiągnięcia wyzerowane u wszystkich (jednorazowo, przy pierwszym uruchomieniu tej wersji) – razem z nimi szarża i wydane punkty. Ukończona kampania zostaje zapamiętana (Nieskończoność dalej odblokowana).", "Osiągnięcia „Basic na poziomach” i „Boss w Basic” liczą przejścia od zerowania (rekordy czasów w treningu zostają)."]}, {"v": "v0.95.0 · 2026-12-09", "items": ["Nowa waluta: punkty specjalne (różowe, symbol heksagonu ze statkiem). +1 za każdy zdobyty próg osiągnięć (razem 96) – zdobyte wcześniej liczą się od razu.", "Poza grą nad ramką: z lewej szarża i nick, z prawej punkty specjalne.", "Osiągnięcia: przy każdym progu różowe +1, na karcie licznik zdobytych.", "„Wznów grę”: przed „Kontynuuj” i „Start od poziomu” (Kampania i Nieskończoność) można dokupić na start – skrzydłowych, przyspieszenie, dodatkowy statek, a z premium działka rakietowe, gotową bombę i aurę; każda rzecz 1 punkt. Opcje premium bez premium są wyszarzone."]}, {"v": "v0.94.0 · 2026-12-09", "items": ["Wyniki → Nieskończoność: działa ranking świata (Wynik / Level, Dziś / Tydzień / Zawsze, poziom bez limitu „50+”) i „Twoje” – 10 najlepszych gier w Nieskończoności na tym urządzeniu (także przerwanych).", "Statystyki: „Ostatnia gra” pokazuje tryb; „Wszystkie gry” mają przełącznik Kampania / Nieskończoność – sumy i rekordy osobno dla każdego trybu.", "Menu: pod „Nieskończoność” rekord tego trybu."]}, {"v": "v0.93.0 · 2026-12-09", "items": ["Menu Graj: „Start od poziomu” rozwija się na „Kampania” i „Nieskończoność”, a dopiero one na listę poziomów.", "Nieskończoność ma punkty startu co 10 poziomów (11, 21, 31…) – zapamiętany wynik z początku tego poziomu, jak po bossach w kampanii.", "„Kontynuuj” mówi, czego to kontynuacja (np. „Kampania · L23 · 48 210 pkt”). Nieskończoność ma własny zapis – można mieć jednocześnie przerwaną kampanię i przerwaną Nieskończoność."]}, {"v": "v0.92.0 · 2026-12-09", "items": ["Tryb Nieskończoność wydany: przełącznik w Premium → TRYBY GRY dla wszystkich; nowy opis w „?” (jak działa tryb i gdzie go znaleźć).", "Menu Graj: „Nowa gra” rozwija się na „Kampania” i „Nieskończoność”. Nieskończoność bez premium – podpis „odblokuj w Premium” (dotknięcie otwiera Premium); bez ukończonej kampanii – „po ukończeniu kampanii”.", "Menu: odstępy między pozycjami liczone od głównego napisu – podpis pod nim (np. przy „Kontynuuj”) nie rozsuwa pozycji."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.96.4 · 2026-12-09", "items": ["„Kontynuuj” startuje od razu, bez zakupów. Ekran „Wznów grę” z zakupami za punkty specjalne jest tylko przy „Start od poziomu” (Kampania i Nieskończoność) i „Od poziomu N” na końcu gry."]}, {"v": "v0.96.3 · 2026-12-09", "items": ["„Wznów grę”: ikony jak w grze i w Premium – kapsuły (skrzydłowi, przyspieszenie, statek, działka), bomba ze znakiem promieniowania w kółku, aura z fioletową tarczą; niedostępne pozycje przygaszone razem z ikoną."]}, {"v": "v0.96.2 · 2026-12-09", "items": ["„Wznów grę”: poprawka – przy starcie od poziomu (bez zapisu „Kontynuuj”) zakupy się nie włączały i punkty nie schodziły; przyspieszenie nie wchodziło też przy starcie od poziomu w Nieskończoności. Teraz wszystkie zakupy działają we wszystkich wejściach.", "Pasek nad ramką: bez szarży – sam nick (bez symbolu i podpisu)."]}, {"v": "v0.96.1 · 2026-12-09", "items": ["Pasek nad ramką: z lewej symbol szarży, obok nick, pod nickiem nazwa szarży (bez szarży – „bez rangi”)."]}, {"v": "v0.96.0 · 2026-12-09", "items": ["Saldo punktów specjalnych zapisuje się w bazie (Firebase) – po każdej zmianie i przy starcie gry.", "Każdy gracz dostaje 1000 punktów specjalnych na start.", "Osiągnięcia wyzerowane u wszystkich (jednorazowo, przy pierwszym uruchomieniu tej wersji) – razem z nimi szarża i wydane punkty. Ukończona kampania zostaje zapamiętana (Nieskończoność dalej odblokowana).", "Osiągnięcia „Basic na poziomach” i „Boss w Basic” liczą przejścia od zerowania (rekordy czasów w treningu zostają)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
