@@ -755,5 +755,8 @@
   "shop.hRapid": "disparo rápido +{p}%",
   "shop.hPods2": "escoltas: ambos",
   "shop.hPodL": "escolta izquierdo",
-  "shop.hPodR": "escolta derecho"
+  "shop.hPodR": "escolta derecho",
+  "end.achTitle": "Logros de esta partida",
+  "end.sumTitle": "Resumen de la partida",
+  "end.tapNext": "Toca para continuar"
 }

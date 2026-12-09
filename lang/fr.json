@@ -755,5 +755,8 @@
   "shop.hRapid": "tir rapide +{p} %",
   "shop.hPods2": "ailiers : les deux",
   "shop.hPodL": "ailier gauche",
-  "shop.hPodR": "ailier droit"
+  "shop.hPodR": "ailier droit",
+  "end.achTitle": "Succès de cette partie",
+  "end.sumTitle": "Résumé de la partie",
+  "end.tapNext": "Touche pour continuer"
 }

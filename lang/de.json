@@ -755,5 +755,8 @@
   "shop.hRapid": "Schnellfeuer +{p} %",
   "shop.hPods2": "Flügelmänner: beide",
   "shop.hPodL": "linker Flügelmann",
-  "shop.hPodR": "rechter Flügelmann"
+  "shop.hPodR": "rechter Flügelmann",
+  "end.achTitle": "Erfolge in diesem Spiel",
+  "end.sumTitle": "Spielübersicht",
+  "end.tapNext": "Tippen zum Fortfahren"
 }

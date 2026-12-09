@@ -755,5 +755,8 @@
   "shop.hRapid": "fuoco rapido +{p}%",
   "shop.hPods2": "gregari: entrambi",
   "shop.hPodL": "gregario sinistro",
-  "shop.hPodR": "gregario destro"
+  "shop.hPodR": "gregario destro",
+  "end.achTitle": "Obiettivi di questa partita",
+  "end.sumTitle": "Riepilogo della partita",
+  "end.tapNext": "Tocca per continuare"
 }

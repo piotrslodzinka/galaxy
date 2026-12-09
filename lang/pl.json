@@ -757,5 +757,8 @@
   "shop.hRapid": "przyspieszenie +{p}%",
   "shop.hPods2": "skrzydłowi: oba",
   "shop.hPodL": "skrzydłowy lewy",
-  "shop.hPodR": "skrzydłowy prawy"
+  "shop.hPodR": "skrzydłowy prawy",
+  "end.achTitle": "Osiągnięcia w tej grze",
+  "end.sumTitle": "Podsumowanie gry",
+  "end.tapNext": "Dotknij, aby przejść dalej"
 }
