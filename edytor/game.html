@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.97.1',
+  version: 'v0.98.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -4868,7 +4868,8 @@ function drawScreenBg(dim = 0) {
   ctx.save(); roundRectPath(L.fx, L.fy, L.fw, L.fh, CFG.frameRadiusDp / scale); ctx.fillStyle = CFG.colors.bg; ctx.fill(); ctx.clip(); ctx.translate(L.fx, L.fy); BG.draw(); ctx.restore();
   drawFrame();
 }
-const PY = () => L.fy - (state === 'start' ? CFG.pageTopUp : 0);   // v0.81.0: w grze (pauza, koniec gry) nad ramką jest pasek – bez podnoszenia   // v0.79.0: góra podstron (nagłówek, listy) – wyżej niż ramka o CFG.pageTopUp
+const pageFramed = () => state === 'start' && !!(achOpen || boardOpen || statsOpen || premiumOpen || settingsOpen || trainOpen || shop);   // v0.98.0: podstrony w ramce (jak w grze)
+const PY = () => L.fy - (state === 'start' && !pageFramed() ? CFG.pageTopUp : 0);   // v0.81.0: w grze (pauza, koniec gry) nad ramką jest pasek – bez podnoszenia   // v0.79.0: góra podstron (nagłówek, listy) – wyżej niż ramka o CFG.pageTopUp
 function drawHeader(title, back = true, right = null) {
   const x0 = SX(), y = PY() + 106;
   if (back) { ctx.save(); ctx.strokeStyle = CFG.colors.muted; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -5762,7 +5763,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.97.1 · 2026-12-09", "items": ["Widok 2D: zwykłe myśliwce i strzelcy rysowały się zawsze w rozmiarze podstawowym, a nie w swoim rozmiarze z eskadry Nieskończoności – nachodziły na siebie, a pociski „znikały” w myśliwcu, trafiając w sąsiada. Teraz rysunek = pole trafienia = widok 3D."]}, {"v": "v0.97.0 · 2026-12-09", "items": ["Osiągnięcia w grze pojawiają się po napisach końca poziomu (nie zasłaniają bonusów), po 4 naraz: wpadają kolejno i wypadają razem; kolejne – w następnej czwórce.", "Koniec gry: muzyka gra dalej. Najpierw ekran „Osiągnięcia w tej grze” (wszystkie zdobyte w grze, z punktami i punktami specjalnymi), dotknięcie – „Podsumowanie gry” (statystyki tej gry), dotknięcie – ekran końcowy jak dotąd; na nim muzyka wycisza się przez 5 s.", "Gdy w grze nie było osiągnięć – od razu podsumowanie."]}, {"v": "v0.96.5 · 2026-12-09", "items": ["Premium: opisy „Działka rakietowe” i „Gwarantowane przyspieszenie” (podpis i „?”) uwzględniają Nieskończoność, we wszystkich 6 językach.", "Nieskończoność: gwarantowane przyspieszenie +20% co 10 ukończonych poziomów (w kampanii – jak dotąd za bossa).", "Nowa ocena trudności: ile statków kosztuje przejście całego poziomu (podejścia nieukończone w 4 min przeliczane na cały poziom), skala logarytmiczna bez nasycenia (30 ≈ 2 statki, 50 ≈ 6, 70 ≈ 15, 100 ≈ 50).", "Ocena z widełkami (np. 57 ±4); przy dużym rozrzucie edytor sam dokłada podejścia (najwyżej 2× więcej).", "Wyniki ze starej skali oznaczone „stara skala – przetestuj ponownie”; „Testuj wszystkie” je przelicza."]}, {"v": "v0.96.4 · 2026-12-09", "items": ["„Kontynuuj” startuje od razu, bez zakupów. Ekran „Wznów grę” z zakupami za punkty specjalne jest tylko przy „Start od poziomu” (Kampania i Nieskończoność) i „Od poziomu N” na końcu gry."]}, {"v": "v0.96.3 · 2026-12-09", "items": ["„Wznów grę”: ikony jak w grze i w Premium – kapsuły (skrzydłowi, przyspieszenie, statek, działka), bomba ze znakiem promieniowania w kółku, aura z fioletową tarczą; niedostępne pozycje przygaszone razem z ikoną."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.98.0 · 2026-12-10", "items": ["Podstrony (Osiągnięcia, Wyniki, Statystyki, Premium, Ustawienia, Trening, Wznów grę) w ramce – tej samej co w grze; pasek profilu nad ramką. Główne menu bez ramki."]}, {"v": "v0.97.1 · 2026-12-09", "items": ["Widok 2D: zwykłe myśliwce i strzelcy rysowały się zawsze w rozmiarze podstawowym, a nie w swoim rozmiarze z eskadry Nieskończoności – nachodziły na siebie, a pociski „znikały” w myśliwcu, trafiając w sąsiada. Teraz rysunek = pole trafienia = widok 3D."]}, {"v": "v0.97.0 · 2026-12-09", "items": ["Osiągnięcia w grze pojawiają się po napisach końca poziomu (nie zasłaniają bonusów), po 4 naraz: wpadają kolejno i wypadają razem; kolejne – w następnej czwórce.", "Koniec gry: muzyka gra dalej. Najpierw ekran „Osiągnięcia w tej grze” (wszystkie zdobyte w grze, z punktami i punktami specjalnymi), dotknięcie – „Podsumowanie gry” (statystyki tej gry), dotknięcie – ekran końcowy jak dotąd; na nim muzyka wycisza się przez 5 s.", "Gdy w grze nie było osiągnięć – od razu podsumowanie."]}, {"v": "v0.96.5 · 2026-12-09", "items": ["Premium: opisy „Działka rakietowe” i „Gwarantowane przyspieszenie” (podpis i „?”) uwzględniają Nieskończoność, we wszystkich 6 językach.", "Nieskończoność: gwarantowane przyspieszenie +20% co 10 ukończonych poziomów (w kampanii – jak dotąd za bossa).", "Nowa ocena trudności: ile statków kosztuje przejście całego poziomu (podejścia nieukończone w 4 min przeliczane na cały poziom), skala logarytmiczna bez nasycenia (30 ≈ 2 statki, 50 ≈ 6, 70 ≈ 15, 100 ≈ 50).", "Ocena z widełkami (np. 57 ±4); przy dużym rozrzucie edytor sam dokłada podejścia (najwyżej 2× więcej).", "Wyniki ze starej skali oznaczone „stara skala – przetestuj ponownie”; „Testuj wszystkie” je przelicza."]}, {"v": "v0.96.4 · 2026-12-09", "items": ["„Kontynuuj” startuje od razu, bez zakupów. Ekran „Wznów grę” z zakupami za punkty specjalne jest tylko przy „Start od poziomu” (Kampania i Nieskończoność) i „Od poziomu N” na końcu gry."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -7780,6 +7781,7 @@ function render(now) {
     if (statsOpen) drawStats();
     if (achOpen) drawAch();                                    // v0.72.0
     if (shop) drawShop();                                      // v0.95.0
+    if (pageFramed()) { framePath([]); ctx.lineWidth = CFG.frameLineDp / scale; ctx.strokeStyle = CFG.colors.frame; ctx.stroke(); }   // v0.98.0: ramka podstron – ta sama co w grze
     if (consentOpen) drawConsent();                            // v0.45.0
     if (hint && hint.menu) drawHint();                         // v0.49.0: samouczek opcji premium („?”)
     if (!introOn() || INTRO.t > 0.6) drawProfileBar();          // v0.95.0
