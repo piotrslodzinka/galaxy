@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.98.1',
+  version: 'v0.98.2',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5763,7 +5763,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.98.1 · 2026-12-10", "items": ["Trening: po grze w Nieskończoności trening startował poziom z Nieskończoności zamiast z kampanii. Teraz zawsze kampania."]}, {"v": "v0.98.0 · 2026-12-10", "items": ["Podstrony (Osiągnięcia, Wyniki, Statystyki, Premium, Ustawienia, Trening, Wznów grę) w ramce – tej samej co w grze; pasek profilu nad ramką. Główne menu bez ramki."]}, {"v": "v0.97.1 · 2026-12-09", "items": ["Widok 2D: zwykłe myśliwce i strzelcy rysowały się zawsze w rozmiarze podstawowym, a nie w swoim rozmiarze z eskadry Nieskończoności – nachodziły na siebie, a pociski „znikały” w myśliwcu, trafiając w sąsiada. Teraz rysunek = pole trafienia = widok 3D."]}, {"v": "v0.97.0 · 2026-12-09", "items": ["Osiągnięcia w grze pojawiają się po napisach końca poziomu (nie zasłaniają bonusów), po 4 naraz: wpadają kolejno i wypadają razem; kolejne – w następnej czwórce.", "Koniec gry: muzyka gra dalej. Najpierw ekran „Osiągnięcia w tej grze” (wszystkie zdobyte w grze, z punktami i punktami specjalnymi), dotknięcie – „Podsumowanie gry” (statystyki tej gry), dotknięcie – ekran końcowy jak dotąd; na nim muzyka wycisza się przez 5 s.", "Gdy w grze nie było osiągnięć – od razu podsumowanie."]}, {"v": "v0.96.5 · 2026-12-09", "items": ["Premium: opisy „Działka rakietowe” i „Gwarantowane przyspieszenie” (podpis i „?”) uwzględniają Nieskończoność, we wszystkich 6 językach.", "Nieskończoność: gwarantowane przyspieszenie +20% co 10 ukończonych poziomów (w kampanii – jak dotąd za bossa).", "Nowa ocena trudności: ile statków kosztuje przejście całego poziomu (podejścia nieukończone w 4 min przeliczane na cały poziom), skala logarytmiczna bez nasycenia (30 ≈ 2 statki, 50 ≈ 6, 70 ≈ 15, 100 ≈ 50).", "Ocena z widełkami (np. 57 ±4); przy dużym rozrzucie edytor sam dokłada podejścia (najwyżej 2× więcej).", "Wyniki ze starej skali oznaczone „stara skala – przetestuj ponownie”; „Testuj wszystkie” je przelicza."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.98.2 · 2026-12-10", "items": ["Ekrany po końcu gry: widać górną linię ramki (zakrywało ją tło paska profilu)."]}, {"v": "v0.98.1 · 2026-12-10", "items": ["Trening: po grze w Nieskończoności trening startował poziom z Nieskończoności zamiast z kampanii. Teraz zawsze kampania."]}, {"v": "v0.98.0 · 2026-12-10", "items": ["Podstrony (Osiągnięcia, Wyniki, Statystyki, Premium, Ustawienia, Trening, Wznów grę) w ramce – tej samej co w grze; pasek profilu nad ramką. Główne menu bez ramki."]}, {"v": "v0.97.1 · 2026-12-09", "items": ["Widok 2D: zwykłe myśliwce i strzelcy rysowały się zawsze w rozmiarze podstawowym, a nie w swoim rozmiarze z eskadry Nieskończoności – nachodziły na siebie, a pociski „znikały” w myśliwcu, trafiając w sąsiada. Teraz rysunek = pole trafienia = widok 3D."]}, {"v": "v0.97.0 · 2026-12-09", "items": ["Osiągnięcia w grze pojawiają się po napisach końca poziomu (nie zasłaniają bonusów), po 4 naraz: wpadają kolejno i wypadają razem; kolejne – w następnej czwórce.", "Koniec gry: muzyka gra dalej. Najpierw ekran „Osiągnięcia w tej grze” (wszystkie zdobyte w grze, z punktami i punktami specjalnymi), dotknięcie – „Podsumowanie gry” (statystyki tej gry), dotknięcie – ekran końcowy jak dotąd; na nim muzyka wycisza się przez 5 s.", "Gdy w grze nie było osiągnięć – od razu podsumowanie."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -7805,7 +7805,7 @@ function render(now) {
     if (boardOpen) drawBoard();
     if (statsOpen) drawStats();
     if (endInfo.step === 'ach') drawEndAch();                   // v0.97.0
-    ctx.fillStyle = CFG.colors.bg; ctx.fillRect(0, L.barY - 4, LW, L.barH + 8); drawProfileBar();   // v0.95.0: poza grą – pasek profilu zamiast paska gry
+    { const y0 = L.barY - 4, y1 = L.fy - CFG.frameLineDp / scale; ctx.fillStyle = CFG.colors.bg; ctx.fillRect(0, y0, LW, Math.max(0, y1 - y0)); } drawProfileBar();   // v0.98.2: tło paska kończy się nad ramką (wcześniej zakrywało jej górną linię)   // v0.95.0: poza grą – pasek profilu zamiast paska gry
   }
 }
 
