@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.100.0',
+  version: 'v0.100.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5793,7 +5793,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.100.0 · 2026-12-11", "items": ["Wyniki → Świat: cała lista graczy przewijana palcem (z rozpędem) i kółkiem myszy, z paskiem przewijania; kolejne wyniki doładowują się z bazy, gdy zbliżasz się do końca listy (zamiast tylko 10 najlepszych)."]}, {"v": "v0.99.4 · 2026-12-11", "items": ["Ranking świata (Kampania i Nieskończoność, każda kategoria): jeden wpis na gracza – jego najlepszy wynik / poziom; pod listą informacja, że wszystkie swoje gry gracz ma w „Twoje”.", "Ekran końcowy, „Świat dziś”: miejsce liczone wśród graczy (najlepszy wynik każdego), nie wśród wszystkich gier."]}, {"v": "v0.99.3 · 2026-12-11", "items": ["Komunikat „Nowa ranga”: ramka w kolorze statku (niebieska), żeby nie myliła się ze srebrnym osiągnięciem; znak i nazwa szarży jak dotąd – srebrne, od Marszałka złote."]}, {"v": "v0.99.2 · 2026-12-11", "items": ["Komunikaty osiągnięć (w grze i na liście po końcu gry): bez znaczka poziomu przy ikonie – poziom pokazuje kolor ramki.", "Kolejność, gdy jest ich więcej: najpierw awans szarży, potem osiągnięcia od najwyższego poziomu (diament → platyna → złoto → srebro → brąz)."]}, {"v": "v0.99.1 · 2026-12-11", "items": ["Komunikat „Nowa ranga” (w grze i na liście po końcu gry): znak szarży wyrównany do napisów – od góry „NOWA RANGA” do dołu nazwy szarży, na środku tej wysokości."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.100.1 · 2026-12-11", "items": ["Ranking świata: kolejna paczka wyników doładowuje się, gdy do końca listy zostaje 50 wierszy.", "Twoje miejsce przypięte na dole listy (podświetlone), gdy Twojego wiersza nie widać – także gdy jesteś dalej niż wczytana część rankingu."]}, {"v": "v0.100.0 · 2026-12-11", "items": ["Wyniki → Świat: cała lista graczy przewijana palcem (z rozpędem) i kółkiem myszy, z paskiem przewijania; kolejne wyniki doładowują się z bazy, gdy zbliżasz się do końca listy (zamiast tylko 10 najlepszych)."]}, {"v": "v0.99.4 · 2026-12-11", "items": ["Ranking świata (Kampania i Nieskończoność, każda kategoria): jeden wpis na gracza – jego najlepszy wynik / poziom; pod listą informacja, że wszystkie swoje gry gracz ma w „Twoje”.", "Ekran końcowy, „Świat dziś”: miejsce liczone wśród graczy (najlepszy wynik każdego), nie wśród wszystkich gier."]}, {"v": "v0.99.3 · 2026-12-11", "items": ["Komunikat „Nowa ranga”: ramka w kolorze statku (niebieska), żeby nie myliła się ze srebrnym osiągnięciem; znak i nazwa szarży jak dotąd – srebrne, od Marszałka złote."]}, {"v": "v0.99.2 · 2026-12-11", "items": ["Komunikaty osiągnięć (w grze i na liście po końcu gry): bez znaczka poziomu przy ikonie – poziom pokazuje kolor ramki.", "Kolejność, gdy jest ich więcej: najpierw awans szarży, potem osiągnięcia od najwyższego poziomu (diament → platyna → złoto → srebro → brąz)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -6145,8 +6145,17 @@ const FB = (() => {
         const rk = {}; for (const r of F.games) if (Number.isInteger(r.r) && !(rk[r.uid] >= r.r)) rk[r.uid] = r.r;
         const seen = new Set(), uniq = F.games.slice().sort((x, y) => y[by] - x[by] || y[th] - x[th]).filter(r => !seen.has(r.uid) && seen.add(r.uid));
         F.rows = uniq.map((r, i) => ({ uid: r.uid, name: r.nick, a: r[by], b: r[th], rank: i + 1, rk: rk[r.uid] }));
+        // v0.100.1: moje miejsce, gdy nie ma mnie we wczytanej części listy
+        if (F.rows.some(r => r.uid === au.uid)) { F.me = null; F.seekMe = false; }
+        else if (!F.done && !F.meTried) {
+          F.meTried = true;
+          if (!inf) { const col = (metric ? 'far' : 'best') + ['', '_p', '_b'][cat], mine = await get(col + '/' + au.uid).catch(() => null);
+            if (mine && mine[by] != null) { const n = await count({ from: [{ collectionId: col }], where: flt(by, 'GREATER_THAN', mine[by]) }).catch(() => null); if (n != null) F.me = { uid: au.uid, name: nick(), a: mine[by], b: mine[th], rank: n + 1, rk: myRank() }; } }
+          else F.seekMe = true;                                  // Nieskończoność – bez osobnej tabeli rekordów: doczytuję dalej w tle, aż się znajdę
+        }
       } catch (e) { F.err = true; F.done = true; }
       F.loading = false;
+      if (F.seekMe && !F.done && !F.err) setTimeout(() => this.feedMore(F), 0);
     },
     todayRank(score) {                                            // v0.68.3: miejsce tej gry wśród wszystkich dzisiejszych gier
       if (!on()) return Promise.resolve(null);
@@ -7707,7 +7716,7 @@ const BOARD = (() => {
       const F = FB.feed(metric, period, mode === 1 ? 0 : board.cat, mode === 1); if (!F) return { msg: Tx('bd.rankingSwiataRuszyPo') };
       if (!F.rows.length) return { msg: F.err ? Tx('bd.brakPolaczeniaZRankingiem') : !F.done ? Tx('bd.wczytujeRanking') : Tx('bd.jeszczeNiktNieZagral') };
       const rows = F.rows.map(r => ({ rank: r.rank, name: r.name, a: r.a, b: r.b, me: r.uid === FB.uid, uid: r.uid, rk: r.rk }));
-      rows.feed = F; return rows;                               // v0.100.0: cała wczytana lista (przewijana), doładowanie przy końcu
+      rows.feed = F; rows.meX = F.me; return rows;                               // v0.100.0: cała wczytana lista (przewijana), doładowanie przy końcu
     }
     if (scope === 1) return { msg: Tx('bd.znajomiWkrotce') };
     if (mode === 1) return { msg: Tx('bd.infSoon') };
@@ -7787,7 +7796,7 @@ function drawBoard() {
     const key = `${board.mode}${board.scope}${board.metric}${board.period}${board.cat}`; if (key !== boardKey) { boardKey = key; boardScroll = 0; FL.board.v = 0; }
     const F = rows.feed, extra = F && !F.done ? 1 : 0, viewH = B.listBot - B.list, maxS = Math.max(0, (rows.length + extra) * B.rowH - viewH);
     boardScroll = clamp(boardScroll, 0, maxS);
-    if (F && !F.done && !F.loading && boardScroll + viewH > (rows.length - 5) * B.rowH) FB.feedMore(F);   // blisko końca – następna paczka
+    if (F && !F.done && !F.loading && boardScroll + viewH > (rows.length - 50) * B.rowH) FB.feedMore(F);   // v0.100.1: 50 wierszy przed końcem – następna paczka
     ctx.save(); ctx.beginPath(); ctx.rect(L.fx, B.list, L.fw, viewH); ctx.clip();
     if (extra) text(F.loading ? Tx('bd.wczytujeRanking') : '···', LW / 2, B.list + rows.length * B.rowH + B.rowH / 2 - boardScroll, 26, dark, '600');
     if (maxS > 0) { const th = Math.max(40, viewH * viewH / (maxS + viewH)), ty = B.list + (viewH - th) * boardScroll / maxS; roundRectPath(B.x0 + B.w + 26, ty, 6, th, 3); ctx.fillStyle = '#3a4568'; ctx.fill(); }
@@ -7805,6 +7814,18 @@ function drawBoard() {
       text(r.b == null ? '—' : (byLevel ? fmtNum(r.b) : fmtLv(r.b)), xb, cy, 26, M, '500', 'right');
     });
     ctx.restore();
+    // v0.100.1: moje miejsce przypięte na dole listy, gdy mojego wiersza nie widać (poza wczytaną częścią albo przewinięty)
+    const mi = rows.findIndex(r => r.me), meRow = mi >= 0 ? rows[mi] : rows.meX;
+    if (!twoje && meRow && (mi < 0 || (mi + 1) * B.rowH - boardScroll > viewH || mi * B.rowH < boardScroll)) {
+      const cy = B.listBot - B.rowH / 2;
+      ctx.fillStyle = CFG.colors.bg; ctx.fillRect(L.fx + 4, B.listBot - B.rowH - 6, L.fw - 8, B.rowH + 6);
+      roundRectPath(B.x0 - 16, cy - B.rowH / 2 + 3, B.w + 32, B.rowH - 6, 14); ctx.fillStyle = 'rgba(63,208,255,0.22)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = CFG.colors.ship; ctx.stroke();
+      text(fmtNum(meRow.rank), xr, cy, 32, CFG.colors.ship, '700', 'left');
+      const rk = myRank(); if (rk >= 0) drawRankBadge(rk, xn + 20, cy, 48);
+      text(TELE.nick || meRow.name || Tx('bd.ty'), xn + 52, cy, 32, CFG.colors.ship, '700', 'left');
+      text(byLevel ? fmtLv(meRow.a) : fmtNum(meRow.a), xa, cy, 32, CFG.colors.ship, '700', 'right');
+      text(meRow.b == null ? '—' : (byLevel ? fmtNum(meRow.b) : fmtLv(meRow.b)), xb, cy, 26, M, '500', 'right');
+    }
   }
   const note = twoje ? Tx('bd.local', { n: SCORES_MAX }) : board.scope === 0 && FB.on ? Tx('bd.world', { n: TELE.nick || '—' }) : '';
   if (note) text(note, B.x0, B.bottom, 24, dark, '500', 'left');
