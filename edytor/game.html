@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.101.1',
+  version: 'v0.101.2',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5522,12 +5522,22 @@ function drawAchToast(q, i, t, left) {                           // pasek: medal
 // ---------- v0.97.0: po końcu gry – osiągnięcia z tej gry (krok 1), podsumowanie statystyk (krok 2), ekran końcowy (krok 3) ----------
 let endAchScroll = 0, endAchDrag = null;
 const endAchLayout = () => { const top = PY() + 190, rowH = 132, bot = L.fy + L.fh - 110; return { top, rowH, bot, x: L.fx + 60, w: L.fw - 120 }; };
+function endAchList() {                                        // v0.101.2: podsumowanie po grze – jeden awans (najwyższa ranga) i jedna karta na osiągnięcie
+  const out = [], by = {}; let rk = null;
+  for (const q of achGame) {
+    if (q.rank != null) { if (!rk || q.rank > rk.rank) rk = { ...q }; continue; }
+    const o = by[q.a.id]; if (!o) { by[q.a.id] = { ...q, n: q.n || 1 }; out.push(by[q.a.id]); continue; }
+    o.pts += q.pts; o.n += q.n || 1; if (q.k > o.k) { o.k = q.k; o.kind = q.kind; }
+  }
+  if (rk) out.push(rk);
+  return out.sort(achOrder);
+}
 function drawEndAch() {
   const A = endAchLayout(), M = CFG.colors.muted;
   drawScreenBg(); drawHeader(Tx('end.achTitle'), false);
-  const contentH = achGame.length * A.rowH, viewH = A.bot - A.top; endAchScroll = clamp(endAchScroll, 0, Math.max(0, contentH - viewH));
+  const LST = endAchList(), contentH = LST.length * A.rowH, viewH = A.bot - A.top; endAchScroll = clamp(endAchScroll, 0, Math.max(0, contentH - viewH));
   ctx.save(); ctx.beginPath(); ctx.rect(L.fx, A.top - 10, L.fw, viewH + 10); ctx.clip();
-  achGame.slice().sort(achOrder).forEach((q, i) => {   // v0.99.2: kolejność jak w grze
+  LST.forEach((q, i) => {   // v0.99.2: kolejność jak w grze; v0.101.2: karty połączone
     const y = A.top + i * A.rowH - endAchScroll, h = 118, x = A.x, w = A.w; if (y > A.bot || y + h < A.top - 10) return;
     roundRectPath(x, y, w, h, 22); ctx.fillStyle = 'rgba(11,16,32,0.94)'; ctx.fill();
     const col = q.rank != null ? (q.rank >= 7 ? PREM_GOLD : '#c8d6ef') : MEDAL[q.kind]; ctx.lineWidth = 3; ctx.strokeStyle = q.rank != null ? CFG.colors.ship : col; ctx.stroke();   // v0.99.3: awans – ramka w kolorze statku (środek: srebrny / złoty)
@@ -5821,7 +5831,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.101.1 · 2026-12-11", "items": ["Skin 3D: gdy telefon odbierze grafikę 3D (np. po przełączeniu aplikacji), myśliwce w szyku znikały – zostawały same kropki pancerza. Teraz gra przechodzi wtedy na widok 2D, a gdy grafika wróci – znowu na 3D."]}, {"v": "v0.101.0 · 2026-12-11", "items": ["Nowa muzyka: na ekranie startowym i w menu – „Deep Space Pads”; w grze 5 utworów: „Space Adventure”, „Engaging the Target”, „Void Assault”, „Neon Pursuit”, „Galaxy Groove”.", "Utwory w grze wybierane losowo, ale każdy zagra, zanim któryś się powtórzy (także między grami); nigdy ten sam dwa razy z rzędu.", "Kampania: utwór zmienia się po każdym bossie – cichnie w czasie podsumowania poziomu bossa, nowy zaczyna się zaraz po zniknięciu napisów nowego poziomu; po bossie na L50 (przed ostatnią falą) bez zmiany.", "Nieskończoność: utwory jeden po drugim, niezależnie od poziomów."]}, {"v": "v0.100.1 · 2026-12-11", "items": ["Ranking świata: kolejna paczka wyników doładowuje się, gdy do końca listy zostaje 50 wierszy.", "Twoje miejsce przypięte na dole listy (podświetlone), gdy Twojego wiersza nie widać – także gdy jesteś dalej niż wczytana część rankingu."]}, {"v": "v0.100.0 · 2026-12-11", "items": ["Wyniki → Świat: cała lista graczy przewijana palcem (z rozpędem) i kółkiem myszy, z paskiem przewijania; kolejne wyniki doładowują się z bazy, gdy zbliżasz się do końca listy (zamiast tylko 10 najlepszych)."]}, {"v": "v0.99.4 · 2026-12-11", "items": ["Ranking świata (Kampania i Nieskończoność, każda kategoria): jeden wpis na gracza – jego najlepszy wynik / poziom; pod listą informacja, że wszystkie swoje gry gracz ma w „Twoje”.", "Ekran końcowy, „Świat dziś”: miejsce liczone wśród graczy (najlepszy wynik każdego), nie wśród wszystkich gier."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.101.2 · 2026-12-11", "items": ["„Osiągnięcia w tej grze” po końcu gry: jeden awans (najwyższa zdobyta ranga) i jedna karta na każde osiągnięcie – kolor ramki według najwyższego progu, punkty zsumowane."]}, {"v": "v0.101.1 · 2026-12-11", "items": ["Skin 3D: gdy telefon odbierze grafikę 3D (np. po przełączeniu aplikacji), myśliwce w szyku znikały – zostawały same kropki pancerza. Teraz gra przechodzi wtedy na widok 2D, a gdy grafika wróci – znowu na 3D."]}, {"v": "v0.101.0 · 2026-12-11", "items": ["Nowa muzyka: na ekranie startowym i w menu – „Deep Space Pads”; w grze 5 utworów: „Space Adventure”, „Engaging the Target”, „Void Assault”, „Neon Pursuit”, „Galaxy Groove”.", "Utwory w grze wybierane losowo, ale każdy zagra, zanim któryś się powtórzy (także między grami); nigdy ten sam dwa razy z rzędu.", "Kampania: utwór zmienia się po każdym bossie – cichnie w czasie podsumowania poziomu bossa, nowy zaczyna się zaraz po zniknięciu napisów nowego poziomu; po bossie na L50 (przed ostatnią falą) bez zmiany.", "Nieskończoność: utwory jeden po drugim, niezależnie od poziomów."]}, {"v": "v0.100.1 · 2026-12-11", "items": ["Ranking świata: kolejna paczka wyników doładowuje się, gdy do końca listy zostaje 50 wierszy.", "Twoje miejsce przypięte na dole listy (podświetlone), gdy Twojego wiersza nie widać – także gdy jesteś dalej niż wczytana część rankingu."]}, {"v": "v0.100.0 · 2026-12-11", "items": ["Wyniki → Świat: cała lista graczy przewijana palcem (z rozpędem) i kółkiem myszy, z paskiem przewijania; kolejne wyniki doładowują się z bazy, gdy zbliżasz się do końca listy (zamiast tylko 10 najlepszych)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
