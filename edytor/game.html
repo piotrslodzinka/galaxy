@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.98.3',
+  version: 'v0.99.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -2944,7 +2944,9 @@ function update(dt) {
   }
   if (g.transition) {
     const tr = g.transition;
-    tr.t += dt;
+    // v0.99.0: osiągnięcia między podsumowaniem poziomu a zapowiedzią kolejnego – przejście stoi, aż pokażą się wszystkie czwórki
+    const hold = tr.phaseB - 0.05, achWait = !g.test && (achToasts.length > 0 || !!achGroup);
+    if (achWait && tr.t <= hold && tr.t + dt >= hold) { tr.t = hold; tr.achHold = true; } else { tr.t += dt; tr.achHold = false; }
     // podliczanie bonusów: wartości maleją do zera, główny licznik rośnie
     const u = clamp((tr.t - tr.countStart) / tr.countDur, 0, 1), want = Math.floor(tr.total * u);
     if (want > tr.counted) { addScore(want - tr.counted); tr.counted = want; }
@@ -5466,7 +5468,7 @@ function drawAchToasts() {                                       // v0.97.0: gru
   const now = performance.now();
   if (!achGroup) {
     if (!achToasts.length) return;
-    if (state === 'playing' && g && (g.transition || paused || hint)) return;   // czekają, aż znikną napisy końca poziomu
+    if (state === 'playing' && g && ((g.transition && !g.transition.achHold) || paused || hint)) return;   // v0.99.0: w przejściu – dopiero po podsumowaniu poziomu (przejście wtedy stoi)
     if (state === 'end' && endInfo && endInfo.step && endInfo.step !== 'end') return;
     achGroup = { items: achToasts.splice(0, ACH_GROUP), t0: now }; SFX.play('level');
   }
@@ -5481,8 +5483,8 @@ function drawAchToast(q, i, t, left) {                           // pasek: medal
   const col = q.rank != null ? (q.rank >= 7 ? PREM_GOLD : '#c8d6ef') : MEDAL[q.kind]; ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke();
   if (q.rank != null) { drawRankBadge(q.rank, x + 66, y + h / 2, 100); text(Tx('ach.toastRank'), x + 130, y + 40, 22, CFG.colors.muted, '700', 'left'); text(RANKS[q.rank][0], x + 130, y + 82, 38, col, '800', 'left'); }
   else { achIcon(q.a.id, x + 66, y + h / 2, 80, true); drawMedal(x + 104, y + h - 26, 14, q.kind, true);
-    text(Tx('ach.toastAch'), x + 130, y + 40, 22, CFG.colors.muted, '700', 'left'); text(q.a.t, x + 130, y + 82, 36, CFG.colors.text, '800', 'left');
-    text(Tx('common.plusPts', { s: q.pts }), x + w - 24, y + h / 2 + 2, 32, col, '800', 'right'); }
+    text(Tx('ach.toastAch'), x + 130, y + 40, 22, CFG.colors.muted, '700', 'left'); text(q.a.t, x + 130, y + 82, 36, CFG.colors.text, '800', 'left', FONT, w - 330);
+    text(Tx('common.plusPts', { s: q.pts }), x + w - 24, y + 40, 30, col, '800', 'right'); drawSpecAmt('+' + (q.n || 1), x + w - 24, y + 82, 30); }   // v0.99.0: punkty szarży i punkty specjalne
   ctx.restore();
 }
 // ---------- v0.97.0: po końcu gry – osiągnięcia z tej gry (krok 1), podsumowanie statystyk (krok 2), ekran końcowy (krok 3) ----------
@@ -5783,7 +5785,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.98.3 · 2026-12-11", "items": ["Podstrony w ramce (Osiągnięcia, Wyniki, Statystyki, Premium, Ustawienia, Trening, Wznów grę): ramka przesunięta w dół – odstęp od nazwy szarży do ramki = odstęp od ramki do dołu ekranu.", "Pasek profilu: znak szarży ma wysokość nicku razem z nazwą szarży (od góry nicku do dołu nazwy), więc jest w tej samej odległości od ramki co nazwa szarży; punkty specjalne na środku tej wysokości."]}, {"v": "v0.98.2 · 2026-12-10", "items": ["Ekrany po końcu gry: widać górną linię ramki (zakrywało ją tło paska profilu)."]}, {"v": "v0.98.1 · 2026-12-10", "items": ["Trening: po grze w Nieskończoności trening startował poziom z Nieskończoności zamiast z kampanii. Teraz zawsze kampania."]}, {"v": "v0.98.0 · 2026-12-10", "items": ["Podstrony (Osiągnięcia, Wyniki, Statystyki, Premium, Ustawienia, Trening, Wznów grę) w ramce – tej samej co w grze; pasek profilu nad ramką. Główne menu bez ramki."]}, {"v": "v0.97.1 · 2026-12-09", "items": ["Widok 2D: zwykłe myśliwce i strzelcy rysowały się zawsze w rozmiarze podstawowym, a nie w swoim rozmiarze z eskadry Nieskończoności – nachodziły na siebie, a pociski „znikały” w myśliwcu, trafiając w sąsiada. Teraz rysunek = pole trafienia = widok 3D."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.99.0 · 2026-12-11", "items": ["Przejście między poziomami: podsumowanie poziomu → osiągnięcia (po 4; przejście czeka, aż pokażą się wszystkie) → zapowiedź kolejnego poziomu i wlot eskadry.", "Komunikat osiągnięcia w grze: oprócz punktów szarży także zdobyte punkty specjalne (różowe +1, a za kilka progów naraz +2, +3…)."]}, {"v": "v0.98.3 · 2026-12-11", "items": ["Podstrony w ramce (Osiągnięcia, Wyniki, Statystyki, Premium, Ustawienia, Trening, Wznów grę): ramka przesunięta w dół – odstęp od nazwy szarży do ramki = odstęp od ramki do dołu ekranu.", "Pasek profilu: znak szarży ma wysokość nicku razem z nazwą szarży (od góry nicku do dołu nazwy), więc jest w tej samej odległości od ramki co nazwa szarży; punkty specjalne na środku tej wysokości."]}, {"v": "v0.98.2 · 2026-12-10", "items": ["Ekrany po końcu gry: widać górną linię ramki (zakrywało ją tło paska profilu)."]}, {"v": "v0.98.1 · 2026-12-10", "items": ["Trening: po grze w Nieskończoności trening startował poziom z Nieskończoności zamiast z kampanii. Teraz zawsze kampania."]}, {"v": "v0.98.0 · 2026-12-10", "items": ["Podstrony (Osiągnięcia, Wyniki, Statystyki, Premium, Ustawienia, Trening, Wznów grę) w ramce – tej samej co w grze; pasek profilu nad ramką. Główne menu bez ramki."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
