@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.100.1',
+  version: 'v0.101.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -1557,6 +1557,7 @@ function regroup() {
 
 function startGame(level, resume = null, inf = false) {
   if (L) pageShiftSync();                                     // v0.98.3: ramka gry na swoim miejscu (po podstronie w ramce)
+  SFX.newTrack(!inf);                                         // v0.101.0: losowy utwór na start gry (Nieskończoność – jeden po drugim)
   INF = !!inf;                                                // v0.89.0: Nieskończoność – osobna gra; v0.93.0: z kontynuacją i punktami startu
   achGame = []; achGroup = null; endSum = false;              // v0.97.0
   TRAIN_NOW = null; trainOpen = null;
@@ -2917,6 +2918,7 @@ function update(dt) {
       if (upgOn('guard')) g.floaters.push({ x: g.FW / 2, y: g.FH * 0.68, t: 0, life: 4, c: CFG.colors.boost, align: 'center', text: Tx('toast.guard', { p: Math.round(rapidGuardNow() * 100) }) });
     }
     g.transition = makeTransition(g.level, B ? null : bonus, g.pool, g.test ? [] : levelDraw(g.diff, g.level + 1));   // v0.21.0: test – ta sama konfiguracja od nowa
+    if (B && !INF && !g.test && !g.train && !g.transition.final) g.transition.musicSwap = true;   // v0.101.0: po bossie nowy utwór (nie przed ostatnią falą)
     if (!g.test) { const SP = ST().pts; for (const k of ['streak', 'dive', 'time', 'caps', 'boss']) SP[k] += g.pool[k] || 0; }   // v0.39.2: pula poziomu do statystyk (wcześniej liczona tylko na koniec gry)
     g.pool = emptyPool();
     // od v0.12.4: start nowego poziomu w stałym czasie – napisy + najdłuższy możliwy wlot; zielona aura odlicza do tej chwili równo co 1 s
@@ -2957,7 +2959,7 @@ function update(dt) {
       setupLevel(); g.transition = tr;                        // od v0.14.1: eskadra wlatuje już w czasie wyświetlania utrudnień
     }
     if (P.levelAura) P.invulnT = 0;                           // aura stała, statek nie miga
-    if (tr.t >= tr.end) g.transition = null;                 // napisy zniknęły; aura zostaje do startu poziomu (niżej)
+    if (tr.t >= tr.end) { if (tr.musicSwap) SFX.newTrack(true); g.transition = null; }   // napisy zniknęły; aura zostaje do startu poziomu (niżej); v0.101.0: nowy utwór po bossie
   }
 
   if (P.state === 'arriving') {
@@ -3075,6 +3077,9 @@ const R3 = (() => {
       cv = document.createElement('canvas'); cv.width = cv.height = 64;
       gl = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
       if (!gl) throw 0;
+      // v0.101.1: telefon może odebrać grafikę 3D (np. po przełączeniu aplikacji) – wtedy 2D, po odzyskaniu nowa inicjalizacja i nowe obrazki
+      cv.addEventListener('webglcontextlost', e => { e.preventDefault(); ok = false; SPR.clear(); });
+      cv.addEventListener('webglcontextrestored', () => { ok = null; MD = {}; SPR.clear(); });
       const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; };
       const pg = gl.createProgram(); PG = pg;
       gl.attachShader(pg, sh(gl.VERTEX_SHADER, VS3));
@@ -3091,7 +3096,8 @@ const R3 = (() => {
   }
   // items: {x, y, w, h, roll, col:'#hex'/'rgb()', a, down}; prostokąt (bx, by, bw, bh) we współrzędnych bieżącego ctx
   function render(items, bx, by, bw, bh, into) {
-    if (ok === null) init(); if (!ok || !items.length) return false;
+    if (ok === null) init(); if (ok && gl && gl.isContextLost()) { ok = false; SPR.clear(); }   // v0.101.1
+    if (!ok || !items.length) return false;
     const X2 = into || ctx, zd = 4 * (bw + bh);            // v0.63.1: głębia liczona z całego pola (nie z przyciętego obszaru) – inaczej lecący „znikali”
     if (!into && !items.some(it => it.shatter != null)) {      // v0.63.0: tylko obszar zajęty przez bryły (mniej pikseli)
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -3168,7 +3174,7 @@ const R3 = (() => {
       const pad = 1.0, W = it.w * (1 + 2 * pad), H = it.h * (1 + 2 * pad), c = document.createElement('canvas');
       c.width = Math.max(1, Math.ceil(W * k)); c.height = Math.max(1, Math.ceil(H * k));
       const x2 = c.getContext('2d'); x2.setTransform(c.width / W, 0, 0, c.height / H, 0, 0);
-      render(list.map(q => ({ ...q, x: q.x - it.x + W / 2, y: q.y - it.y + H / 2, a: 1, lift: 0 })), 0, 0, W, H, x2);
+      if (!render(list.map(q => ({ ...q, x: q.x - it.x + W / 2, y: q.y - it.y + H / 2, a: 1, lift: 0 })), 0, 0, W, H, x2)) return;   // v0.101.1: bez 3D – nie zapamiętuj pustego obrazka
       S = { c, W, H }; SPR.set(key, S);
     }
     const a = it.a ?? 1; if (a < 1) { ctx.save(); ctx.globalAlpha *= a; }
@@ -3596,14 +3602,32 @@ const SFX = (() => {
   }
   // ---------- muzyka w tle (od v0.9.4): utwór „Space Adventure” (plik music.mp3 obok gry), w pętli ----------
   let musicOn = (() => { try { return localStorage.getItem('galaxy_music_off') !== '1'; } catch (e) { return true; } })();
-  const bgm = (() => { try { const a = new Audio('music.mp3'); a.loop = true; a.volume = 0.45 * musicVol; a.preload = 'auto'; return a; } catch (e) { return null; } })();
-  let playing = false;
+  // v0.101.0: utwory w grze (losowo, każdy po kolei – „worek”), w menu „Deep Space Pads”
+  const TRACKS = ['music.mp3', 'music/engaging_the_target.mp3', 'music/void_assault.mp3', 'music/neon_pursuit.mp3', 'music/galaxy_groove.mp3'];   // music.mp3 = Space Adventure
+  const MENU_TRACK = 'music/deep_space_pads.mp3';
+  const mkA = (src, loop) => { try { const a = new Audio(src); a.loop = loop; a.volume = 0.45 * musicVol; a.preload = 'auto'; return a; } catch (e) { return null; } };
+  let cur = -1, curLoop = true;
+  const bgm = mkA(TRACKS[0], true), menuA = mkA(MENU_TRACK, true);
+  function pickTrack() {                                          // losowo z puli; pula pamiętana między grami – każdy utwór zagra, zanim któryś się powtórzy
+    let bag = []; try { bag = JSON.parse(localStorage.getItem('galaxy_music_bag') || '[]'); } catch (e) { }
+    bag = bag.filter(i => i >= 0 && i < TRACKS.length); if (!bag.length) bag = TRACKS.map((_, i) => i);
+    let k = Math.floor(Math.random() * bag.length); if (bag[k] === cur && bag.length > 1) k = (k + 1) % bag.length;   // nie ten sam utwór dwa razy z rzędu
+    const i = bag.splice(k, 1)[0]; try { localStorage.setItem('galaxy_music_bag', JSON.stringify(bag)); } catch (e) { } return i;
+  }
+  function setTrack(loop) {                                        // nowy utwór gry (od początku)
+    if (!bgm) return; cur = pickTrack(); curLoop = loop; bgm.loop = loop; bgm.src = TRACKS[cur]; try { bgm.currentTime = 0; } catch (e) { }
+    if (playing) { const pr = bgm.play(); if (pr && pr.catch) pr.catch(() => { }); }
+  }
+  if (bgm) bgm.addEventListener('ended', () => { if (!curLoop) setTrack(false); });   // Nieskończoność – jeden po drugim
+  let playing = false, menuPlaying = false;
   function startMusic() {
     if (!bgm || playing || !musicOn) return;
-    playing = true; bgm.muted = muted;
+    stopMenu(); playing = true; bgm.muted = muted;
     const pr = bgm.play(); if (pr && pr.catch) pr.catch(() => { playing = false; });   // przeglądarka może zablokować do pierwszego dotknięcia
   }
   function stopMusic() { if (!bgm) return; playing = false; bgm.pause(); }
+  function startMenu() { if (!menuA || menuPlaying || !musicOn) return; menuPlaying = true; menuA.muted = muted; menuA.volume = 0.45 * musicVol; const pr = menuA.play(); if (pr && pr.catch) pr.catch(() => { menuPlaying = false; }); }
+  function stopMenu() { if (!menuA) return; menuPlaying = false; menuA.pause(); }
 
   function play(id) {
     if (muted || !sfxOn || !ac || ac.state !== 'running') return;
@@ -3619,19 +3643,23 @@ const SFX = (() => {
     unlock() { if (init() && ac.state === 'suspended') ac.resume(); },   // pierwsze dotknięcie ekranu
     pause(p) { if (!ac) return; if (p && ac.state === 'running') ac.suspend(); else if (!p && ac.state === 'suspended') ac.resume(); },
     get muted() { return muted; },
-    toggleMute() { muted = !muted; if (out) out.gain.value = sfxGain(); if (bgm) bgm.muted = muted; try { localStorage.setItem('galaxy_muted', muted ? '1' : '0'); } catch (e) { } },
+    toggleMute() { muted = !muted; if (out) out.gain.value = sfxGain(); if (bgm) bgm.muted = muted; if (menuA) menuA.muted = muted; try { localStorage.setItem('galaxy_muted', muted ? '1' : '0'); } catch (e) { } },
     get musicOn() { return musicOn; },
     get sfxOn() { return sfxOn; }, get sfxVol() { return sfxVol; }, get musicVol() { return musicVol; },
     setSfxOn(v) { sfxOn = v; lsSet('galaxy_sfx_off', v ? '0' : '1'); if (out) out.gain.value = sfxGain(); },
     setSfxVol(v) { sfxVol = clamp(v, 0, 1); lsSet('galaxy_sfx_vol', Math.round(sfxVol * 100)); if (out) out.gain.value = sfxGain(); },
-    setMusicVol(v) { musicVol = clamp(v, 0, 1); lsSet('galaxy_music_vol', Math.round(musicVol * 100)); if (bgm) bgm.volume = 0.45 * musicVol; },
+    setMusicVol(v) { musicVol = clamp(v, 0, 1); lsSet('galaxy_music_vol', Math.round(musicVol * 100)); if (bgm) bgm.volume = 0.45 * musicVol; if (menuA) menuA.volume = 0.45 * musicVol; },
     preview(id) { if (!ac) return; const was = ac.state; if (was === 'suspended') ac.resume().then(() => { play(id); setTimeout(() => { if (state === 'playing' && paused) ac.suspend(); }, 400); }); else play(id); },
-    get musicPlaying() { return !!bgm && !bgm.paused; },
-    toggleMusic() { musicOn = !musicOn; try { localStorage.setItem('galaxy_music_off', musicOn ? '0' : '1'); } catch (e) { } if (musicOn) startMusic(); else stopMusic(); },
-    music(on) {                                                      // wołane z gry: grać / nie grać (w pauzie i poza grą – stop)
+    get musicPlaying() { return (!!bgm && !bgm.paused) || (!!menuA && !menuA.paused); },
+    toggleMusic() { musicOn = !musicOn; try { localStorage.setItem('galaxy_music_off', musicOn ? '0' : '1'); } catch (e) { } if (!musicOn) { stopMusic(); stopMenu(); } },
+    music(on) {                                                      // wołane z gry: true / 'game' – utwór gry, 'menu' – muzyka menu, false – cisza
       if (!ac) return;                                               // dopiero po pierwszym dotknięciu
-      if (on && musicOn) startMusic(); else if (!on && playing) stopMusic();
+      const game = on === true || on === 'game';
+      if (game && musicOn) startMusic(); else if (!game && playing) stopMusic();
+      if (on === 'menu' && musicOn) startMenu(); else if (on !== 'menu' && menuPlaying) stopMenu();
     },
+    newTrack(loop) { setTrack(loop); },                              // v0.101.0: nowa gra / po bossie (kampania – w pętli), Nieskończoność – bez pętli, kolejne po kolei
+    get track() { return cur; },
     musicLevel(k) { if (bgm) { const v = 0.45 * musicVol * clamp(k, 0, 1); if (Math.abs(bgm.volume - v) > 0.001) bgm.volume = v; } },   // v0.97.0: wyciszanie na ekranie końcowym
   };
 })();
@@ -5793,7 +5821,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.100.1 · 2026-12-11", "items": ["Ranking świata: kolejna paczka wyników doładowuje się, gdy do końca listy zostaje 50 wierszy.", "Twoje miejsce przypięte na dole listy (podświetlone), gdy Twojego wiersza nie widać – także gdy jesteś dalej niż wczytana część rankingu."]}, {"v": "v0.100.0 · 2026-12-11", "items": ["Wyniki → Świat: cała lista graczy przewijana palcem (z rozpędem) i kółkiem myszy, z paskiem przewijania; kolejne wyniki doładowują się z bazy, gdy zbliżasz się do końca listy (zamiast tylko 10 najlepszych)."]}, {"v": "v0.99.4 · 2026-12-11", "items": ["Ranking świata (Kampania i Nieskończoność, każda kategoria): jeden wpis na gracza – jego najlepszy wynik / poziom; pod listą informacja, że wszystkie swoje gry gracz ma w „Twoje”.", "Ekran końcowy, „Świat dziś”: miejsce liczone wśród graczy (najlepszy wynik każdego), nie wśród wszystkich gier."]}, {"v": "v0.99.3 · 2026-12-11", "items": ["Komunikat „Nowa ranga”: ramka w kolorze statku (niebieska), żeby nie myliła się ze srebrnym osiągnięciem; znak i nazwa szarży jak dotąd – srebrne, od Marszałka złote."]}, {"v": "v0.99.2 · 2026-12-11", "items": ["Komunikaty osiągnięć (w grze i na liście po końcu gry): bez znaczka poziomu przy ikonie – poziom pokazuje kolor ramki.", "Kolejność, gdy jest ich więcej: najpierw awans szarży, potem osiągnięcia od najwyższego poziomu (diament → platyna → złoto → srebro → brąz)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.101.1 · 2026-12-11", "items": ["Skin 3D: gdy telefon odbierze grafikę 3D (np. po przełączeniu aplikacji), myśliwce w szyku znikały – zostawały same kropki pancerza. Teraz gra przechodzi wtedy na widok 2D, a gdy grafika wróci – znowu na 3D."]}, {"v": "v0.101.0 · 2026-12-11", "items": ["Nowa muzyka: na ekranie startowym i w menu – „Deep Space Pads”; w grze 5 utworów: „Space Adventure”, „Engaging the Target”, „Void Assault”, „Neon Pursuit”, „Galaxy Groove”.", "Utwory w grze wybierane losowo, ale każdy zagra, zanim któryś się powtórzy (także między grami); nigdy ten sam dwa razy z rzędu.", "Kampania: utwór zmienia się po każdym bossie – cichnie w czasie podsumowania poziomu bossa, nowy zaczyna się zaraz po zniknięciu napisów nowego poziomu; po bossie na L50 (przed ostatnią falą) bez zmiany.", "Nieskończoność: utwory jeden po drugim, niezależnie od poziomów."]}, {"v": "v0.100.1 · 2026-12-11", "items": ["Ranking świata: kolejna paczka wyników doładowuje się, gdy do końca listy zostaje 50 wierszy.", "Twoje miejsce przypięte na dole listy (podświetlone), gdy Twojego wiersza nie widać – także gdy jesteś dalej niż wczytana część rankingu."]}, {"v": "v0.100.0 · 2026-12-11", "items": ["Wyniki → Świat: cała lista graczy przewijana palcem (z rozpędem) i kółkiem myszy, z paskiem przewijania; kolejne wyniki doładowują się z bazy, gdy zbliżasz się do końca listy (zamiast tylko 10 najlepszych)."]}, {"v": "v0.99.4 · 2026-12-11", "items": ["Ranking świata (Kampania i Nieskończoność, każda kategoria): jeden wpis na gracza – jego najlepszy wynik / poziom; pod listą informacja, że wszystkie swoje gry gracz ma w „Twoje”.", "Ekran końcowy, „Świat dziś”: miejsce liczone wśród graczy (najlepszy wynik każdego), nie wśród wszystkich gier."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -6524,7 +6552,7 @@ function trainStart() {
   boardOpen = false; statsOpen = false; hint = null; menuReset(); trainOpen = null;
   paused = false; TEST_NEXT = null; fitCanvas(); computeLayout();
   TRAIN_NOW = { lv, cat: E.cat, off: { guard: true, ships: true, rockets: !E.rockets, podArmor: !E.podArmor, bomb: !E.bomb, aura: !E.aura } };
-  INF = false; achGame = []; achGroup = null; endSum = false;   // v0.98.1: trening zawsze z kampanii (wcześniej zostawał tryb z poprzedniej gry w Nieskończoności)
+  INF = false; achGame = []; achGroup = null; endSum = false; SFX.newTrack(true);   // v0.98.1; v0.101.0: utwór na trening: trening zawsze z kampanii (wcześniej zostawał tryb z poprzedniej gry w Nieskończoności)
   newGame(lv);
   g.train = { ...TRAIN_NOW, eff: E }; g.gid = Date.now().toString(36); g.startLevel = g.level;
   g.rapidGuard = 0;
@@ -8035,7 +8063,8 @@ function frame(now) {
   SFX.pause(state === 'playing' && paused);              // w pauzie dźwięk stoi
   { // v0.97.0: po końcu gry muzyka gra dalej (osiągnięcia, podsumowanie); na ekranie końcowym wycisza się przez 5 s
     const E = state === 'end' && endInfo && !endInfo.train && endInfo.step ? endInfo : null, fk = E ? (E.step === 'end' ? 1 - (performance.now() - endShownAt) / 5000 : 1) : 1;
-    SFX.musicLevel(fk); SFX.music((state === 'playing' && !paused && !EXT) || (!!E && fk > 0 && !EXT)); }
+    const T = state === 'playing' && g && g.transition && g.transition.musicSwap ? g.transition : null, bk = T ? clamp(1 - T.t / Math.max(0.5, T.phaseB - 0.3), 0, 1) : 1;   // v0.101.0: po bossie – wyciszenie w czasie podsumowania, cisza przy napisach
+    SFX.musicLevel(fk * bk); SFX.music(EXT ? false : (state === 'playing' && !paused) || (!!E && fk > 0) ? 'game' : state === 'start' && !consentOpen ? 'menu' : false); }   // v0.101.0: w menu „Deep Space Pads"
   if (!(state === 'playing' && paused)) BG.update(dt);   // tło stoi tylko w pauzie
   render(now);
   drawAchToasts();                                          // v0.72.0
