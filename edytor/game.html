@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.98.2',
+  version: 'v0.98.3',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -850,7 +850,7 @@ const START_LEVEL = Math.min(51, Math.max(1, parseInt(hashLevel || '1', 10) || 1
 let DEBUG = location.hash === '#debug' || START_LEVEL > 1;
 
 const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d');
+const ctx = canvas.getContext('2d'), CTX0 = ctx;
 const LW = CFG.LW;
 let LH = 1778, aspect = 1.778, scale = 1, dpr = 1;
 let L = null;
@@ -1556,6 +1556,7 @@ function regroup() {
 }
 
 function startGame(level, resume = null, inf = false) {
+  if (L) pageShiftSync();                                     // v0.98.3: ramka gry na swoim miejscu (po podstronie w ramce)
   INF = !!inf;                                                // v0.89.0: Nieskończoność – osobna gra; v0.93.0: z kontynuacją i punktami startu
   achGame = []; achGroup = null; endSum = false;              // v0.97.0
   TRAIN_NOW = null; trainOpen = null;
@@ -5553,18 +5554,37 @@ function drawSpecAmt(v, xr, y, fs, col = SPEC_COL, w = '800') {     // liczba + 
   const iw = fs * 0.95; drawSpecIcon(xr - iw / 2, y, iw, col); const tw = textW(String(v), fs, w); text(String(v), xr - iw - fs * 0.22, y, fs, col, w, 'right'); return xr - iw - fs * 0.22 - tw;
 }
 // v0.95.0: pasek nad ramką poza grą – z lewej szarża (sam symbol) i nick, z prawej punkty specjalne
+const RB_BOX = {};
+function rankBadgeBox(r) {                                       // v0.98.3: obrys znaku szarży (ułamki rozmiaru s względem środka) – z pikseli
+  if (RB_BOX[r]) return RB_BOX[r];
+  const N = 240, c = document.createElement('canvas'); c.width = c.height = N; const k = c.getContext('2d'); drawRankBadge(r, N / 2, N / 2, 200, k);
+  const d = k.getImageData(0, 0, N, N).data; let t = N, b = 0, l = N, rr = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3] > 40) { if (y < t) t = y; if (y > b) b = y; if (x < l) l = x; if (x > rr) rr = x; }
+  return RB_BOX[r] = t > b ? { t: -0.4, b: 0.4, l: -0.4, r: 0.4 } : { t: (t - N / 2) / 200, b: (b + 1 - N / 2) / 200, l: (l - N / 2) / 200, r: (rr + 1 - N / 2) / 200 };
+}
+function capBox(size, weight) { ctx.font = `${weight} ${size}px ${FONT}`; ctx.textBaseline = 'middle'; const m = ctx.measureText('H'); return { a: m.actualBoundingBoxAscent || size * 0.36, d: m.actualBoundingBoxDescent || size * 0.36 }; }
+function profileGeom() {                                         // v0.98.3: znak szarży = wysokość nicku z nazwą szarży (od góry nicku do dołu nazwy)
+  const cy = L.barY + L.barH / 2, h = L.barH, r = myRank(), fN = CFG.barFont * 0.72, fR = CFG.barFont * 0.46, N = capBox(fN, '700'), Rc = capBox(fR, '600');
+  if (r < 0) return { r, x: L.fx + 8, nickY: cy, top: cy - N.a, bottom: cy + N.d, fN, fR };
+  const nickY = cy - h * 0.17, rankY = cy + h * 0.27, top = nickY - N.a, bottom = rankY + Rc.d, bb = rankBadgeBox(r), sz = (bottom - top) / (bb.b - bb.t);
+  const bx = L.fx + 8 - bb.l * sz, by = top - bb.t * sz;
+  return { r, nickY, rankY, top, bottom, fN, fR, sz, bx, by, x: bx + bb.r * sz + h * 0.16 };
+}
+// v0.98.3: podstrony w ramce – ramka przesunięta w dół tak, by odstęp nazwa szarży → ramka = ramka → dół ekranu
+function pageDYWant() { if (!pageFramed()) return 0; const fy0 = L.fy - (L.pageDY || 0), P = profileGeom(), gt = fy0 - P.bottom, gb = LH - (fy0 + L.fh); return Math.max(0, (gb - gt) / 2); }
+function pageShiftSync() { const w = pageDYWant(), cur = L.pageDY || 0; if (Math.abs(w - cur) > 0.01) { L.fy += w - cur; L.pageDY = w; } }
 function drawProfileBar() {
   if (consentOpen) return;
-  const cy = L.barY + L.barH / 2, h = L.barH, r = myRank(); let x = L.fx + 8;   // v0.96.1: symbol szarży, obok nick, pod nickiem nazwa szarży
-  if (r < 0) text(TELE.nick || '—', x, cy, CFG.barFont * 0.72, CFG.colors.text, '700', 'left');   // v0.96.2: bez szarży – sam nick
-  else { drawRankBadge(r, x + h * 0.42, cy, h * 0.85); x += h * 0.95;
-    text(TELE.nick || '—', x, cy - h * 0.17, CFG.barFont * 0.72, CFG.colors.text, '700', 'left');
-    text(RANKS[r][0], x, cy + h * 0.27, CFG.barFont * 0.46, r >= 7 ? PREM_GOLD : CFG.colors.muted, '600', 'left'); }
-  drawSpecAmt(specPts(), L.fx + L.fw - 8, cy, CFG.barFont * 0.85);
+  const P = profileGeom();
+  if (P.r < 0) text(TELE.nick || '—', P.x, P.nickY, P.fN, CFG.colors.text, '700', 'left');   // v0.96.2: bez szarży – sam nick
+  else { drawRankBadge(P.r, P.bx, P.by, P.sz);
+    text(TELE.nick || '—', P.x, P.nickY, P.fN, CFG.colors.text, '700', 'left');
+    text(RANKS[P.r][0], P.x, P.rankY, P.fR, P.r >= 7 ? PREM_GOLD : CFG.colors.muted, '600', 'left'); }
+  drawSpecAmt(specPts(), L.fx + L.fw - 8, (P.top + P.bottom) / 2, CFG.barFont * 0.85);   // v0.98.3: punkty na środku nicku z nazwą szarży
 }
 function achPoints() { let p = 0; for (const a of ACH) { const v = achVal(a); a.tiers.forEach((t, k) => { if (achTier(a, k, v)) p += t[1]; }); } return p; }
 function rankOf(p) { let r = -1; RANKS.forEach(([, th], i) => { if (p >= th) r = i; }); return r; }
-function drawRankBadge(r, x, y, s) {                              // dystynkcje z trójkątów: krokwie, gwiazdki, belka, złoto, wieniec
+function drawRankBadge(r, x, y, s, ctx = CTX0) {   // v0.98.3: opcjonalny kontekst – pomiar obrysu znaku                              // dystynkcje z trójkątów: krokwie, gwiazdki, belka, złoto, wieniec
   if (r < 0) { ctx.strokeStyle = '#3a4568'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, s * 0.42, 0, Math.PI * 2); ctx.stroke(); return; }
   const silver = '#c8d6ef', gold = PREM_GOLD, col = r >= 7 ? gold : silver;
   const chevron = (cx, cy, w) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(cx - w, cy - w * 0.35); ctx.lineTo(cx, cy + w * 0.35); ctx.lineTo(cx + w, cy - w * 0.35); ctx.lineTo(cx + w, cy - w * 0.05); ctx.lineTo(cx, cy + w * 0.65); ctx.lineTo(cx - w, cy - w * 0.05); ctx.closePath(); ctx.fill(); };
@@ -5763,7 +5783,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.98.2 · 2026-12-10", "items": ["Ekrany po końcu gry: widać górną linię ramki (zakrywało ją tło paska profilu)."]}, {"v": "v0.98.1 · 2026-12-10", "items": ["Trening: po grze w Nieskończoności trening startował poziom z Nieskończoności zamiast z kampanii. Teraz zawsze kampania."]}, {"v": "v0.98.0 · 2026-12-10", "items": ["Podstrony (Osiągnięcia, Wyniki, Statystyki, Premium, Ustawienia, Trening, Wznów grę) w ramce – tej samej co w grze; pasek profilu nad ramką. Główne menu bez ramki."]}, {"v": "v0.97.1 · 2026-12-09", "items": ["Widok 2D: zwykłe myśliwce i strzelcy rysowały się zawsze w rozmiarze podstawowym, a nie w swoim rozmiarze z eskadry Nieskończoności – nachodziły na siebie, a pociski „znikały” w myśliwcu, trafiając w sąsiada. Teraz rysunek = pole trafienia = widok 3D."]}, {"v": "v0.97.0 · 2026-12-09", "items": ["Osiągnięcia w grze pojawiają się po napisach końca poziomu (nie zasłaniają bonusów), po 4 naraz: wpadają kolejno i wypadają razem; kolejne – w następnej czwórce.", "Koniec gry: muzyka gra dalej. Najpierw ekran „Osiągnięcia w tej grze” (wszystkie zdobyte w grze, z punktami i punktami specjalnymi), dotknięcie – „Podsumowanie gry” (statystyki tej gry), dotknięcie – ekran końcowy jak dotąd; na nim muzyka wycisza się przez 5 s.", "Gdy w grze nie było osiągnięć – od razu podsumowanie."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.98.3 · 2026-12-11", "items": ["Podstrony w ramce (Osiągnięcia, Wyniki, Statystyki, Premium, Ustawienia, Trening, Wznów grę): ramka przesunięta w dół – odstęp od nazwy szarży do ramki = odstęp od ramki do dołu ekranu.", "Pasek profilu: znak szarży ma wysokość nicku razem z nazwą szarży (od góry nicku do dołu nazwy), więc jest w tej samej odległości od ramki co nazwa szarży; punkty specjalne na środku tej wysokości."]}, {"v": "v0.98.2 · 2026-12-10", "items": ["Ekrany po końcu gry: widać górną linię ramki (zakrywało ją tło paska profilu)."]}, {"v": "v0.98.1 · 2026-12-10", "items": ["Trening: po grze w Nieskończoności trening startował poziom z Nieskończoności zamiast z kampanii. Teraz zawsze kampania."]}, {"v": "v0.98.0 · 2026-12-10", "items": ["Podstrony (Osiągnięcia, Wyniki, Statystyki, Premium, Ustawienia, Trening, Wznów grę) w ramce – tej samej co w grze; pasek profilu nad ramką. Główne menu bez ramki."]}, {"v": "v0.97.1 · 2026-12-09", "items": ["Widok 2D: zwykłe myśliwce i strzelcy rysowały się zawsze w rozmiarze podstawowym, a nie w swoim rozmiarze z eskadry Nieskończoności – nachodziły na siebie, a pociski „znikały” w myśliwcu, trafiając w sąsiada. Teraz rysunek = pole trafienia = widok 3D."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -7751,6 +7771,7 @@ function boardTap(p) {
 }
 
 function render(now) {
+  if (L) pageShiftSync();                                     // v0.98.3
   if (devPanel) {                                           // v0.17.4: panel także na ekranie pauzy – nowa gra bez kończenia obecnej
     const show = !settingsOpen && !boardOpen && !statsOpen && !achOpen && !consentOpen && !premiumOpen && !trainOpen && (state === 'start' || state === 'end' || (state === 'playing' && paused));
     if ((devPanel.style.display !== 'none') !== show) { devPanel.style.display = show ? '' : 'none'; if (show) devRender(); }
@@ -7817,7 +7838,7 @@ function toLogical(e) {
 const toField = p => p.x - L.fx;
 canvas.tabIndex = 0;                                         // gra może dostać fokus klawiatury
 canvas.addEventListener('pointerdown', e => {
-  e.preventDefault();
+  e.preventDefault(); if (L) pageShiftSync();
   try { window.focus(); canvas.focus({ preventScroll: true }); } catch (err) { }   // kliknięcie w grę zabiera fokus z czatu (skróty działają w podglądzie)
   SFX.unlock();                                              // telefon pozwala na dźwięk dopiero po dotknięciu
   if (state === 'start' && introOn()) { introSkip(); return; }   // v0.74.0: dotknięcie przyspiesza wejście menu
