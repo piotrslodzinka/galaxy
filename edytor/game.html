@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.99.4',
+  version: 'v0.100.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -4910,6 +4910,7 @@ const FL = {
   prem: { g: () => premiumScroll, s: v => { premiumScroll = premiumClamp(v); }, v: 0, prev: null },
   stats: { g: () => statsScroll, s: v => { statsScroll = v; }, v: 0, prev: null },
   ach: { g: () => achScroll, s: v => { achScroll = v; }, v: 0, prev: null },   // v0.72.0
+  board: { g: () => boardScroll, s: v => { boardScroll = v; }, v: 0, prev: null },   // v0.100.0
   menu: { g: () => menu.msT, s: v => { menu.msT = v; }, v: 0, prev: null },
   about: { g: () => menu.scroll, s: v => { menu.scroll = v; }, v: 0, prev: null },
 };
@@ -5390,6 +5391,7 @@ for (const a of ACH) { Object.defineProperty(a, 't', { get: () => Tx('ach.' + a.
 let achOpen = false, achScroll = 0, achDrag = null;
 let achPop = -1;                                                 // otwarty opis (indeks w ACH), -1 = brak
 let ACH_MOCK = null;                                             // test: podstawione wartości
+const FEEDS = {};                                                // v0.100.0: wczytane strony rankingu świata
 let ACHV = loadJSON('galaxy_ach', {});                           // v0.72.0: { id: wartość, _got: { id: zdobyte stopnie }, _rank }
 // v0.96.0: jednorazowe zerowanie osiągnięć u wszystkich (ACH_RESET – podbić, żeby wyzerować ponownie); ukończenie kampanii zostaje osobno (odblokowanie Nieskończoności)
 const ACH_RESET = 1;
@@ -5791,7 +5793,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.99.4 · 2026-12-11", "items": ["Ranking świata (Kampania i Nieskończoność, każda kategoria): jeden wpis na gracza – jego najlepszy wynik / poziom; pod listą informacja, że wszystkie swoje gry gracz ma w „Twoje”.", "Ekran końcowy, „Świat dziś”: miejsce liczone wśród graczy (najlepszy wynik każdego), nie wśród wszystkich gier."]}, {"v": "v0.99.3 · 2026-12-11", "items": ["Komunikat „Nowa ranga”: ramka w kolorze statku (niebieska), żeby nie myliła się ze srebrnym osiągnięciem; znak i nazwa szarży jak dotąd – srebrne, od Marszałka złote."]}, {"v": "v0.99.2 · 2026-12-11", "items": ["Komunikaty osiągnięć (w grze i na liście po końcu gry): bez znaczka poziomu przy ikonie – poziom pokazuje kolor ramki.", "Kolejność, gdy jest ich więcej: najpierw awans szarży, potem osiągnięcia od najwyższego poziomu (diament → platyna → złoto → srebro → brąz)."]}, {"v": "v0.99.1 · 2026-12-11", "items": ["Komunikat „Nowa ranga” (w grze i na liście po końcu gry): znak szarży wyrównany do napisów – od góry „NOWA RANGA” do dołu nazwy szarży, na środku tej wysokości."]}, {"v": "v0.99.0 · 2026-12-11", "items": ["Przejście między poziomami: podsumowanie poziomu → osiągnięcia (po 4; przejście czeka, aż pokażą się wszystkie) → zapowiedź kolejnego poziomu i wlot eskadry.", "Komunikat osiągnięcia w grze: oprócz punktów szarży także zdobyte punkty specjalne (różowe +1, a za kilka progów naraz +2, +3…)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.100.0 · 2026-12-11", "items": ["Wyniki → Świat: cała lista graczy przewijana palcem (z rozpędem) i kółkiem myszy, z paskiem przewijania; kolejne wyniki doładowują się z bazy, gdy zbliżasz się do końca listy (zamiast tylko 10 najlepszych)."]}, {"v": "v0.99.4 · 2026-12-11", "items": ["Ranking świata (Kampania i Nieskończoność, każda kategoria): jeden wpis na gracza – jego najlepszy wynik / poziom; pod listą informacja, że wszystkie swoje gry gracz ma w „Twoje”.", "Ekran końcowy, „Świat dziś”: miejsce liczone wśród graczy (najlepszy wynik każdego), nie wśród wszystkich gier."]}, {"v": "v0.99.3 · 2026-12-11", "items": ["Komunikat „Nowa ranga”: ramka w kolorze statku (niebieska), żeby nie myliła się ze srebrnym osiągnięciem; znak i nazwa szarży jak dotąd – srebrne, od Marszałka złote."]}, {"v": "v0.99.2 · 2026-12-11", "items": ["Komunikaty osiągnięć (w grze i na liście po końcu gry): bez znaczka poziomu przy ikonie – poziom pokazuje kolor ramki.", "Kolejność, gdy jest ich więcej: najpierw awans szarży, potem osiągnięcia od najwyższego poziomu (diament → platyna → złoto → srebro → brąz)."]}, {"v": "v0.99.1 · 2026-12-11", "items": ["Komunikat „Nowa ranga” (w grze i na liście po końcu gry): znak szarży wyrównany do napisów – od góry „NOWA RANGA” do dołu nazwy szarży, na środku tej wysokości."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -6115,6 +6117,36 @@ const FB = (() => {
         const all = uniq.map((r, i) => ({ uid: r.uid, name: r.nick, a: r[by], b: r[th], rank: i + 1, rk: rk[r.uid] }));
         const rows = all.slice(0, 10), mi = all.find(r => r.uid === au.uid); return { rows, me: mi && mi.rank > 10 ? mi : null };
       });
+    },
+    // v0.100.0: ranking świata stronami – paczki po 200 gier (offset), lista przewijana; jeden wpis na gracza liczony z wszystkich wczytanych gier
+    feed(metric, period, cat = 0, inf = false) {
+      if (!on()) return null;
+      const key = `${metric}_${period}_${cat}_${inf ? 1 : 0}`; let F = FEEDS[key];
+      if (!F || (!F.loading && Date.now() - F.at > 120e3)) F = FEEDS[key] = { key, metric, period, cat, inf, at: Date.now(), games: [], raw: 0, done: false, loading: false, err: false, rows: [] };
+      if (!F.raw && !F.done && !F.loading) this.feedMore(F);
+      return F;
+    },
+    async feedMore(F) {
+      if (F.loading || F.done) return; F.loading = true;
+      const { metric, period, cat, inf } = F, by = metric ? 'l' : 's', th = metric ? 's' : 'l', PAGE = 200, coll = inf ? 'games_inf' : 'games';
+      const okCat = r => inf || !cat || (cat === 1 ? r.p === true : r.p !== true);
+      try {
+        await token();
+        do {                                                     // dziś / tydzień – do końca okresu (ranking wymaga wszystkich gier), zawsze – jedna paczka
+          const q = period === 2 ? { from: [{ collectionId: coll }], orderBy: [ord(by, 'DESCENDING')], offset: F.raw, limit: PAGE }
+            : { from: [{ collectionId: coll }], where: flt('ts', 'GREATER_THAN_OR_EQUAL', Date.now() - (period === 0 ? 864e5 : 7 * 864e5)), orderBy: [ord('ts', 'DESCENDING')], offset: F.raw, limit: PAGE };
+          const g = await query(q); F.raw += g.length; if (g.length < PAGE || F.raw >= 4000) F.done = true;
+          F.games.push(...g.filter(okCat));
+          if (period === 2 && !inf && F.raw === g.length) {      // rekordy z telefonów, których nie ma w zapisanych grach (pierwsza paczka)
+            const extra = await query({ from: [{ collectionId: (metric ? 'far' : 'best') + ['', '_p', '_b'][cat] }], orderBy: [ord(by, 'DESCENDING')], limit: 50 });
+            for (const r of extra) { const u = r.uid || r.id; if (!F.games.some(x => x.uid === u && x.s === r.s && x.l === r.l)) F.games.push({ ...r, uid: u }); }
+          }
+        } while (period !== 2 && !F.done);
+        const rk = {}; for (const r of F.games) if (Number.isInteger(r.r) && !(rk[r.uid] >= r.r)) rk[r.uid] = r.r;
+        const seen = new Set(), uniq = F.games.slice().sort((x, y) => y[by] - x[by] || y[th] - x[th]).filter(r => !seen.has(r.uid) && seen.add(r.uid));
+        F.rows = uniq.map((r, i) => ({ uid: r.uid, name: r.nick, a: r[by], b: r[th], rank: i + 1, rk: rk[r.uid] }));
+      } catch (e) { F.err = true; F.done = true; }
+      F.loading = false;
     },
     todayRank(score) {                                            // v0.68.3: miejsce tej gry wśród wszystkich dzisiejszych gier
       if (!on()) return Promise.resolve(null);
@@ -7658,7 +7690,8 @@ function recordScore(score, level, inf) {
   try { localStorage.setItem(inf ? INF_SCORES_KEY : SCORES_KEY, JSON.stringify(a.slice(0, SCORES_MAX))); } catch (e) { }
 }
 let boardOpen = false;
-const board = { mode: 0, scope: 0, metric: 0, period: 2, cat: 0 };   // v0.66.4: cat – 0 wszystkie / 1 premium / 2 basic
+const board = { mode: 0, scope: 0, metric: 0, period: 2, cat: 0 };
+let boardScroll = 0, boardDrag = null, boardKey = '';           // v0.100.0: przewijana lista wyników   // v0.66.4: cat – 0 wszystkie / 1 premium / 2 basic
 //     // mode: 0 Kampania / 1 Infiniti; scope: 0 Świat / 1 Znajomi / 2 Twoje; metric: 0 wynik / 1 level; period: 0 dziś / 1 tydzień / 2 zawsze
 const BOARD = (() => {
   const WORLD = ['NovaPilot', 'Kasia_77', 'Orbiter', 'ZeroG', 'tomek.pl', 'StarHawk', 'Lumi', 'DeltaWing', 'Marta', 'Q-Ray'];
@@ -7671,11 +7704,10 @@ const BOARD = (() => {
     const { mode, scope, metric, period } = board, k = PER[period];
     if (scope === 2) return loadScores(mode === 1).map((e, i) => ({ rank: i + 1, name: e.t ? fmtDate(e.t) : '—', a: e.s, b: e.l, me: false, date: true }));
     if (scope === 0) {                                          // v0.66.0: Kampania – świat z Firebase; v0.94.0: także Nieskończoność
-      const D = FB.board(metric, period, mode === 1 ? 0 : board.cat, mode === 1); if (!D) return { msg: Tx('bd.rankingSwiataRuszyPo') };
-      if (!D.v) return { msg: D.err ? Tx('bd.brakPolaczeniaZRankingiem') : Tx('bd.wczytujeRanking') };
-      const rows = D.v.rows.map((r, i) => ({ rank: i + 1, name: r.name, a: r.a, b: r.b, me: r.uid === FB.uid, uid: r.uid, rk: r.rk }));
-      if (D.v.me) rows.push({ gap: true }, { rank: D.v.me.rank, name: D.v.me.name, a: D.v.me.a, b: D.v.me.b, me: true, uid: D.v.me.uid });
-      return rows.length ? rows : { msg: Tx('bd.jeszczeNiktNieZagral') };
+      const F = FB.feed(metric, period, mode === 1 ? 0 : board.cat, mode === 1); if (!F) return { msg: Tx('bd.rankingSwiataRuszyPo') };
+      if (!F.rows.length) return { msg: F.err ? Tx('bd.brakPolaczeniaZRankingiem') : !F.done ? Tx('bd.wczytujeRanking') : Tx('bd.jeszczeNiktNieZagral') };
+      const rows = F.rows.map(r => ({ rank: r.rank, name: r.name, a: r.a, b: r.b, me: r.uid === FB.uid, uid: r.uid, rk: r.rk }));
+      rows.feed = F; return rows;                               // v0.100.0: cała wczytana lista (przewijana), doładowanie przy końcu
     }
     if (scope === 1) return { msg: Tx('bd.znajomiWkrotce') };
     if (mode === 1) return { msg: Tx('bd.infSoon') };
@@ -7725,8 +7757,8 @@ const boardLayout = () => {                                      // v0.47.0: sty
   const metric = inf && !twoje ? textTabs(y, [Tx('bd.wynik'), Tx('bd.level')]) : null; if (metric) y += 72;   // v0.94.0: w „Twoje” bez Wynik / Level
   const period = twoje ? null : textTabs(y, [Tx('bd.dzis'), Tx('bd.tydzien'), Tx('bd.zawsze')]); if (!twoje) y += 72;
   const cat = board.scope === 0 && board.mode === 0 ? textTabs(y, [Tx('bd.wszystkie'), Tx('bd.premium'), Tx('bd.basic')]) : null; if (cat) y += 72;   // v0.66.4
-  const head = y + 10, list = head + 40, rowH = Math.min(L.fh * 0.0385, (L.fy + L.fh - 110 - list) / 11);
-  return { x0, w, L1, L2, metric, period, cat, head, list, rowH, bottom: L.fy + L.fh - 50 };
+  const head = y + 10, list = head + 40, rowH = Math.min(L.fh * 0.0385, (L.fy + L.fh - 110 - list) / 11), bottom = L.fy + L.fh - 50, listBot = bottom - 80;
+  return { x0, w, L1, L2, metric, period, cat, head, list, rowH, bottom, listBot };   // v0.100.0: listBot – dół przewijanej listy (nad informacjami)
 };
 function drawSeg(rs, labels, act, size = 30) {
   const a = rs[0], b = rs[rs.length - 1], x = a.x, y = a.y, w = b.x + b.w - a.x, h = a.h;
@@ -7752,8 +7784,16 @@ function drawBoard() {
   } else {
     text('#', xr, B.head, 26, dark, '600', 'left'); text(twoje ? Tx('bd.data') : Tx('bd.gracz'), xn, B.head, 26, dark, '600', 'left');
     text(byLevel ? Tx('bd.level2') : Tx('bd.wynik2'), xa, B.head, 26, dark, '600', 'right'); text(byLevel ? Tx('bd.wynik2') : Tx('bd.level2'), xb, B.head, 26, dark, '600', 'right');
+    const key = `${board.mode}${board.scope}${board.metric}${board.period}${board.cat}`; if (key !== boardKey) { boardKey = key; boardScroll = 0; FL.board.v = 0; }
+    const F = rows.feed, extra = F && !F.done ? 1 : 0, viewH = B.listBot - B.list, maxS = Math.max(0, (rows.length + extra) * B.rowH - viewH);
+    boardScroll = clamp(boardScroll, 0, maxS);
+    if (F && !F.done && !F.loading && boardScroll + viewH > (rows.length - 5) * B.rowH) FB.feedMore(F);   // blisko końca – następna paczka
+    ctx.save(); ctx.beginPath(); ctx.rect(L.fx, B.list, L.fw, viewH); ctx.clip();
+    if (extra) text(F.loading ? Tx('bd.wczytujeRanking') : '···', LW / 2, B.list + rows.length * B.rowH + B.rowH / 2 - boardScroll, 26, dark, '600');
+    if (maxS > 0) { const th = Math.max(40, viewH * viewH / (maxS + viewH)), ty = B.list + (viewH - th) * boardScroll / maxS; roundRectPath(B.x0 + B.w + 26, ty, 6, th, 3); ctx.fillStyle = '#3a4568'; ctx.fill(); }
     rows.forEach((r, i) => {
-      const cy = B.list + i * B.rowH + B.rowH / 2;
+      const cy = B.list + i * B.rowH + B.rowH / 2 - boardScroll;
+      if (cy < B.list - B.rowH || cy > B.listBot + B.rowH) return;
       if (r.gap) { text('···', LW / 2, cy, 34, dark, '700'); return; }
       if (r.me) { roundRectPath(B.x0 - 16, cy - B.rowH / 2 + 3, B.w + 32, B.rowH - 6, 14); ctx.fillStyle = 'rgba(63,208,255,0.12)'; ctx.fill(); }
       const main = r.me ? CFG.colors.ship : CFG.colors.text;
@@ -7764,6 +7804,7 @@ function drawBoard() {
       text(byLevel ? fmtLv(r.a) : (twoje ? pad6(r.a) : fmtNum(r.a)), xa, cy, 32, main, '700', 'right');   // v0.39.2: bez „L”
       text(r.b == null ? '—' : (byLevel ? fmtNum(r.b) : fmtLv(r.b)), xb, cy, 26, M, '500', 'right');
     });
+    ctx.restore();
   }
   const note = twoje ? Tx('bd.local', { n: SCORES_MAX }) : board.scope === 0 && FB.on ? Tx('bd.world', { n: TELE.nick || '—' }) : '';
   if (note) text(note, B.x0, B.bottom, 24, dark, '500', 'left');
@@ -7866,7 +7907,7 @@ canvas.addEventListener('pointerdown', e => {
   if (settingsOpen) { settingsTap(p); pointerDown = false; return; }   // (suwaki przeciągane w pointermove)
   if (statsOpen) { statsDrag = { p0: p, y0: p.y, s0: statsScroll, moved: false }; flingDown('stats', statsDrag); return; }   // v0.39.0: statystyki – przewijanie albo dotknięcie (przy puszczeniu)
   if (achOpen) { achDrag = { p0: p, y0: p.y, s0: achScroll, moved: false }; flingDown('ach', achDrag); return; }   // v0.72.0: osiągnięcia
-  if (boardOpen) { boardTap(p); pointerDown = false; return; }         // v0.30.0: tablica wyników
+  if (boardOpen) { const B = boardLayout(); if (p.y >= B.list && p.y <= B.listBot) { boardDrag = { p0: p, y0: p.y, s0: boardScroll, moved: false }; flingDown('board', boardDrag); return; } boardTap(p); pointerDown = false; return; }   // v0.100.0: lista – przewijanie
   if (state === 'start') {                                   // v0.46.0: menu (pozycje rozwijane w miejscu) i działy „O grze”
     if (menu.page) { aboutDrag = { y0: p.y, s0: menu.scroll, moved: false, p0: p }; flingDown('about', aboutDrag); return; }
     const RB = ringBand(); if (p.y >= RB.top && p.y <= RB.bottom) { ring.drag = { x0: p.x, a0: ring.ang, lx: p.x, lt: performance.now(), moved: false, p0: p }; return; }   // v0.65.0: pas okręgu
@@ -7904,12 +7945,13 @@ canvas.addEventListener('pointermove', e => {
     const dtm = (now - d.lt) / 1000; if (dtm > 0.004) { const v = -(q.y - d.ly) / dtm; trainVel = 0.6 * v + 0.4 * trainVel; d.ly = q.y; d.lt = now; } return; }
   if (premiumDrag) { const q = toLogical(e), dy = q.y - premiumDrag.y0; if (Math.abs(dy) > 12) premiumDrag.moved = true; if (premiumDrag.moved) premiumScroll = premiumClamp(premiumDrag.s0 - dy); flingMove(premiumDrag, q.y); return; }
   if (achOpen) { if (achDrag) { const q = toLogical(e), dy = q.y - achDrag.y0; if (Math.abs(dy) > 12) achDrag.moved = true; if (achDrag.moved) achScroll = achDrag.s0 - dy; flingMove(achDrag, q.y); } return; }
+  if (boardOpen && boardDrag) { const q = toLogical(e), dy = q.y - boardDrag.y0; if (Math.abs(dy) > 12) boardDrag.moved = true; if (boardDrag.moved) boardScroll = boardDrag.s0 - dy; flingMove(boardDrag, q.y); return; }   // v0.100.0
   if (statsOpen) { if (statsDrag) { const q = toLogical(e), dy = q.y - statsDrag.y0; if (Math.abs(dy) > 12) statsDrag.moved = true; if (statsDrag.moved) statsScroll = statsDrag.s0 - dy; flingMove(statsDrag, q.y); } return; }
   if (state === 'playing' && !paused && !hint && (pointerDown || e.pointerType === 'mouse')) g.targetX = toField(toLogical(e));   // v0.31.0: przy podpowiedzi statek stoi
 });
-window.addEventListener('pointerup', () => { if (endAchDrag) { const d = endAchDrag; endAchDrag = null; pointerDown = false; if (!d.moved) endNext(); return; } if (ring.drag) { const d = ring.drag; ring.drag = null; pointerDown = false; if (!d.moved) ringTap(d.p0); else { if (performance.now() - d.lt > 90) ring.vel = 0; ring.tgt = null; } return; } if (trainDrag) { const d = trainDrag; trainDrag = null; pointerDown = false; if (!d.moved && trainOpen === 'grid') trainGridTap(d.p0); if (!d.moved || performance.now() - d.lt > 90) trainVel = 0; trainVelT = performance.now(); return; } if (premiumDrag) { const d = premiumDrag; premiumDrag = null; pointerDown = false; flingUp(d); if (!d.moved) premiumTap(d.p0); return; } if (menuDrag) { const d = menuDrag; menuDrag = null; pointerDown = false; flingUp(d); if (!d.moved) menuTap(d.p0); menu.hover = null; return; } if (aboutDrag) { const d = aboutDrag; aboutDrag = null; flingUp(d); if (!d.moved) aboutTap(d.p0); } if (statsDrag) { const d = statsDrag; statsDrag = null; flingUp(d); if (!d.moved && statsOpen) statsTap(d.p0); } if (achDrag) { const d = achDrag; achDrag = null; flingUp(d); if (!d.moved && achOpen) achTap(d.p0); } pointerDown = false; if (settingsDrag === 'sfx') SFX.preview('capsule'); settingsDrag = null; });
-window.addEventListener('pointercancel', () => { for (const k in FL) { FL[k].drag = false; FL[k].v = 0; } if (ring.drag) { ring.drag = null; ring.tgt = null; } pointerDown = false; trainDrag = null; premiumDrag = null; statsDrag = null; achDrag = null; menuDrag = null; aboutDrag = null; });
-canvas.addEventListener('wheel', e => { if (state === 'start' && trainOpen === 'grid') { trainScroll = trainClamp(trainScroll + e.deltaY); e.preventDefault(); return; } if (state === 'start' && premiumOpen && !hint) { premiumScroll = premiumClamp(premiumScroll + e.deltaY); e.preventDefault(); return; } if (achOpen) { achScroll += e.deltaY * 1.5; e.preventDefault(); return; } if (state === 'start' && !trainOpen && !menu.page && !statsOpen && !boardOpen && !settingsOpen) { menu.msT += e.deltaY; e.preventDefault(); return; } if (state === 'start' && menu.page && !statsOpen) { menu.scroll += e.deltaY * 1.5; e.preventDefault(); return; } if (statsOpen) { statsScroll += e.deltaY * 1.5; e.preventDefault(); } }, { passive: false });   // v0.39.0: przewijanie statystyk kółkiem
+window.addEventListener('pointerup', () => { if (endAchDrag) { const d = endAchDrag; endAchDrag = null; pointerDown = false; if (!d.moved) endNext(); return; } if (ring.drag) { const d = ring.drag; ring.drag = null; pointerDown = false; if (!d.moved) ringTap(d.p0); else { if (performance.now() - d.lt > 90) ring.vel = 0; ring.tgt = null; } return; } if (trainDrag) { const d = trainDrag; trainDrag = null; pointerDown = false; if (!d.moved && trainOpen === 'grid') trainGridTap(d.p0); if (!d.moved || performance.now() - d.lt > 90) trainVel = 0; trainVelT = performance.now(); return; } if (premiumDrag) { const d = premiumDrag; premiumDrag = null; pointerDown = false; flingUp(d); if (!d.moved) premiumTap(d.p0); return; } if (menuDrag) { const d = menuDrag; menuDrag = null; pointerDown = false; flingUp(d); if (!d.moved) menuTap(d.p0); menu.hover = null; return; } if (aboutDrag) { const d = aboutDrag; aboutDrag = null; flingUp(d); if (!d.moved) aboutTap(d.p0); } if (statsDrag) { const d = statsDrag; statsDrag = null; flingUp(d); if (!d.moved && statsOpen) statsTap(d.p0); } if (boardDrag) { const d = boardDrag; boardDrag = null; flingUp(d); } if (achDrag) { const d = achDrag; achDrag = null; flingUp(d); if (!d.moved && achOpen) achTap(d.p0); } pointerDown = false; if (settingsDrag === 'sfx') SFX.preview('capsule'); settingsDrag = null; });
+window.addEventListener('pointercancel', () => { for (const k in FL) { FL[k].drag = false; FL[k].v = 0; } if (ring.drag) { ring.drag = null; ring.tgt = null; } pointerDown = false; trainDrag = null; premiumDrag = null; statsDrag = null; boardDrag = null; achDrag = null; menuDrag = null; aboutDrag = null; });
+canvas.addEventListener('wheel', e => { if (state === 'start' && trainOpen === 'grid') { trainScroll = trainClamp(trainScroll + e.deltaY); e.preventDefault(); return; } if (state === 'start' && premiumOpen && !hint) { premiumScroll = premiumClamp(premiumScroll + e.deltaY); e.preventDefault(); return; } if (achOpen) { achScroll += e.deltaY * 1.5; e.preventDefault(); return; } if (state === 'start' && boardOpen) { boardScroll += e.deltaY; e.preventDefault(); return; } if (state === 'start' && !trainOpen && !menu.page && !statsOpen && !boardOpen && !settingsOpen) { menu.msT += e.deltaY; e.preventDefault(); return; } if (state === 'start' && menu.page && !statsOpen) { menu.scroll += e.deltaY * 1.5; e.preventDefault(); return; } if (statsOpen) { statsScroll += e.deltaY * 1.5; e.preventDefault(); } }, { passive: false });   // v0.39.0: przewijanie statystyk kółkiem
 // Pauza automatycznie, gdy aplikacja/karta przechodzi w tło
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') paused = true; });
 window.addEventListener('keydown', e => {
