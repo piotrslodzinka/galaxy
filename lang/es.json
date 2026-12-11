@@ -758,5 +758,6 @@
   "shop.hPodR": "escolta derecho",
   "end.achTitle": "Logros de esta partida",
   "end.sumTitle": "Resumen de la partida",
-  "end.tapNext": "Toca para continuar"
+  "end.tapNext": "Toca para continuar",
+  "bd.onePer": "Una entrada por jugador: su mejor. Todas tus partidas están en «Tuyos»."
 }

@@ -758,5 +758,6 @@
   "shop.hPodR": "gregario destro",
   "end.achTitle": "Obiettivi di questa partita",
   "end.sumTitle": "Riepilogo della partita",
-  "end.tapNext": "Tocca per continuare"
+  "end.tapNext": "Tocca per continuare",
+  "bd.onePer": "Una voce per giocatore: la migliore. Tutte le tue partite sono in «Tuoi»."
 }

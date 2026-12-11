@@ -758,5 +758,6 @@
   "shop.hPodR": "ailier droit",
   "end.achTitle": "Succès de cette partie",
   "end.sumTitle": "Résumé de la partie",
-  "end.tapNext": "Touche pour continuer"
+  "end.tapNext": "Touche pour continuer",
+  "bd.onePer": "Une entrée par joueur : son meilleur. Toutes tes parties sont dans « Les tiens »."
 }

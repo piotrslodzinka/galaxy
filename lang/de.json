@@ -758,5 +758,6 @@
   "shop.hPodR": "rechter Flügelmann",
   "end.achTitle": "Erfolge in diesem Spiel",
   "end.sumTitle": "Spielübersicht",
-  "end.tapNext": "Tippen zum Fortfahren"
+  "end.tapNext": "Tippen zum Fortfahren",
+  "bd.onePer": "Ein Eintrag pro Spieler – sein bester. Alle deine Spiele findest du unter „Deine“."
 }

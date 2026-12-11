@@ -758,5 +758,6 @@
   "shop.hPodR": "right wingman",
   "end.achTitle": "Achievements this game",
   "end.sumTitle": "Game summary",
-  "end.tapNext": "Tap to continue"
+  "end.tapNext": "Tap to continue",
+  "bd.onePer": "One entry per player – their best. All your games are in “Yours”."
 }
