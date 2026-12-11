@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.99.0',
+  version: 'v0.99.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5481,7 +5481,7 @@ function drawAchToast(q, i, t, left) {                           // pasek: medal
   const a = Math.min(1, t / 0.25, left / 0.4), w = L.fw - 120, h = 118, x = L.fx + 60, y = L.fy + L.fh * CFG.achToastY + i * (h + 14) - (1 - Math.min(1, t / 0.25)) * 30;
   ctx.save(); ctx.globalAlpha = Math.max(0, a); roundRectPath(x, y, w, h, 22); ctx.fillStyle = 'rgba(11,16,32,0.94)'; ctx.fill();
   const col = q.rank != null ? (q.rank >= 7 ? PREM_GOLD : '#c8d6ef') : MEDAL[q.kind]; ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke();
-  if (q.rank != null) { drawRankBadge(q.rank, x + 66, y + h / 2, 100); text(Tx('ach.toastRank'), x + 130, y + 40, 22, CFG.colors.muted, '700', 'left'); text(RANKS[q.rank][0], x + 130, y + 82, 38, col, '800', 'left'); }
+  if (q.rank != null) { drawRankBadgeFit(q.rank, x + 66, y + 40 - capBox(22, '700').a, y + 82 + capBox(38, '800').d, 96); text(Tx('ach.toastRank'), x + 130, y + 40, 22, CFG.colors.muted, '700', 'left'); text(RANKS[q.rank][0], x + 130, y + 82, 38, col, '800', 'left'); }
   else { achIcon(q.a.id, x + 66, y + h / 2, 80, true); drawMedal(x + 104, y + h - 26, 14, q.kind, true);
     text(Tx('ach.toastAch'), x + 130, y + 40, 22, CFG.colors.muted, '700', 'left'); text(q.a.t, x + 130, y + 82, 36, CFG.colors.text, '800', 'left', FONT, w - 330);
     text(Tx('common.plusPts', { s: q.pts }), x + w - 24, y + 40, 30, col, '800', 'right'); drawSpecAmt('+' + (q.n || 1), x + w - 24, y + 82, 30); }   // v0.99.0: punkty szarży i punkty specjalne
@@ -5499,7 +5499,7 @@ function drawEndAch() {
     const y = A.top + i * A.rowH - endAchScroll, h = 118, x = A.x, w = A.w; if (y > A.bot || y + h < A.top - 10) return;
     roundRectPath(x, y, w, h, 22); ctx.fillStyle = 'rgba(11,16,32,0.94)'; ctx.fill();
     const col = q.rank != null ? (q.rank >= 7 ? PREM_GOLD : '#c8d6ef') : MEDAL[q.kind]; ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke();
-    if (q.rank != null) { drawRankBadge(q.rank, x + 66, y + h / 2, 100); text(Tx('ach.toastRank'), x + 130, y + 40, 22, M, '700', 'left'); text(RANKS[q.rank][0], x + 130, y + 82, 38, col, '800', 'left'); }
+    if (q.rank != null) { drawRankBadgeFit(q.rank, x + 66, y + 40 - capBox(22, '700').a, y + 82 + capBox(38, '800').d, 96); text(Tx('ach.toastRank'), x + 130, y + 40, 22, M, '700', 'left'); text(RANKS[q.rank][0], x + 130, y + 82, 38, col, '800', 'left'); }
     else { achIcon(q.a.id, x + 66, y + h / 2, 80, true); drawMedal(x + 104, y + h - 26, 14, q.kind, true);
       text(q.a.t, x + 130, y + 44, 34, CFG.colors.text, '800', 'left', FONT, w - 330);
       text(Tx('common.plusPts', { s: q.pts }), x + 130, y + 86, 28, col, '800', 'left');
@@ -5575,6 +5575,10 @@ function profileGeom() {                                         // v0.98.3: zna
 // v0.98.3: podstrony w ramce – ramka przesunięta w dół tak, by odstęp nazwa szarży → ramka = ramka → dół ekranu
 function pageDYWant() { if (!pageFramed()) return 0; const fy0 = L.fy - (L.pageDY || 0), P = profileGeom(), gt = fy0 - P.bottom, gb = LH - (fy0 + L.fh); return Math.max(0, (gb - gt) / 2); }
 function pageShiftSync() { const w = pageDYWant(), cur = L.pageDY || 0; if (Math.abs(w - cur) > 0.01) { L.fy += w - cur; L.pageDY = w; } }
+function drawRankBadgeFit(r, cx, top, bottom, maxW) {         // v0.99.1: znak szarży od góry pierwszej linii do dołu drugiej (wyrównany do napisów)
+  const bb = rankBadgeBox(r); let sz = (bottom - top) / (bb.b - bb.t); if ((bb.r - bb.l) * sz > maxW) sz = maxW / (bb.r - bb.l);
+  const midY = (top + bottom) / 2; drawRankBadge(r, cx - (bb.l + bb.r) / 2 * sz, midY - (bb.t + bb.b) / 2 * sz, sz);
+}
 function drawProfileBar() {
   if (consentOpen) return;
   const P = profileGeom();
@@ -5785,7 +5789,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.99.0 · 2026-12-11", "items": ["Przejście między poziomami: podsumowanie poziomu → osiągnięcia (po 4; przejście czeka, aż pokażą się wszystkie) → zapowiedź kolejnego poziomu i wlot eskadry.", "Komunikat osiągnięcia w grze: oprócz punktów szarży także zdobyte punkty specjalne (różowe +1, a za kilka progów naraz +2, +3…)."]}, {"v": "v0.98.3 · 2026-12-11", "items": ["Podstrony w ramce (Osiągnięcia, Wyniki, Statystyki, Premium, Ustawienia, Trening, Wznów grę): ramka przesunięta w dół – odstęp od nazwy szarży do ramki = odstęp od ramki do dołu ekranu.", "Pasek profilu: znak szarży ma wysokość nicku razem z nazwą szarży (od góry nicku do dołu nazwy), więc jest w tej samej odległości od ramki co nazwa szarży; punkty specjalne na środku tej wysokości."]}, {"v": "v0.98.2 · 2026-12-10", "items": ["Ekrany po końcu gry: widać górną linię ramki (zakrywało ją tło paska profilu)."]}, {"v": "v0.98.1 · 2026-12-10", "items": ["Trening: po grze w Nieskończoności trening startował poziom z Nieskończoności zamiast z kampanii. Teraz zawsze kampania."]}, {"v": "v0.98.0 · 2026-12-10", "items": ["Podstrony (Osiągnięcia, Wyniki, Statystyki, Premium, Ustawienia, Trening, Wznów grę) w ramce – tej samej co w grze; pasek profilu nad ramką. Główne menu bez ramki."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.99.1 · 2026-12-11", "items": ["Komunikat „Nowa ranga” (w grze i na liście po końcu gry): znak szarży wyrównany do napisów – od góry „NOWA RANGA” do dołu nazwy szarży, na środku tej wysokości."]}, {"v": "v0.99.0 · 2026-12-11", "items": ["Przejście między poziomami: podsumowanie poziomu → osiągnięcia (po 4; przejście czeka, aż pokażą się wszystkie) → zapowiedź kolejnego poziomu i wlot eskadry.", "Komunikat osiągnięcia w grze: oprócz punktów szarży także zdobyte punkty specjalne (różowe +1, a za kilka progów naraz +2, +3…)."]}, {"v": "v0.98.3 · 2026-12-11", "items": ["Podstrony w ramce (Osiągnięcia, Wyniki, Statystyki, Premium, Ustawienia, Trening, Wznów grę): ramka przesunięta w dół – odstęp od nazwy szarży do ramki = odstęp od ramki do dołu ekranu.", "Pasek profilu: znak szarży ma wysokość nicku razem z nazwą szarży (od góry nicku do dołu nazwy), więc jest w tej samej odległości od ramki co nazwa szarży; punkty specjalne na środku tej wysokości."]}, {"v": "v0.98.2 · 2026-12-10", "items": ["Ekrany po końcu gry: widać górną linię ramki (zakrywało ją tło paska profilu)."]}, {"v": "v0.98.1 · 2026-12-10", "items": ["Trening: po grze w Nieskończoności trening startował poziom z Nieskończoności zamiast z kampanii. Teraz zawsze kampania."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
