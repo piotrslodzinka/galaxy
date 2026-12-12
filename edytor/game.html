@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.103.1',
+  version: 'v0.104.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5833,7 +5833,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.103.1 · 2026-12-12", "items": ["Statek matka (BETA): spokojniejsza rufa – większe płyty i ok. 3–4 razy mniej drobnych elementów, żeby tło nie przeszkadzało w grze. Kadłub w mocniejszej, bardziej nasyconej czerwieni (wcześniej wyglądał blado)."]}, {"v": "v0.103.0 · 2026-12-12", "items": ["Statek matka (BETA): nowa rufa statku – jedna ciągła powierzchnia (ok. 190 m) wymodelowana w Blenderze, bez widocznych łączeń między fragmentami: płyty pancerza, radiatory, kanały z rurami, drzwi, włazy, wyloty i wentylatory, różne po lewej i prawej stronie. Dysze bez płomieni. Dalsze strefy (pancerz, hangary, dziób) na razie jak dotąd."]}, {"v": "v0.102.1 · 2026-12-12", "items": ["Statek matka (BETA): na komputerze statek leci za kursorem myszy bez trzymania przycisku, jak w kampanii. Na telefonie bez zmian – przeciąganie palcem."]}, {"v": "v0.102.0 · 2026-12-12", "items": ["Nowa gra → Statek matka (BETA): przelot nad ogromnym czerwonym statkiem od dysz rufy po szpic dziobu.", "Statek gracza lata po całej planszy (przeciąganie palcem; na komputerze także strzałki/WASD), strzela sam.", "Na kadłubie: wieżyczki dwulufowe, ciężkie działa, działa wirujące (serie spiralne) i wyrzutnie rakiet naprowadzanych; zniszczone zostają pęknięte i dymią, jedno światełko mruga. Wieżyczki można omijać.", "Eskadry wlatują z boków i z góry, nurkują z obrotem wokół osi; w hangarach myśliwce startują z otwieranych włazów.", "Pauza (przycisk lub Esc), ekran końca (Game over albo „Statek matka zaliczony!”), wynik bez rankingów i osiągnięć."]}, {"v": "v0.101.2 · 2026-12-11", "items": ["„Osiągnięcia w tej grze” po końcu gry: jeden awans (najwyższa zdobyta ranga) i jedna karta na każde osiągnięcie – kolor ramki według najwyższego progu, punkty zsumowane."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.104.0 · 2026-12-12", "items": ["Statek matka (BETA): pierwsze 4 sekcje (ok. 3,5 min) według planu kampanii – zawsze takie same.", "Na początku każdej sekcji pojawia się jej numer.", "Zestrzelenie całej eskadry daje bonus: 50 pkt za każdy myśliwiec eskadry.", "Myśliwce z przelotu też można zestrzelić; zderzenie z nimi niszczy statek.", "Mała wieżyczka: pojedynczy celowany strzał, 3 trafienia, 80 pkt.", "Od sekcji 5 dalej jak w dotychczasowej makiecie."]}, {"v": "v0.103.1 · 2026-12-12", "items": ["Statek matka (BETA): spokojniejsza rufa – większe płyty i ok. 3–4 razy mniej drobnych elementów, żeby tło nie przeszkadzało w grze. Kadłub w mocniejszej, bardziej nasyconej czerwieni (wcześniej wyglądał blado)."]}, {"v": "v0.103.0 · 2026-12-12", "items": ["Statek matka (BETA): nowa rufa statku – jedna ciągła powierzchnia (ok. 190 m) wymodelowana w Blenderze, bez widocznych łączeń między fragmentami: płyty pancerza, radiatory, kanały z rurami, drzwi, włazy, wyloty i wentylatory, różne po lewej i prawej stronie. Dysze bez płomieni. Dalsze strefy (pancerz, hangary, dziób) na razie jak dotąd."]}, {"v": "v0.102.1 · 2026-12-12", "items": ["Statek matka (BETA): na komputerze statek leci za kursorem myszy bez trzymania przycisku, jak w kampanii. Na telefonie bez zmian – przeciąganie palcem."]}, {"v": "v0.102.0 · 2026-12-12", "items": ["Nowa gra → Statek matka (BETA): przelot nad ogromnym czerwonym statkiem od dysz rufy po szpic dziobu.", "Statek gracza lata po całej planszy (przeciąganie palcem; na komputerze także strzałki/WASD), strzela sam.", "Na kadłubie: wieżyczki dwulufowe, ciężkie działa, działa wirujące (serie spiralne) i wyrzutnie rakiet naprowadzanych; zniszczone zostają pęknięte i dymią, jedno światełko mruga. Wieżyczki można omijać.", "Eskadry wlatują z boków i z góry, nurkują z obrotem wokół osi; w hangarach myśliwce startują z otwieranych włazów.", "Pauza (przycisk lub Esc), ekran końca (Game over albo „Statek matka zaliczony!”), wynik bez rankingów i osiągnięć."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -8086,7 +8086,7 @@ let scroll = -1100;                             // ile kadłuba już przeleciał
 
 // ---------- wieżyczki: pozycja w układzie kadłuba (x względem ekranu, y = odległość od startu) ----------
 const TUR = [];
-const HP = { twin: 6, heavy: 14, rocket: 9, spiral: 8 };
+const HP = { twin: 6, heavy: 14, rocket: 9, spiral: 8, small: 3 };   // v0.104.0: small = W1 (mała, rozmiar S)
 function addTurret(x, y, kind) { TUR.push({ x, y, kind, hp: HP[kind], hp0: HP[kind], ang: Math.PI / 2, cd: 1 + Math.random(), dead: false, flash: 0, load: 4 }); }
 for (let k = 0; k < 40; k++) {
   const base = 900 + k * 620;
@@ -8096,6 +8096,10 @@ for (let k = 0; k < 40; k++) {
 }
 // nie stawiaj wieżyczek nad kosmosem (koniec statku i przerwa przed powtórką makiety)
 { const endT = TILES.find(t => t.name === 'b3.webp'), cut = endT.y0 + endT.h * 0.5; for (let i = TUR.length - 1; i >= 0; i--) { const yy = TUR[i].y % LOOP_H; if (yy > cut) TUR.splice(i, 1); } }
+// v0.104.0: rufa (r01–r11, 19 800 px) – bez tymczasowych wieżyczek; małe W1 wg planu (sekcja 3: 2×, sekcja 4: 4×)
+const RUFA_END = 11 * 1800;
+for (let i = TUR.length - 1; i >= 0; i--) if (TUR[i].y < RUFA_END + 600) TUR.splice(i, 1);
+for (const [x, y] of [[250, 7800], [650, 9500], [200, 11300], [700, 11900], [330, 13200], [600, 14100]]) addTurret(x, y, 'small');
 const DECALS = [];
 // włazy w strefie hangarów (E3): gdy wjadą na ekran, otwierają się i wypuszczają 3 myśliwce, które startują z pokładu i od razu atakują
 const HATCH = []; for (const t of TILES) if (/^h\d/.test(t.name || '')) for (const [fx, fy] of [[0.3, 0.35], [0.7, 0.7]]) HATCH.push({ x: W * fx, y: t.y0 + t.h * fy, open: 0, n: 0, cd: 0, lap: -1 });
@@ -8126,6 +8130,61 @@ function spawnWave() {
   }
 }
 function bez(a, b, c, t) { const u = 1 - t; return u * u * a + 2 * u * t * b + t * t * c; }
+function bez3(a, b, c, d, t) { const u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; }
+// v0.104.0: scenariusz sekcji 1–4 (koncepcja/STATEK_MATKA_PLAN.md) – [sekcja, najpóźniejszy start (s od startu), wzorzec, stopień T]
+// eskadra startuje najpóźniej o czasie z tabeli, a do 10 s wcześniej, jeśli na planszy nie ma już innej eskadry
+const SEC = 54;
+const SCRIPT = [[1, 4, 'E1', 1], [1, 20, 'E2', 1], [1, 38, 'E3', 1],
+  [2, 56, 'E4', 1], [2, 72, 'E5', 1], [2, 90, 'E2', 2],
+  [3, 110, 'E6', 1], [3, 124, 'E7', 1], [3, 140, 'E1', 2],
+  [4, 164, 'E8', 1], [4, 178, 'E9', 1], [4, 194, 'E3', 2]];
+const TIER = {                       // stopnie trudności eskadry (T1–T3; T4–T5 później)
+  1: { n: 6, line: 5, divers: 1, diveInt: 2.0, rolls: 0, shot: 0, aim: false, spd: 0.85 },
+  2: { n: 8, line: 6, divers: 1, diveInt: 1.8, rolls: 1, shot: 2.5, aim: false, spd: 1.0 },
+  3: { n: 10, line: 7, divers: 2, diveInt: 1.5, rolls: 2, shot: 1.5, aim: true, spd: 1.0 } };
+let gameT = 0, scriptI = 0, banner = null; const SQS = [], FT = [];
+function sqActive() { return SQS.some(q => !q.done); }
+function spawnSquad(pat, tier) {
+  const T = TIER[tier], q = { pat, tier, T, killed: 0, out: 0, diveT: 2.5, shotT: T.shot || 0, done: false };
+  if (/^E[6-9]$/.test(pat)) {                                       // przelot liniowy: sznur po stałym torze, wylot bokiem
+    q.kind = 'line'; q.n = T.line; const m = pat === 'E7' || pat === 'E9' ? -1 : 1, X = x => m > 0 ? x : W - x;
+    const P = pat === 'E6' || pat === 'E7' ? [[450, -60], [450, H * 0.55], [380, H * 0.62], [-90, H * 0.58]]
+                                           : [[150, -60], [180, H * 0.35], [560, H * 0.75], [W + 90, H * 0.85]];
+    q.path = P.map(([x, y]) => [X(x), y]);
+    for (let i = 0; i < q.n; i++) FL.push({ st: 'line', t: -i * 0.32, x: q.path[0][0], y: -60, hp: 1, life: 0, dives: 0, sq: q, dur: 4.2 / T.spd });
+  } else {                                                          // szyk: wlot, ustawienie, nurkowania
+    q.kind = 'form'; q.n = T.n; const cols = q.n <= 6 ? q.n : q.n / 2, rows = Math.ceil(q.n / cols), gx = 120, gy = 95, ox = W / 2 - (cols - 1) * gx / 2, oy = 230;
+    const S = { E1: [150, -60, W * 0.3, 650], E2: [450, -60, 450, 700], E3: [750, -60, W * 0.7, 650], E4: [-60, 380, W * 0.45, 620], E5: [W + 60, 380, W * 0.55, 620] }[pat];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const i = r * cols + c;
+      FL.push({ st: 'enter', t: -i * 0.22, sx: S[0], sy: S[1], cx: S[2], cy: S[3], x: S[0], y: S[1], fx: ox + c * gx, fy: oy + r * gy, hp: 1, side: S[0] < W / 2 ? 'left' : 'right', life: 0, dives: 0, sq: q, rolls: T.rolls, spd: T.spd }); }
+  }
+  SQS.push(q);
+}
+function squadTick(dt) {
+  const prevSec = Math.floor(gameT / SEC); gameT += dt; const sec = Math.floor(gameT / SEC);
+  if ((sec !== prevSec || gameT === dt) && sec < 4) banner = { t: 0, s: 'SEKCJA ' + (sec + 1) };
+  if (banner && (banner.t += dt) > 2.6) banner = null;
+  if (scriptI < SCRIPT.length) { const [, late, pat, tier] = SCRIPT[scriptI];
+    if (gameT >= late || (gameT >= late - 10 && !sqActive())) { spawnSquad(pat, tier); scriptI++; } }
+  else if (gameT > 4 * SEC && (waveT -= dt) <= 0 && FL.every(f => f.solo || f.sq)) { spawnWave(); waveT = 4; }   // po sekcji 4: dalej jak w makiecie
+  for (const q of SQS) { if (q.done) continue;
+    const mine = FL.filter(f => f.sq === q);
+    if (!mine.length) { q.done = true; continue; }
+    if (q.kind !== 'form') continue;
+    if ((q.diveT -= dt) <= 0) { q.diveT = q.T.diveInt / q.T.spd;
+      if (mine.filter(f => f.st === 'dive' || f.st === 'back').length < q.T.divers) {
+        const c = mine.filter(f => f.st === 'form' && f.dives < 2); if (c.length) { const f = c[Math.floor(Math.random() * c.length)];
+          f.st = 'dive'; f.t = 0; f.dives++; f.p0 = { x: f.x, y: f.y }; f.p1 = { x: P.x + (Math.random() - 0.5) * 200, y: P.y + 120 }; f.shot = !q.T.aim; } } }
+    if (q.T.shot && P.alive && (q.shotT -= dt) <= 0) { q.shotT = q.T.shot;   // ostrzał całej eskadry: 1 strzał co q.T.shot s
+      const c = mine.filter(f => f.st === 'form' || f.st === 'dive'); if (c.length) { const f = c[Math.floor(Math.random() * c.length)];
+        if (q.T.aim) { const a = Math.atan2(P.y - f.y, P.x - f.x); eshots.push({ x: f.x, y: f.y + 20, vx: Math.cos(a) * 500, vy: Math.sin(a) * 500 }); }
+        else eshots.push({ x: f.x, y: f.y + 20, vx: 0, vy: 480 }); } }
+  }
+}
+function squadKill(f) {                                             // zestrzelenie myśliwca z eskadry; cała eskadra = bonus
+  const q = f.sq; if (!q) return; q.killed++;
+  if (q.killed === q.n) { const b = 50 * q.n; score += b; FT.push({ x: clamp(f.x, 140, W - 140), y: f.y, t: 0, s: 'BONUS +' + b }); }
+}
 
 // ---------- sterowanie: dotyk / mysz – statek leci do palca (z przesunięciem, żeby palec go nie zasłaniał); klawisze strzałek/WASD ----------
 let drag = null; const keys = {};
@@ -8160,7 +8219,7 @@ function update(dt) {
     const want = Math.atan2(P.y - sy, P.x - t.x);
     let d = want - t.ang; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
     if (t.kind === 'spiral') t.ang += SP.spin * dt;                 // działo wirujące: kręci się stale
-    else if (t.kind !== 'rocket') t.ang += clamp(d, -1.6 * dt, 1.6 * dt);
+    else if (t.kind !== 'rocket') { const tr = t.kind === 'small' ? 3.0 : 1.6; t.ang += clamp(d, -tr * dt, tr * dt); }
     t.flash = Math.max(0, t.flash - dt); t.load = Math.min(4, t.load + dt * 1.2);
     if (t.kind === 'rocket') { t.rails = t.rails || Array(8).fill(1); for (let k = 0; k < 8; k++) t.rails[k] = Math.min(1, t.rails[k] + dt / RK.reload); }
     if (t.kind === 'spiral') {                                       // seria spiralna: 6 luf, co SP.step s, przez SP.on s, potem przerwa SP.off s
@@ -8176,12 +8235,13 @@ function update(dt) {
           .sort((a, b) => Math.abs(Math.atan2(Math.sin(want8 - a * Math.PI / 4), Math.cos(want8 - a * Math.PI / 4))) - Math.abs(Math.atan2(Math.sin(want8 - b * Math.PI / 4), Math.cos(want8 - b * Math.PI / 4))));
         for (const k of order.slice(0, RK.salvo)) { const a = k * Math.PI / 4; t.rails[k] = 0;
           rockets.push({ x: t.x + Math.cos(a) * RK.tip, y: sy + Math.sin(a) * RK.tip, a, v: 160, t: 0 }); } SFX.play('enemyShot'); }
+      else if (t.kind === 'small') { t.cd = 1.8; eshots.push({ x: t.x + Math.cos(t.ang) * 40, y: sy + Math.sin(t.ang) * 40, vx: Math.cos(t.ang) * 470, vy: Math.sin(t.ang) * 470 + SCROLL }); }   // W1: 1 celowany strzał
       else if (t.kind === 'heavy') { t.cd = 2.2; for (const o of [-0.18, 0, 0.18]) eshots.push({ x: t.x + Math.cos(t.ang) * L, y: sy + Math.sin(t.ang) * L, vx: Math.cos(t.ang + o) * v, vy: Math.sin(t.ang + o) * v + SCROLL, big: true }); }
       else { t.cd = 1.7; for (const o of [-12, 12]) { const nx = -Math.sin(t.ang) * o, ny = Math.cos(t.ang) * o; eshots.push({ x: t.x + Math.cos(t.ang) * L + nx, y: sy + Math.sin(t.ang) * L + ny, vx: Math.cos(t.ang) * v, vy: Math.sin(t.ang) * v + SCROLL }); } }
     }
-    for (const s of shots) if (!s.hit && Math.hypot(s.x - t.x, s.y - sy) < (t.kind === 'heavy' ? 74 : t.kind === 'rocket' ? 64 : t.kind === 'spiral' ? 54 : 56)) {
+    for (const s of shots) if (!s.hit && Math.hypot(s.x - t.x, s.y - sy) < (t.kind === 'heavy' ? 74 : t.kind === 'rocket' ? 64 : t.kind === 'spiral' ? 54 : t.kind === 'small' ? 36 : 56)) {
       s.hit = true; t.hp--; t.flash = 0.08;
-      if (t.hp <= 0) { t.dead = true; score += t.kind === 'heavy' ? 300 : t.kind === 'rocket' ? 200 : t.kind === 'spiral' ? 180 : 120; boom(t.x, sy, 50, COL.ember, 320); crackUp(t); SFX.play('kill'); }
+      if (t.hp <= 0) { t.dead = true; score += t.kind === 'heavy' ? 300 : t.kind === 'rocket' ? 200 : t.kind === 'spiral' ? 180 : t.kind === 'small' ? 80 : 120; boom(t.x, sy, 50, COL.ember, 320); crackUp(t); SFX.play('kill'); }
     }
   }
   // eskadra
@@ -8191,7 +8251,8 @@ function update(dt) {
     if (sy > 150 && sy < H * 0.55 && hh.n < 3) { hh.open = Math.min(1, hh.open + dt * 2.5); if (hh.open >= 1 && (hh.cd -= dt) <= 0) { hh.cd = 0.7; hh.n++;
       FL.push({ st: 'launch', t: 0, x: hh.x, y: sy, fx: hh.x, fy: sy, hp: 1, side: hh.x < W / 2 ? 'left' : 'right', life: 0, dives: 0, solo: true, sc: 0.35, h: -Math.PI / 2 }); } }
   }
-  if ((waveT -= dt) <= 0 && FL.every(f => f.solo)) { spawnWave(); waveT = 4; }
+  squadTick(dt);                                                   // v0.104.0: scenariusz sekcji
+  for (const ft of FT) ft.t += dt; filt(FT, ft => ft.t < 1.8);
   const swayX = Math.sin(performance.now() / 900) * 40;
   for (const f of FL) {
     f.t += dt; f.life += dt; if (f.t < 0) continue;
@@ -8199,18 +8260,24 @@ function update(dt) {
       f.y += (SCROLL - 140 * Math.min(1, f.t)) * dt; f.sc = 0.35 + 0.65 * Math.min(1, f.t / 1.2);
       if (f.t >= 1.2) { f.st = 'dive'; f.t = 0; f.p0 = { x: f.x, y: f.y }; f.p1 = { x: P.x + (Math.random() - 0.5) * 200, y: P.y + 120 }; f.shot = false; }
     } else
+    if (f.st === 'line') {                                           // v0.104.0: przelot liniowy
+      const T = Math.min(1, f.t / f.dur), Pp = f.sq.path;
+      f.x = bez3(Pp[0][0], Pp[1][0], Pp[2][0], Pp[3][0], T); f.y = bez3(Pp[0][1], Pp[1][1], Pp[2][1], Pp[3][1], T);
+      if (T >= 1) { f.gone = true; f.sq.out++; }
+    } else
     if (f.st === 'enter') {
-      const T = Math.min(1, f.t / 1.6), cx = f.side === 'top' ? f.fx : W / 2, cy = f.side === 'top' ? 700 : 300;
+      const T = Math.min(1, f.t / (1.6 / (f.spd || 1))), cx = f.cx ?? (f.side === 'top' ? f.fx : W / 2), cy = f.cy ?? (f.side === 'top' ? 700 : 300);
       f.x = bez(f.sx, cx, f.fx + swayX, T); f.y = bez(f.sy, cy, f.fy, T);
       if (T >= 1) { f.st = 'form'; f.t = 0; f.next = 1.5 + Math.random() * 3; }
     } else if (f.st === 'form') {
       f.x += (f.fx + swayX - f.x) * Math.min(1, dt * 5); f.y += (f.fy - f.y) * Math.min(1, dt * 5);
-      if (f.t > f.next) {
+      if (f.sq) { if ((f.dives >= 2 && f.t > 1.2) || f.life > 45) { f.st = 'exit'; f.t = 0; f.ex = f.x < W / 2 ? -80 : W + 80; } }   // v0.104.0: nurkowania zleca eskadra
+      else if (f.t > f.next) {
         if (f.dives >= 2 || f.life > 22) { f.st = 'exit'; f.t = 0; f.ex = f.x < W / 2 ? -80 : W + 80; }
         else { f.st = 'dive'; f.t = 0; f.dives++; f.p0 = { x: f.x, y: f.y }; f.p1 = { x: P.x + (Math.random() - 0.5) * 200, y: P.y + 120 }; f.shot = false; }
       }
     } else if (f.st === 'dive') {
-      const T = Math.min(1, f.t / 2.0);
+      const T = Math.min(1, f.t / (2.0 / (f.spd || 1)));
       const side = f.p0.x < W / 2 ? -1 : 1;
       f.x = bez(f.p0.x, f.p0.x + side * 260, f.p1.x, T); f.y = bez(f.p0.y, f.p0.y + 420, f.p1.y, T);
       if (!f.shot && T > 0.35) { f.shot = true; const a = Math.atan2(P.y - f.y, P.x - f.x); eshots.push({ x: f.x, y: f.y + 20, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520 }); }
@@ -8221,15 +8288,15 @@ function update(dt) {
       if (T >= 1) { f.st = 'form'; f.t = 0; f.next = 2 + Math.random() * 3; }
     } else if (f.st === 'exit') {
       f.x += (f.ex - f.x) * Math.min(1, dt * 1.5); f.y -= 120 * dt;
-      if (f.x < -60 || f.x > W + 60) f.gone = true;
+      if (f.x < -60 || f.x > W + 60) { f.gone = true; if (f.sq) f.sq.out++; }
     }
     // kurs (nos w kierunku lotu; w szyku – w dół) i obrót wokół własnej osi w początkowej fazie nurkowania (2 razy)
     const mx = f.x - (f.px ?? f.x), my = f.y - (f.py ?? f.y); f.px = f.x; f.py = f.y;
     const want = f.st === 'form' || Math.hypot(mx, my) < 0.3 ? Math.PI / 2 : Math.atan2(my, mx);
     if (f.h === undefined) f.h = want; let dh = want - f.h; while (dh > Math.PI) dh -= 6.283; while (dh < -Math.PI) dh += 6.283; f.h += dh * Math.min(1, dt * 8);
-    f.roll = f.st === 'dive' && f.t < 1.0 ? f.t / 1.0 * 4 * Math.PI : 0;
+    f.roll = f.st === 'dive' && f.t < 1.0 ? f.t / 1.0 * 2 * Math.PI * (f.rolls ?? 2) : 0;
     const wk = Math.max(0.3, Math.abs(Math.cos(f.roll)));        // w trakcie obrotu myśliwiec jest „cieńszy” – trudniej trafić
-    for (const s of shots) if (!s.hit && Math.abs(s.x - f.x) < 34 * wk && Math.abs(s.y - f.y) < 30) { s.hit = true; f.gone = true; SFX.play('kill'); score += f.st === 'dive' ? 100 : 50; boom(f.x, f.y, 24, COL.fighter); }
+    for (const s of shots) if (!s.hit && Math.abs(s.x - f.x) < 34 * wk && Math.abs(s.y - f.y) < 30) { s.hit = true; f.gone = true; SFX.play('kill'); score += f.st === 'dive' ? 100 : 50; boom(f.x, f.y, 24, COL.fighter); squadKill(f); }
     if (P.alive && f.st !== 'launch' && Math.hypot(P.x - f.x, P.y - f.y) < 46) { f.gone = true; boom(f.x, f.y, 24, COL.fighter); hitPlayer(); }
   }
   for (let i = FL.length - 1; i >= 0; i--) if (FL[i].gone) FL.splice(i, 1);
@@ -8268,6 +8335,8 @@ function draw() {
   ctx.fillStyle = COL.ship; for (const s of shots) ctx.fillRect(s.x - 3, s.y - 16, 6, 24);
   if (P.alive && !(P.inv > 0 && Math.floor(P.inv * 10) % 2)) drawShip(P.x, P.y + 4, 78, 70);   // statek gracza jak w kampanii
   for (const p of parts) { ctx.globalAlpha = Math.min(1, p.t * 2); ctx.fillStyle = p.col; ctx.fillRect(p.x - 4, p.y - 4, 8, 8); } ctx.globalAlpha = 1;
+  for (const ft of FT) { ctx.globalAlpha = Math.max(0, 1 - ft.t / 1.8); text(ft.s, ft.x, ft.y - ft.t * 60, 40, '#4cd97b', '800'); } ctx.globalAlpha = 1;   // v0.104.0: bonus za całą eskadrę
+  if (banner) { ctx.globalAlpha = Math.min(1, banner.t * 3, (2.6 - banner.t) * 2); text(banner.s, W / 2, H * 0.4, 64, '#e8eefc', '800'); ctx.globalAlpha = 1; }   // v0.104.0: numer sekcji
 }
 let FLAMES = [];
 const rkImg = new Image(); rkImg.src = 'sm/rk.png';
@@ -8444,7 +8513,7 @@ function loadSpr(name, src) { const i = new Image(); i.onload = () => {
   SPR[name] = { img: mk(), dark: mk((x, c) => { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(10,3,5,0.5)'; x.fillRect(0, 0, c.width, c.height); }),
     shadow: mk((x, c) => { x.globalCompositeOperation = 'source-in'; x.fillStyle = 'rgba(0,0,0,0.5)'; x.fillRect(0, 0, c.width, c.height); }) }; }; i.src = src; }
 loadSpr('t1b', 'sm/t1_base.png'); loadSpr('t1h', 'sm/t1_head.png'); loadSpr('t3b', 'sm/t3_base.png'); loadSpr('t3h', 'sm/t3_head.png'); loadSpr('t4b', 'sm/t4_base.png'); loadSpr('t4h', 'sm/t4_head.png'); loadSpr('t5b', 'sm/t5_base.png'); loadSpr('t5t', 'sm/t5_tips.png'); loadSpr('f1', 'sm/f1.png');
-const TS = { twin: { b: 't1b', h: 't1h', size: 124, led: 0.19, r: 54 }, heavy: { b: 't3b', h: 't3h', size: 230, led: 0.1, r: 72 }, spiral: { b: 't4b', h: 't4h', size: 136, led: 0, r: 55 } };   // rozmiar sprite'a na ekranie; dioda głowicy (ułamek, oś „do tyłu”); promień tarczy
+const TS = { twin: { b: 't1b', h: 't1h', size: 124, led: 0.19, r: 54 }, heavy: { b: 't3b', h: 't3h', size: 230, led: 0.1, r: 72 }, spiral: { b: 't4b', h: 't4h', size: 136, led: 0, r: 55 }, small: { b: 't1b', h: 't1h', size: 86, led: 0.19, r: 36 } };   // small (W1): tymczasowo grafika dwulufowej, pomniejszona   // rozmiar sprite'a na ekranie; dioda głowicy (ułamek, oś „do tyłu”); promień tarczy
 function drawSprTurret(t, sy) {
   const T = TS[t.kind]; if (!T) return false; const B = SPR[T.b], Hh = SPR[T.h]; if (!B || !Hh) return false;
   const S0 = T.size, x = t.x, dead = t.dead, ra = t.ang + Math.PI / 2;
