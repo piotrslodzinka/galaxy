@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.104.0',
+  version: 'v0.104.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5833,7 +5833,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.104.0 · 2026-12-12", "items": ["Statek matka (BETA): pierwsze 4 sekcje (ok. 3,5 min) według planu kampanii – zawsze takie same.", "Na początku każdej sekcji pojawia się jej numer.", "Zestrzelenie całej eskadry daje bonus: 50 pkt za każdy myśliwiec eskadry.", "Myśliwce z przelotu też można zestrzelić; zderzenie z nimi niszczy statek.", "Mała wieżyczka: pojedynczy celowany strzał, 3 trafienia, 80 pkt.", "Od sekcji 5 dalej jak w dotychczasowej makiecie."]}, {"v": "v0.103.1 · 2026-12-12", "items": ["Statek matka (BETA): spokojniejsza rufa – większe płyty i ok. 3–4 razy mniej drobnych elementów, żeby tło nie przeszkadzało w grze. Kadłub w mocniejszej, bardziej nasyconej czerwieni (wcześniej wyglądał blado)."]}, {"v": "v0.103.0 · 2026-12-12", "items": ["Statek matka (BETA): nowa rufa statku – jedna ciągła powierzchnia (ok. 190 m) wymodelowana w Blenderze, bez widocznych łączeń między fragmentami: płyty pancerza, radiatory, kanały z rurami, drzwi, włazy, wyloty i wentylatory, różne po lewej i prawej stronie. Dysze bez płomieni. Dalsze strefy (pancerz, hangary, dziób) na razie jak dotąd."]}, {"v": "v0.102.1 · 2026-12-12", "items": ["Statek matka (BETA): na komputerze statek leci za kursorem myszy bez trzymania przycisku, jak w kampanii. Na telefonie bez zmian – przeciąganie palcem."]}, {"v": "v0.102.0 · 2026-12-12", "items": ["Nowa gra → Statek matka (BETA): przelot nad ogromnym czerwonym statkiem od dysz rufy po szpic dziobu.", "Statek gracza lata po całej planszy (przeciąganie palcem; na komputerze także strzałki/WASD), strzela sam.", "Na kadłubie: wieżyczki dwulufowe, ciężkie działa, działa wirujące (serie spiralne) i wyrzutnie rakiet naprowadzanych; zniszczone zostają pęknięte i dymią, jedno światełko mruga. Wieżyczki można omijać.", "Eskadry wlatują z boków i z góry, nurkują z obrotem wokół osi; w hangarach myśliwce startują z otwieranych włazów.", "Pauza (przycisk lub Esc), ekran końca (Game over albo „Statek matka zaliczony!”), wynik bez rankingów i osiągnięć."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.104.1 · 2026-12-12", "items": ["Statek matka (BETA): równiejsze tempo.", "Usunięta cienka pozioma kreska na łączeniu fragmentów tła."]}, {"v": "v0.104.0 · 2026-12-12", "items": ["Statek matka (BETA): pierwsze 4 sekcje (ok. 3,5 min) według planu kampanii – zawsze takie same.", "Na początku każdej sekcji pojawia się jej numer.", "Zestrzelenie całej eskadry daje bonus: 50 pkt za każdy myśliwiec eskadry.", "Myśliwce z przelotu też można zestrzelić; zderzenie z nimi niszczy statek.", "Mała wieżyczka: pojedynczy celowany strzał, 3 trafienia, 80 pkt.", "Od sekcji 5 dalej jak w dotychczasowej makiecie."]}, {"v": "v0.103.1 · 2026-12-12", "items": ["Statek matka (BETA): spokojniejsza rufa – większe płyty i ok. 3–4 razy mniej drobnych elementów, żeby tło nie przeszkadzało w grze. Kadłub w mocniejszej, bardziej nasyconej czerwieni (wcześniej wyglądał blado)."]}, {"v": "v0.103.0 · 2026-12-12", "items": ["Statek matka (BETA): nowa rufa statku – jedna ciągła powierzchnia (ok. 190 m) wymodelowana w Blenderze, bez widocznych łączeń między fragmentami: płyty pancerza, radiatory, kanały z rurami, drzwi, włazy, wyloty i wentylatory, różne po lewej i prawej stronie. Dysze bez płomieni. Dalsze strefy (pancerz, hangary, dziób) na razie jak dotąd."]}, {"v": "v0.102.1 · 2026-12-12", "items": ["Statek matka (BETA): na komputerze statek leci za kursorem myszy bez trzymania przycisku, jak w kampanii. Na telefonie bez zmian – przeciąganie palcem."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -8099,6 +8099,7 @@ for (let k = 0; k < 40; k++) {
 // v0.104.0: rufa (r01–r11, 19 800 px) – bez tymczasowych wieżyczek; małe W1 wg planu (sekcja 3: 2×, sekcja 4: 4×)
 const RUFA_END = 11 * 1800;
 for (let i = TUR.length - 1; i >= 0; i--) if (TUR[i].y < RUFA_END + 600) TUR.splice(i, 1);
+{ let n = 0; for (let i = 0; i < TUR.length; i++) if (TUR[i].kind !== 'twin' || n++ % 2) { TUR.splice(i, 1); i--; } }   // v0.104.1: za rufą tylko co druga dwulufowa – reszta była za mocna na ten etap
 for (const [x, y] of [[250, 7800], [650, 9500], [200, 11300], [700, 11900], [330, 13200], [600, 14100]]) addTurret(x, y, 'small');
 const DECALS = [];
 // włazy w strefie hangarów (E3): gdy wjadą na ekran, otwierają się i wypuszczają 3 myśliwce, które startują z pokładu i od razu atakują
@@ -8132,17 +8133,18 @@ function spawnWave() {
 function bez(a, b, c, t) { const u = 1 - t; return u * u * a + 2 * u * t * b + t * t * c; }
 function bez3(a, b, c, d, t) { const u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; }
 // v0.104.0: scenariusz sekcji 1–4 (koncepcja/STATEK_MATKA_PLAN.md) – [sekcja, najpóźniejszy start (s od startu), wzorzec, stopień T]
-// eskadra startuje najpóźniej o czasie z tabeli, a do 10 s wcześniej, jeśli na planszy nie ma już innej eskadry
+// eskadra startuje najpóźniej o czasie z tabeli, a do 12 s wcześniej – 2,5 s po zniknięciu poprzedniej (v0.104.1: krótsze przerwy); numer sekcji przy pierwszej eskadrze sekcji
 const SEC = 54;
-const SCRIPT = [[1, 4, 'E1', 1], [1, 20, 'E2', 1], [1, 38, 'E3', 1],
-  [2, 56, 'E4', 1], [2, 72, 'E5', 1], [2, 90, 'E2', 2],
-  [3, 110, 'E6', 1], [3, 124, 'E7', 1], [3, 140, 'E1', 2],
-  [4, 164, 'E8', 1], [4, 178, 'E9', 1], [4, 194, 'E3', 2]];
+const SCRIPT = [[1, 3, 'E1', 1], [1, 21, 'E2', 1], [1, 39, 'E3', 1],
+  [2, 57, 'E4', 1], [2, 75, 'E5', 1], [2, 93, 'E2', 2],
+  [3, 111, 'E6', 1], [3, 129, 'E7', 1], [3, 147, 'E1', 2],
+  [4, 165, 'E8', 1], [4, 183, 'E9', 1], [4, 201, 'E3', 2]];   // v0.104.1: równo co 18 s
 const TIER = {                       // stopnie trudności eskadry (T1–T3; T4–T5 później)
-  1: { n: 6, line: 5, divers: 1, diveInt: 2.0, rolls: 0, shot: 0, aim: false, spd: 0.85 },
+  1: { n: 6, line: 5, divers: 1, diveInt: 1.4, rolls: 0, shot: 4.0, aim: false, spd: 0.95 },   // v0.104.1: T1 żywszy – rzadki strzał w dół
   2: { n: 8, line: 6, divers: 1, diveInt: 1.8, rolls: 1, shot: 2.5, aim: false, spd: 1.0 },
   3: { n: 10, line: 7, divers: 2, diveInt: 1.5, rolls: 2, shot: 1.5, aim: true, spd: 1.0 } };
-let gameT = 0, scriptI = 0, banner = null; const SQS = [], FT = [];
+let gameT = 0, scriptI = 0, banner = null, idleT = 0, lastSec = 0, loopI = 0, loopT = 0; const SQS = [], FT = [];
+const LOOP = [['E4', 2], ['E6', 2], ['E5', 2], ['E7', 2], ['E1', 2], ['E8', 2], ['E3', 2], ['E9', 2]];
 function sqActive() { return SQS.some(q => !q.done); }
 function spawnSquad(pat, tier) {
   const T = TIER[tier], q = { pat, tier, T, killed: 0, out: 0, diveT: 2.5, shotT: T.shot || 0, done: false };
@@ -8161,12 +8163,13 @@ function spawnSquad(pat, tier) {
   SQS.push(q);
 }
 function squadTick(dt) {
-  const prevSec = Math.floor(gameT / SEC); gameT += dt; const sec = Math.floor(gameT / SEC);
-  if ((sec !== prevSec || gameT === dt) && sec < 4) banner = { t: 0, s: 'SEKCJA ' + (sec + 1) };
+  gameT += dt;
   if (banner && (banner.t += dt) > 2.6) banner = null;
-  if (scriptI < SCRIPT.length) { const [, late, pat, tier] = SCRIPT[scriptI];
-    if (gameT >= late || (gameT >= late - 10 && !sqActive())) { spawnSquad(pat, tier); scriptI++; } }
-  else if (gameT > 4 * SEC && (waveT -= dt) <= 0 && FL.every(f => f.solo || f.sq)) { spawnWave(); waveT = 4; }   // po sekcji 4: dalej jak w makiecie
+  if (sqActive()) idleT = 0; else idleT += dt;
+  if (scriptI < SCRIPT.length) { const [sec, late, pat, tier] = SCRIPT[scriptI];
+    if (gameT >= late || (idleT >= 2.5 && gameT >= late - 12)) { spawnSquad(pat, tier); scriptI++; idleT = 0;
+      if (sec !== lastSec) { lastSec = sec; banner = { t: 0, s: 'SEKCJA ' + sec }; } } }
+  else if (idleT >= 2.5 || gameT - loopT >= 16) { const [pat, tier] = LOOP[loopI++ % LOOP.length]; spawnSquad(pat, tier); idleT = 0; loopT = gameT; }   // v0.104.1: po sekcji 4 – zamiast losowych fal 6×2 powtórka wzorców na T2 (do czasu sekcji 5+)
   for (const q of SQS) { if (q.done) continue;
     const mine = FL.filter(f => f.sq === q);
     if (!mine.length) { q.done = true; continue; }
@@ -8364,7 +8367,7 @@ function drawHull() {
     const yb = H - (lap * LOOP_H + t.y0 - scroll), TILE_H = t.h;   // dolna krawędź kafla
     if (yb < -20 || yb - TILE_H > H + 20) continue;
     const img = t.img; if (!img) continue;
-    const tw = HULL_W * t.wf; if (img.complete && img.naturalWidth) ctx.drawImage(img, W / 2 - tw / 2, yb - TILE_H - (t.wf < 1 ? 3 : 0), tw, TILE_H + (t.wf < 1 ? 4 : 0));
+    const tw = HULL_W * t.wf; if (img.complete && img.naturalWidth) ctx.drawImage(img, W / 2 - tw / 2, yb - TILE_H - (t.wf < 1 ? 3 : 1), tw, TILE_H + (t.wf < 1 ? 4 : 2));   // v0.104.1: zakładka 1–2 px – bez kreski na łączeniu
     else { ctx.fillStyle = '#5a1826'; ctx.fillRect(x0, yb - TILE_H, HULL_W, TILE_H); }
     if (t.name === 's0.webp') { FLAMES.push([x0, yb - TILE_H, HULL_W, TILE_H]); continue; }   // rufa (E2): płomienie z dysz rysowane później, na wierzchu
     if (t.noSeam) continue;
