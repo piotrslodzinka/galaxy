@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.105.3',
+  version: 'v0.106.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5833,7 +5833,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.105.3 · 2026-12-12", "items": ["Statek matka (BETA): tło rufy nie jest już spłaszczone – koła są okrągłe, a płyty mają właściwe proporcje.", "Wszystkie napisy na pokładzie mieszczą się na jednej płycie i są poziome.", "Farba napisów jest mniej zniszczona."]}, {"v": "v0.105.2 · 2026-12-12", "items": ["Statek matka (BETA): numer sekcji jest teraz wymalowany zieloną farbą na pokładzie – wielka strzałka i SECTION N – zamiast napisu na ekranie.", "Napisy z nickami testerów są 3–4 razy większe i czytelne. Są wymalowane na pokładzie, na zmianę po obu stronach, poziomo albo wzdłuż statku."]}, {"v": "v0.105.1 · 2026-12-12", "items": ["Statek matka (BETA): gra zaczyna się od razu nad powierzchnią statku – bez dysz i kosmosu na starcie.", "Kadłub ma szerokość ekranu, więc widać go w całości (wcześniej boki były obcięte).", "Wyraźniejsze kratki wentylacyjne.", "Na płytach pojawiają się malowane, podniszczone napisy i żółte strzałki. Część paneli nosi nazwy z nickami testerów pierwszej kampanii."]}, {"v": "v0.105.0 · 2026-12-12", "items": ["Statek matka (BETA): przed wlotem każdej eskadry przy krawędzi ekranu miga przez 1,5 s żółty trójkąt – pokazuje, skąd nadleci (z góry z lewej, środkiem, z prawej albo z boku)."]}, {"v": "v0.104.1 · 2026-12-12", "items": ["Statek matka (BETA): równiejsze tempo.", "Usunięta cienka pozioma kreska na łączeniu fragmentów tła."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.106.0 · 2026-12-13", "items": ["Statek matka (BETA): nowa część statku – pancerz z płyt heksagonalnych, za rufą. Gdzieniegdzie brakuje płyty i widać konstrukcję, rzadko pęknięcie z lawą.", "Każda wieżyczka stoi w całości na swojej płycie albo heksie, w ciemnym gnieździe. Obok ma dyskretne oznaczenie typu i numeru (np. W2-04) i symbol tego, czym strzela.", "Sekcje 5–9 z eskadrami: dłuższe i trudniejsze, od sekcji 8 pierwsze eskadry trzeciego stopnia.", "W pancerzu pojawiają się wieżyczki dwulufowe i wirujące.", "Wszystkie oznaczenia SECTION N mają jednakową, dużą wielkość."]}, {"v": "v0.105.3 · 2026-12-12", "items": ["Statek matka (BETA): tło rufy nie jest już spłaszczone – koła są okrągłe, a płyty mają właściwe proporcje.", "Wszystkie napisy na pokładzie mieszczą się na jednej płycie i są poziome.", "Farba napisów jest mniej zniszczona."]}, {"v": "v0.105.2 · 2026-12-12", "items": ["Statek matka (BETA): numer sekcji jest teraz wymalowany zieloną farbą na pokładzie – wielka strzałka i SECTION N – zamiast napisu na ekranie.", "Napisy z nickami testerów są 3–4 razy większe i czytelne. Są wymalowane na pokładzie, na zmianę po obu stronach, poziomo albo wzdłuż statku."]}, {"v": "v0.105.1 · 2026-12-12", "items": ["Statek matka (BETA): gra zaczyna się od razu nad powierzchnią statku – bez dysz i kosmosu na starcie.", "Kadłub ma szerokość ekranu, więc widać go w całości (wcześniej boki były obcięte).", "Wyraźniejsze kratki wentylacyjne.", "Na płytach pojawiają się malowane, podniszczone napisy i żółte strzałki. Część paneli nosi nazwy z nickami testerów pierwszej kampanii."]}, {"v": "v0.105.0 · 2026-12-12", "items": ["Statek matka (BETA): przed wlotem każdej eskadry przy krawędzi ekranu miga przez 1,5 s żółty trójkąt – pokazuje, skąd nadleci (z góry z lewej, środkiem, z prawej albo z boku)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -8075,7 +8075,8 @@ function SM_make(H0) {
 
 const COL = { ship: '#3fd0ff', fighter: '#ff3b47', diveA: '#ab5aff', text: '#e8eefc', muted: '#8590a8', ember: '#ff8a1f', enemyShot: '#ffe11a' };
 // strefa 1 (rufa, A1: kafle 16:9), strefa 2 (pancerz, A2: kafle 1:1), strefa 3 (hangary, A3: 9:16); kolejność od rufy
-const TILES = [...[...Array(11)].map((_, i) => ['r' + String(i + 1).padStart(2, '0') + '.webp', 1800 / 900, 1]), ['m1', 1], ['m2', 1], ['m3', 1], ['m4', 1], ['h1', 2752 / 1536], ['h2', 2752 / 1536], ['h3', 2752 / 1536], ['b1', 2720 / 1536], ['b3.webp', 2720 / 1536, 1], ['b4.webp', 2720 / 1536 * 0.645, 1, 0.645], [null, 1.6]]
+const TILES = [...[...Array(11)].map((_, i) => ['r' + String(i + 1).padStart(2, '0') + '.webp', 1800 / 900, 1]), ...[...Array(11)].map((_, i) => ['p' + String(i + 1).padStart(2, '0') + '.webp', 1800 / 900, 1]),   // v0.106.0: pancerz p01–p11 z Blendera zamiast kafli m1–m4
+  ['h1', 2752 / 1536], ['h2', 2752 / 1536], ['h3', 2752 / 1536], ['b1', 2720 / 1536], ['b3.webp', 2720 / 1536, 1], ['b4.webp', 2720 / 1536 * 0.645, 1, 0.645], [null, 1.6]]
   .map(([n, r, noSeam, wf]) => { if (!n) return { img: null, r, noSeam: 1 }; const i = new Image(); i.src = 'sm/' + (n.includes('.') ? n : n + '.jpg'); return { img: i, r, noSeam, wf: wf || 1, name: n };   // b4 – szpic dziobu (E1), węższy: pasuje do szyi kafla b3   // strefa 4 (dziób, A4); b3 – koniec statku (przezroczyste tło = kosmos); null – przerwa przed powtórką makiety
   });
 const HULL_W = 900;   // v0.105.3: kafle r01–r11 900 × 1800 – proporcja 2 (w v0.105.1–2 zostało 1800/1100 i tło było spłaszczone)
@@ -8098,10 +8099,10 @@ for (let k = 0; k < 40; k++) {
 // nie stawiaj wieżyczek nad kosmosem (koniec statku i przerwa przed powtórką makiety)
 { const endT = TILES.find(t => t.name === 'b3.webp'), cut = endT.y0 + endT.h * 0.5; for (let i = TUR.length - 1; i >= 0; i--) { const yy = TUR[i].y % LOOP_H; if (yy > cut) TUR.splice(i, 1); } }
 // v0.104.0: rufa (r01–r11, 19 800 px) – bez tymczasowych wieżyczek; małe W1 wg planu (sekcja 3: 2×, sekcja 4: 4×)
-const RUFA_END = 11 * 1800;
-for (let i = TUR.length - 1; i >= 0; i--) if (TUR[i].y < RUFA_END + 600) TUR.splice(i, 1);
+const RUFA_END = 11 * 1800, PANC_END = 22 * 1800;               // v0.106.0: rufa + pancerz z Blendera
+for (let i = TUR.length - 1; i >= 0; i--) if (TUR[i].y < PANC_END + 600) TUR.splice(i, 1);
 { let n = 0; for (let i = 0; i < TUR.length; i++) if (TUR[i].kind !== 'twin' || n++ % 2) { TUR.splice(i, 1); i--; } }   // v0.104.1: za rufą tylko co druga dwulufowa – reszta była za mocna na ten etap
-for (const [x, y] of [[250, 8900], [650, 10600], [200, 12400], [700, 13000], [330, 14300], [600, 15200]]) addTurret(x, y, 'small');   // v0.105.1: +1100 px – start bez kosmosu, te same chwile gry
+for (const [x, y, k] of [[164, 8025, 'small'], [836, 10500, 'small'], [336, 11725, 'small'], [736, 13050, 'small'], [564, 14425, 'small'], [564, 15150, 'small'], [316, 21475, 'twin'], [794, 22174, 'twin'], [106, 21924, 'small'], [106, 22894, 'small'], [716, 24150, 'twin'], [816, 24900, 'twin'], [794, 25567, 'twin'], [836, 24550, 'small'], [794, 26537, 'small'], [794, 26779, 'spiral'], [106, 29424, 'spiral'], [752, 28163, 'twin'], [106, 29667, 'twin'], [189, 32350, 'spiral'], [189, 32800, 'spiral'], [106, 30152, 'twin'], [106, 33324, 'twin'], [106, 33567, 'twin']]) addTurret(x, y, k);   // v0.106.0: pozycje z blender/render/*_wiezyczki.json – każda wieżyczka w swoim gnieździe na płycie
 const DECALS = [];
 // włazy w strefie hangarów (E3): gdy wjadą na ekran, otwierają się i wypuszczają 3 myśliwce, które startują z pokładu i od razu atakują
 const HATCH = []; for (const t of TILES) if (/^h\d/.test(t.name || '')) for (const [fx, fy] of [[0.3, 0.35], [0.7, 0.7]]) HATCH.push({ x: W * fx, y: t.y0 + t.h * fy, open: 0, n: 0, cd: 0, lap: -1 });
@@ -8139,7 +8140,12 @@ const SEC = 54;
 const SCRIPT = [[1, 3, 'E1', 1], [1, 21, 'E2', 1], [1, 39, 'E3', 1],
   [2, 57, 'E4', 1], [2, 75, 'E5', 1], [2, 93, 'E2', 2],
   [3, 111, 'E6', 1], [3, 129, 'E7', 1], [3, 147, 'E1', 2],
-  [4, 165, 'E8', 1], [4, 183, 'E9', 1], [4, 201, 'E3', 2]];   // v0.104.1: równo co 18 s
+  [4, 165, 'E8', 1], [4, 183, 'E9', 1], [4, 201, 'E3', 2],   // v0.104.1: równo co 18 s
+  [5, 219, 'E4', 2], [5, 237, 'E5', 2], [5, 255, 'E6', 2],     // v0.106.0: sekcje 5–9 (pancerz od sekcji 6); boss sekcji 5 później
+  [6, 273, 'E1', 2], [6, 291, 'E6', 2], [6, 309, 'E3', 2],
+  [7, 327, 'E4', 2], [7, 345, 'E8', 2], [7, 363, 'E5', 2],
+  [8, 381, 'E2', 3], [8, 399, 'E7', 2], [8, 417, 'E9', 2],
+  [9, 435, 'E5', 3], [9, 453, 'E6', 2], [9, 471, 'E7', 2]];
 const TIER = {                       // stopnie trudności eskadry (T1–T3; T4–T5 później)
   1: { n: 6, line: 5, divers: 1, diveInt: 1.4, rolls: 0, shot: 4.0, aim: false, spd: 0.95 },   // v0.104.1: T1 żywszy – rzadki strzał w dół
   2: { n: 8, line: 6, divers: 1, diveInt: 1.8, rolls: 1, shot: 2.5, aim: false, spd: 1.0 },
