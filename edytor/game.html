@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.105.1',
+  version: 'v0.105.2',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5833,7 +5833,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.105.1 · 2026-12-12", "items": ["Statek matka (BETA): gra zaczyna się od razu nad powierzchnią statku – bez dysz i kosmosu na starcie.", "Kadłub ma szerokość ekranu, więc widać go w całości (wcześniej boki były obcięte).", "Wyraźniejsze kratki wentylacyjne.", "Na płytach pojawiają się malowane, podniszczone napisy i żółte strzałki. Część paneli nosi nazwy z nickami testerów pierwszej kampanii."]}, {"v": "v0.105.0 · 2026-12-12", "items": ["Statek matka (BETA): przed wlotem każdej eskadry przy krawędzi ekranu miga przez 1,5 s żółty trójkąt – pokazuje, skąd nadleci (z góry z lewej, środkiem, z prawej albo z boku)."]}, {"v": "v0.104.1 · 2026-12-12", "items": ["Statek matka (BETA): równiejsze tempo.", "Usunięta cienka pozioma kreska na łączeniu fragmentów tła."]}, {"v": "v0.104.0 · 2026-12-12", "items": ["Statek matka (BETA): pierwsze 4 sekcje (ok. 3,5 min) według planu kampanii – zawsze takie same.", "Na początku każdej sekcji pojawia się jej numer.", "Zestrzelenie całej eskadry daje bonus: 50 pkt za każdy myśliwiec eskadry.", "Myśliwce z przelotu też można zestrzelić; zderzenie z nimi niszczy statek.", "Mała wieżyczka: pojedynczy celowany strzał, 3 trafienia, 80 pkt.", "Od sekcji 5 dalej jak w dotychczasowej makiecie."]}, {"v": "v0.103.1 · 2026-12-12", "items": ["Statek matka (BETA): spokojniejsza rufa – większe płyty i ok. 3–4 razy mniej drobnych elementów, żeby tło nie przeszkadzało w grze. Kadłub w mocniejszej, bardziej nasyconej czerwieni (wcześniej wyglądał blado)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.105.2 · 2026-12-12", "items": ["Statek matka (BETA): numer sekcji jest teraz wymalowany zieloną farbą na pokładzie – wielka strzałka i SECTION N – zamiast napisu na ekranie.", "Napisy z nickami testerów są 3–4 razy większe i czytelne. Są wymalowane na pokładzie, na zmianę po obu stronach, poziomo albo wzdłuż statku."]}, {"v": "v0.105.1 · 2026-12-12", "items": ["Statek matka (BETA): gra zaczyna się od razu nad powierzchnią statku – bez dysz i kosmosu na starcie.", "Kadłub ma szerokość ekranu, więc widać go w całości (wcześniej boki były obcięte).", "Wyraźniejsze kratki wentylacyjne.", "Na płytach pojawiają się malowane, podniszczone napisy i żółte strzałki. Część paneli nosi nazwy z nickami testerów pierwszej kampanii."]}, {"v": "v0.105.0 · 2026-12-12", "items": ["Statek matka (BETA): przed wlotem każdej eskadry przy krawędzi ekranu miga przez 1,5 s żółty trójkąt – pokazuje, skąd nadleci (z góry z lewej, środkiem, z prawej albo z boku)."]}, {"v": "v0.104.1 · 2026-12-12", "items": ["Statek matka (BETA): równiejsze tempo.", "Usunięta cienka pozioma kreska na łączeniu fragmentów tła."]}, {"v": "v0.104.0 · 2026-12-12", "items": ["Statek matka (BETA): pierwsze 4 sekcje (ok. 3,5 min) według planu kampanii – zawsze takie same.", "Na początku każdej sekcji pojawia się jej numer.", "Zestrzelenie całej eskadry daje bonus: 50 pkt za każdy myśliwiec eskadry.", "Myśliwce z przelotu też można zestrzelić; zderzenie z nimi niszczy statek.", "Mała wieżyczka: pojedynczy celowany strzał, 3 trafienia, 80 pkt.", "Od sekcji 5 dalej jak w dotychczasowej makiecie."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -8342,7 +8342,7 @@ function draw() {
   if (P.alive && !(P.inv > 0 && Math.floor(P.inv * 10) % 2)) drawShip(P.x, P.y + 4, 78, 70);   // statek gracza jak w kampanii
   for (const p of parts) { ctx.globalAlpha = Math.min(1, p.t * 2); ctx.fillStyle = p.col; ctx.fillRect(p.x - 4, p.y - 4, 8, 8); } ctx.globalAlpha = 1;
   for (const ft of FT) { ctx.globalAlpha = Math.max(0, 1 - ft.t / 1.8); text(ft.s, ft.x, ft.y - ft.t * 60, 40, '#4cd97b', '800'); } ctx.globalAlpha = 1;   // v0.104.0: bonus za całą eskadrę
-  if (banner) { ctx.globalAlpha = Math.min(1, banner.t * 3, (2.6 - banner.t) * 2); text(banner.s, W / 2, H * 0.4, 64, '#e8eefc', '800'); ctx.globalAlpha = 1; }   // v0.104.0: numer sekcji
+  // v0.105.2: numer sekcji nie jest już napisem na ekranie – zielone SECTION N ze strzałką jest wymalowane na pokładzie (render v3.9)
   if (pend && Math.floor(pend.t * 6) % 2 === 0) { const [ex, ey, d] = ENTRY[pend.pat] || [W / 2, 0, 'd'];   // v0.105.0: skąd wleci następna eskadra
     ctx.fillStyle = '#ffe11a'; ctx.beginPath();
     if (d === 'd') { ctx.moveTo(ex - 20, 14); ctx.lineTo(ex + 20, 14); ctx.lineTo(ex, 46); }
