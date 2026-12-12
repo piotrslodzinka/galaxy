@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.101.1',
+  version: 'v0.102.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5130,7 +5130,8 @@ function menuItemsFor(key, live) {                                // v0.76.0: po
     if (infResume && infOk && START_LEVEL === 1) it.push({ key: 'contI', lvl: 1, label: Tx('menu.cont'), info: Tx('menu.contInfo', { m: Tx('bd.infinity'), n: infResume.level, s: fmtPts(infResume.score) }) });
     it.push({ key: 'newg', lvl: 1, label: Tx('end.newGame'), kids: true });   // v0.92.0: Nowa gra → Kampania / Nieskończoność
     if (sub === 'newg') { it.push({ key: 'new', lvl: 2, label: Tx('bd.campaign'), par: 'newg' });
-      const lk = infLock(), ib = infBest(); it.push({ key: 'inf', lvl: 2, label: Tx('bd.infinity'), par: 'newg', info: lk ? Tx(lk) : ib > 0 ? Tx('menu.infBest', { s: fmtPts(ib) }) : null }); }   // v0.94.0: rekord Nieskończoności
+      const lk = infLock(), ib = infBest(); it.push({ key: 'inf', lvl: 2, label: Tx('bd.infinity'), par: 'newg', info: lk ? Tx(lk) : ib > 0 ? Tx('menu.infBest', { s: fmtPts(ib) }) : null });
+      it.push({ key: 'sm', lvl: 2, label: 'Statek matka', par: 'newg', info: 'BETA' }); }   // v0.102.0: nowa kampania w wersji BETA   // v0.94.0: rekord Nieskończoności
     const cps = START_LEVEL === 1 ? cpLevels() : [], icps = START_LEVEL === 1 && infOk ? infCpLevels() : [];
     if (cps.length || icps.length) { it.push({ key: 'from', lvl: 1, label: Tx('menu.from'), kids: true, note: Tx('menu.fromNote') });
       if (sub === 'from') {
@@ -5368,6 +5369,7 @@ function menuTap(p) {
   if (m.key === 'cont') { startGame(resumeSave.level, resumeSave); return; }   // v0.96.4: Kontynuuj – bez zakupów (tylko Start od poziomu)
   if (m.key === 'contI') { startGame(infResume.level, infResume, true); return; }   // v0.93.0
   if (m.key === 'new') { startGame(1); return; }
+  if (m.key === 'sm') { smStart(); return; }                 // v0.102.0
   if (m.key === 'inf') { const lk = infLock(); if (lk === 'menu.infLockPrem') { premiumOpen = true; premiumScroll = 0; return; } if (!lk) startGame(1, null, true); return; }   // v0.92.0: zablokowana – bez premium otwiera Premium
   if (m.kids && m.lvl === 2) { menu.sub2 = menu.sub2 === m.key ? null : m.key;   // v0.93.0: poziom 3 (Start od poziomu → tryb → poziomy)
     if (menu.sub2) { const it = menuItems(), kids = it.filter(q => q.par === m.key), last = kids[kids.length - 1], A2 = menuArea(), maxS = Math.max(0, it.contentH - (A2.bottom - A2.top));
@@ -5522,12 +5524,22 @@ function drawAchToast(q, i, t, left) {                           // pasek: medal
 // ---------- v0.97.0: po końcu gry – osiągnięcia z tej gry (krok 1), podsumowanie statystyk (krok 2), ekran końcowy (krok 3) ----------
 let endAchScroll = 0, endAchDrag = null;
 const endAchLayout = () => { const top = PY() + 190, rowH = 132, bot = L.fy + L.fh - 110; return { top, rowH, bot, x: L.fx + 60, w: L.fw - 120 }; };
+function endAchList() {                                        // v0.101.2: podsumowanie po grze – jeden awans (najwyższa ranga) i jedna karta na osiągnięcie
+  const out = [], by = {}; let rk = null;
+  for (const q of achGame) {
+    if (q.rank != null) { if (!rk || q.rank > rk.rank) rk = { ...q }; continue; }
+    const o = by[q.a.id]; if (!o) { by[q.a.id] = { ...q, n: q.n || 1 }; out.push(by[q.a.id]); continue; }
+    o.pts += q.pts; o.n += q.n || 1; if (q.k > o.k) { o.k = q.k; o.kind = q.kind; }
+  }
+  if (rk) out.push(rk);
+  return out.sort(achOrder);
+}
 function drawEndAch() {
   const A = endAchLayout(), M = CFG.colors.muted;
   drawScreenBg(); drawHeader(Tx('end.achTitle'), false);
-  const contentH = achGame.length * A.rowH, viewH = A.bot - A.top; endAchScroll = clamp(endAchScroll, 0, Math.max(0, contentH - viewH));
+  const LST = endAchList(), contentH = LST.length * A.rowH, viewH = A.bot - A.top; endAchScroll = clamp(endAchScroll, 0, Math.max(0, contentH - viewH));
   ctx.save(); ctx.beginPath(); ctx.rect(L.fx, A.top - 10, L.fw, viewH + 10); ctx.clip();
-  achGame.slice().sort(achOrder).forEach((q, i) => {   // v0.99.2: kolejność jak w grze
+  LST.forEach((q, i) => {   // v0.99.2: kolejność jak w grze; v0.101.2: karty połączone
     const y = A.top + i * A.rowH - endAchScroll, h = 118, x = A.x, w = A.w; if (y > A.bot || y + h < A.top - 10) return;
     roundRectPath(x, y, w, h, 22); ctx.fillStyle = 'rgba(11,16,32,0.94)'; ctx.fill();
     const col = q.rank != null ? (q.rank >= 7 ? PREM_GOLD : '#c8d6ef') : MEDAL[q.kind]; ctx.lineWidth = 3; ctx.strokeStyle = q.rank != null ? CFG.colors.ship : col; ctx.stroke();   // v0.99.3: awans – ramka w kolorze statku (środek: srebrny / złoty)
@@ -5821,7 +5833,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.101.1 · 2026-12-11", "items": ["Skin 3D: gdy telefon odbierze grafikę 3D (np. po przełączeniu aplikacji), myśliwce w szyku znikały – zostawały same kropki pancerza. Teraz gra przechodzi wtedy na widok 2D, a gdy grafika wróci – znowu na 3D."]}, {"v": "v0.101.0 · 2026-12-11", "items": ["Nowa muzyka: na ekranie startowym i w menu – „Deep Space Pads”; w grze 5 utworów: „Space Adventure”, „Engaging the Target”, „Void Assault”, „Neon Pursuit”, „Galaxy Groove”.", "Utwory w grze wybierane losowo, ale każdy zagra, zanim któryś się powtórzy (także między grami); nigdy ten sam dwa razy z rzędu.", "Kampania: utwór zmienia się po każdym bossie – cichnie w czasie podsumowania poziomu bossa, nowy zaczyna się zaraz po zniknięciu napisów nowego poziomu; po bossie na L50 (przed ostatnią falą) bez zmiany.", "Nieskończoność: utwory jeden po drugim, niezależnie od poziomów."]}, {"v": "v0.100.1 · 2026-12-11", "items": ["Ranking świata: kolejna paczka wyników doładowuje się, gdy do końca listy zostaje 50 wierszy.", "Twoje miejsce przypięte na dole listy (podświetlone), gdy Twojego wiersza nie widać – także gdy jesteś dalej niż wczytana część rankingu."]}, {"v": "v0.100.0 · 2026-12-11", "items": ["Wyniki → Świat: cała lista graczy przewijana palcem (z rozpędem) i kółkiem myszy, z paskiem przewijania; kolejne wyniki doładowują się z bazy, gdy zbliżasz się do końca listy (zamiast tylko 10 najlepszych)."]}, {"v": "v0.99.4 · 2026-12-11", "items": ["Ranking świata (Kampania i Nieskończoność, każda kategoria): jeden wpis na gracza – jego najlepszy wynik / poziom; pod listą informacja, że wszystkie swoje gry gracz ma w „Twoje”.", "Ekran końcowy, „Świat dziś”: miejsce liczone wśród graczy (najlepszy wynik każdego), nie wśród wszystkich gier."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.102.1 · 2026-12-12", "items": ["Statek matka (BETA): na komputerze statek leci za kursorem myszy bez trzymania przycisku, jak w kampanii. Na telefonie bez zmian – przeciąganie palcem."]}, {"v": "v0.102.0 · 2026-12-12", "items": ["Nowa gra → Statek matka (BETA): przelot nad ogromnym czerwonym statkiem od dysz rufy po szpic dziobu.", "Statek gracza lata po całej planszy (przeciąganie palcem; na komputerze także strzałki/WASD), strzela sam.", "Na kadłubie: wieżyczki dwulufowe, ciężkie działa, działa wirujące (serie spiralne) i wyrzutnie rakiet naprowadzanych; zniszczone zostają pęknięte i dymią, jedno światełko mruga. Wieżyczki można omijać.", "Eskadry wlatują z boków i z góry, nurkują z obrotem wokół osi; w hangarach myśliwce startują z otwieranych włazów.", "Pauza (przycisk lub Esc), ekran końca (Game over albo „Statek matka zaliczony!”), wynik bez rankingów i osiągnięć."]}, {"v": "v0.101.2 · 2026-12-11", "items": ["„Osiągnięcia w tej grze” po końcu gry: jeden awans (najwyższa zdobyta ranga) i jedna karta na każde osiągnięcie – kolor ramki według najwyższego progu, punkty zsumowane."]}, {"v": "v0.101.1 · 2026-12-11", "items": ["Skin 3D: gdy telefon odbierze grafikę 3D (np. po przełączeniu aplikacji), myśliwce w szyku znikały – zostawały same kropki pancerza. Teraz gra przechodzi wtedy na widok 2D, a gdy grafika wróci – znowu na 3D."]}, {"v": "v0.101.0 · 2026-12-11", "items": ["Nowa muzyka: na ekranie startowym i w menu – „Deep Space Pads”; w grze 5 utworów: „Space Adventure”, „Engaging the Target”, „Void Assault”, „Neon Pursuit”, „Galaxy Groove”.", "Utwory w grze wybierane losowo, ale każdy zagra, zanim któryś się powtórzy (także między grami); nigdy ten sam dwa razy z rzędu.", "Kampania: utwór zmienia się po każdym bossie – cichnie w czasie podsumowania poziomu bossa, nowy zaczyna się zaraz po zniknięciu napisów nowego poziomu; po bossie na L50 (przed ostatnią falą) bez zmiany.", "Nieskończoność: utwory jeden po drugim, niezależnie od poziomów."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -7888,6 +7900,7 @@ function render(now) {
     return;
   }
   if (state === 'loading') { drawLoading(); return; }   // v0.40.0
+  if (state === 'sm' && SMG) { smRender(); return; }      // v0.102.0
   if (state === 'start') {
     if (introOn() && INTRO.t < 0.6) { ctx.globalAlpha = clamp(INTRO.t / 0.6, 0, 1); }   // v0.70.0: tło pojawia się spod ekranu ładowania
     drawBgFull(); ctx.globalAlpha = 1;
@@ -7945,6 +7958,7 @@ canvas.addEventListener('pointerdown', e => {
   if (state === 'loading' || startFadeT > 0 || introOn()) return;          // v0.40.0: w czasie ładowania dotyk nic nie robi; v0.70.0: ani w czasie wejścia menu
   pointerDown = true;
   const p = toLogical(e);
+  if (state === 'sm' && SMG) { smTap(p, e); return; }       // v0.102.0
   // v0.24.0: ustawienia – na ekranie startowym i w pauzie
   if (state === 'bgtest') { state = 'start'; BG.setOnly(null); pointerDown = false; return; }   // v0.28.0: koniec testu tła
   if (consentOpen) { consentTap(p); pointerDown = false; return; }   // v0.45.0
@@ -7981,6 +7995,7 @@ canvas.addEventListener('pointerdown', e => {
   }
 });
 canvas.addEventListener('pointermove', e => {
+  if (state === 'sm' && SMG) { if (!smPause && !SMG.over) SMG.move(smP(toLogical(e)), e.pointerType === 'mouse'); return; }   // v0.102.0; v0.102.1: mysz bez przycisku
   if (ring.drag) { const d = ring.drag, q = toLogical(e), G = MENU_RING(), now = performance.now();   // v0.65.0: okrąg za palcem – przód porusza się z prędkością palca
     if (!d.moved && Math.abs(q.x - d.x0) > 10) { d.moved = true; ring.tgt = null; d.a0 = ring.ang + (q.x - d.x0) / G.R; }
     if (d.moved) { ring.ang = d.a0 - (q.x - d.x0) / G.R; const dtm = (now - d.lt) / 1000; if (dtm > 0.004) { const v = -(q.x - d.lx) / G.R / dtm; ring.vel = clamp(0.6 * v + 0.4 * ring.vel, -30, 30); d.lx = q.x; d.lt = now; } }
@@ -7998,16 +8013,18 @@ canvas.addEventListener('pointermove', e => {
   if (statsOpen) { if (statsDrag) { const q = toLogical(e), dy = q.y - statsDrag.y0; if (Math.abs(dy) > 12) statsDrag.moved = true; if (statsDrag.moved) statsScroll = statsDrag.s0 - dy; flingMove(statsDrag, q.y); } return; }
   if (state === 'playing' && !paused && !hint && (pointerDown || e.pointerType === 'mouse')) g.targetX = toField(toLogical(e));   // v0.31.0: przy podpowiedzi statek stoi
 });
-window.addEventListener('pointerup', () => { if (endAchDrag) { const d = endAchDrag; endAchDrag = null; pointerDown = false; if (!d.moved) endNext(); return; } if (ring.drag) { const d = ring.drag; ring.drag = null; pointerDown = false; if (!d.moved) ringTap(d.p0); else { if (performance.now() - d.lt > 90) ring.vel = 0; ring.tgt = null; } return; } if (trainDrag) { const d = trainDrag; trainDrag = null; pointerDown = false; if (!d.moved && trainOpen === 'grid') trainGridTap(d.p0); if (!d.moved || performance.now() - d.lt > 90) trainVel = 0; trainVelT = performance.now(); return; } if (premiumDrag) { const d = premiumDrag; premiumDrag = null; pointerDown = false; flingUp(d); if (!d.moved) premiumTap(d.p0); return; } if (menuDrag) { const d = menuDrag; menuDrag = null; pointerDown = false; flingUp(d); if (!d.moved) menuTap(d.p0); menu.hover = null; return; } if (aboutDrag) { const d = aboutDrag; aboutDrag = null; flingUp(d); if (!d.moved) aboutTap(d.p0); } if (statsDrag) { const d = statsDrag; statsDrag = null; flingUp(d); if (!d.moved && statsOpen) statsTap(d.p0); } if (boardDrag) { const d = boardDrag; boardDrag = null; flingUp(d); } if (achDrag) { const d = achDrag; achDrag = null; flingUp(d); if (!d.moved && achOpen) achTap(d.p0); } pointerDown = false; if (settingsDrag === 'sfx') SFX.preview('capsule'); settingsDrag = null; });
+window.addEventListener('pointerup', () => { if (state === 'sm' && SMG) { SMG.up(); pointerDown = false; return; } if (endAchDrag) { const d = endAchDrag; endAchDrag = null; pointerDown = false; if (!d.moved) endNext(); return; } if (ring.drag) { const d = ring.drag; ring.drag = null; pointerDown = false; if (!d.moved) ringTap(d.p0); else { if (performance.now() - d.lt > 90) ring.vel = 0; ring.tgt = null; } return; } if (trainDrag) { const d = trainDrag; trainDrag = null; pointerDown = false; if (!d.moved && trainOpen === 'grid') trainGridTap(d.p0); if (!d.moved || performance.now() - d.lt > 90) trainVel = 0; trainVelT = performance.now(); return; } if (premiumDrag) { const d = premiumDrag; premiumDrag = null; pointerDown = false; flingUp(d); if (!d.moved) premiumTap(d.p0); return; } if (menuDrag) { const d = menuDrag; menuDrag = null; pointerDown = false; flingUp(d); if (!d.moved) menuTap(d.p0); menu.hover = null; return; } if (aboutDrag) { const d = aboutDrag; aboutDrag = null; flingUp(d); if (!d.moved) aboutTap(d.p0); } if (statsDrag) { const d = statsDrag; statsDrag = null; flingUp(d); if (!d.moved && statsOpen) statsTap(d.p0); } if (boardDrag) { const d = boardDrag; boardDrag = null; flingUp(d); } if (achDrag) { const d = achDrag; achDrag = null; flingUp(d); if (!d.moved && achOpen) achTap(d.p0); } pointerDown = false; if (settingsDrag === 'sfx') SFX.preview('capsule'); settingsDrag = null; });
 window.addEventListener('pointercancel', () => { for (const k in FL) { FL[k].drag = false; FL[k].v = 0; } if (ring.drag) { ring.drag = null; ring.tgt = null; } pointerDown = false; trainDrag = null; premiumDrag = null; statsDrag = null; boardDrag = null; achDrag = null; menuDrag = null; aboutDrag = null; });
 canvas.addEventListener('wheel', e => { if (state === 'start' && trainOpen === 'grid') { trainScroll = trainClamp(trainScroll + e.deltaY); e.preventDefault(); return; } if (state === 'start' && premiumOpen && !hint) { premiumScroll = premiumClamp(premiumScroll + e.deltaY); e.preventDefault(); return; } if (achOpen) { achScroll += e.deltaY * 1.5; e.preventDefault(); return; } if (state === 'start' && boardOpen) { boardScroll += e.deltaY; e.preventDefault(); return; } if (state === 'start' && !trainOpen && !menu.page && !statsOpen && !boardOpen && !settingsOpen) { menu.msT += e.deltaY; e.preventDefault(); return; } if (state === 'start' && menu.page && !statsOpen) { menu.scroll += e.deltaY * 1.5; e.preventDefault(); return; } if (statsOpen) { statsScroll += e.deltaY * 1.5; e.preventDefault(); } }, { passive: false });   // v0.39.0: przewijanie statystyk kółkiem
 // Pauza automatycznie, gdy aplikacja/karta przechodzi w tło
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') paused = true; });
+window.addEventListener('keyup', e => { if (state === 'sm' && SMG) SMG.key(e.key, false); });   // v0.102.0
 window.addEventListener('keydown', e => {
   SFX.unlock();
   if (state === 'loading') return;                            // v0.40.0
   if (consentOpen) { if (e.code === 'Escape') consentDecline(); return; }   // v0.45.0
   if (e.code === 'KeyM') { SFX.toggleMute(); return; }   // M: wycisz / włącz cały dźwięk
+  if (state === 'sm' && SMG) { if (e.code === 'Escape' || e.code === 'KeyP') { if (!SMG.over) smPause = !smPause; return; } SMG.key(e.key, true); return; }   // v0.102.0
   if (state === 'bgtest' && e.code === 'Escape') { state = 'start'; BG.setOnly(null); return; }
   if (state === 'start' && hint && hint.menu) { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') hint = null; return; }   // v0.49.0
   if (state === 'start' && premiumOpen) { if (e.code === 'Escape') premiumOpen = false; return; }
@@ -8046,6 +8063,493 @@ window.addEventListener('keydown', e => {
 
 // ---------- pętla ----------
 let last = performance.now();
+// ===== v0.102.0: BETA „Statek matka” – przelot nad czerwonym statkiem (z makiety koncepcji, grafiki z ideogram.ai w folderze sm/) =====
+// Osobny tryb z menu „Nowa gra”: własny świat 900 × H (H z wysokości ramki), ruch po całej planszy, wieżyczki, włazy, eskadry.
+// Z gry bierze: ramkę, pasek, statek gracza, dźwięki, muzykę, pauzę. Bez rankingów, osiągnięć i kapsuł.
+function SM_make(H0) {
+  // v0.102.1: move(p, mouse) – mysz: statek za kursorem bez trzymania przycisku (jak w kampanii); palec: przeciąganie
+  const W = 900; let H = H0, END_Y = 1e9;
+  const api = { over: null, update: dt => update(dt), draw: () => draw(), setH(h) { H = h; },
+    get score() { return score; }, get lives() { return P.lives; }, get progress() { return clamp(scroll / END_Y, 0, 1); },
+    down(p) { drag = { dx: P.x - p.x, dy: P.y - p.y }; }, move(p, mouse) { if (mouse) { P.tx = p.x; P.ty = p.y; return; } if (!drag) return; P.tx = p.x + drag.dx; P.ty = p.y + drag.dy; }, up() { drag = null; }, key(k, v) { keys[k] = v; } };
+
+const COL = { ship: '#3fd0ff', fighter: '#ff3b47', diveA: '#ab5aff', text: '#e8eefc', muted: '#8590a8', ember: '#ff8a1f', enemyShot: '#ffe11a' };
+// strefa 1 (rufa, A1: kafle 16:9), strefa 2 (pancerz, A2: kafle 1:1), strefa 3 (hangary, A3: 9:16); kolejność od rufy
+const TILES = [['s0.webp', 1769 / 1536, 1], ['k4', 1455 / 2576], ['k1', 1455 / 2576], ['k3', 1455 / 2576], ['k2', 1455 / 2576], ['m1', 1], ['m2', 1], ['m3', 1], ['m4', 1], ['h1', 2752 / 1536], ['h2', 2752 / 1536], ['h3', 2752 / 1536], ['b1', 2720 / 1536], ['b3.webp', 2720 / 1536, 1], ['b4.webp', 2720 / 1536 * 0.645, 1, 0.645], [null, 1.6]]
+  .map(([n, r, noSeam, wf]) => { if (!n) return { img: null, r, noSeam: 1 }; const i = new Image(); i.src = 'sm/' + (n.includes('.') ? n : n + '.jpg'); return { img: i, r, noSeam, wf: wf || 1, name: n };   // b4 – szpic dziobu (E1), węższy: pasuje do szyi kafla b3   // strefa 4 (dziób, A4); b3 – koniec statku (przezroczyste tło = kosmos); null – przerwa przed powtórką makiety
+  });
+const HULL_W = W * 1.25;                    // kadłub szerszy niż ekran – widać, że statek jest ogromny
+let acc = 0; for (const t of TILES) { t.h = HULL_W * t.r; t.y0 = acc; acc += t.h; }
+const LOOP_H = acc;                          // długość całego zestawu (w makiecie zapętlony)
+const SCROLL = 70;                          // px/s – tempo przelotu
+let scroll = -1100;                             // ile kadłuba już przeleciało (w px)
+
+// ---------- wieżyczki: pozycja w układzie kadłuba (x względem ekranu, y = odległość od startu) ----------
+const TUR = [];
+const HP = { twin: 6, heavy: 14, rocket: 9, spiral: 8 };
+function addTurret(x, y, kind) { TUR.push({ x, y, kind, hp: HP[kind], hp0: HP[kind], ang: Math.PI / 2, cd: 1 + Math.random(), dead: false, flash: 0, load: 4 }); }
+for (let k = 0; k < 40; k++) {
+  const base = 900 + k * 620;
+  if (k % 3 === 0) { addTurret(170, base, 'twin'); addTurret(730, base + 60, 'spiral'); }
+  else if (k % 3 === 1) addTurret(450, base, 'heavy');
+  else { addTurret(250, base, 'rocket'); addTurret(660, base + 240, 'twin'); }
+}
+// nie stawiaj wieżyczek nad kosmosem (koniec statku i przerwa przed powtórką makiety)
+{ const endT = TILES.find(t => t.name === 'b3.webp'), cut = endT.y0 + endT.h * 0.5; for (let i = TUR.length - 1; i >= 0; i--) { const yy = TUR[i].y % LOOP_H; if (yy > cut) TUR.splice(i, 1); } }
+const DECALS = [];
+// włazy w strefie hangarów (E3): gdy wjadą na ekran, otwierają się i wypuszczają 3 myśliwce, które startują z pokładu i od razu atakują
+const HATCH = []; for (const t of TILES) if (/^h\d/.test(t.name || '')) for (const [fx, fy] of [[0.3, 0.35], [0.7, 0.7]]) HATCH.push({ x: W * fx, y: t.y0 + t.h * fy, open: 0, n: 0, cd: 0, lap: -1 });
+const hatchImg = new Image(); hatchImg.src = 'sm/hatch.png';                          // ślady zniszczeń na kadłubie
+
+// ---------- gracz ----------
+const P = { x: W / 2, y: H - 260, tx: W / 2, ty: H - 260, cd: 0, inv: 2, lives: 3, alive: true, respawn: 0 };
+let score = 0;
+const shots = [], eshots = [], parts = [], rockets = [], smoke = [];
+// rakiety naprowadzane: skręcają za graczem z ograniczoną szybkością, po czasie się wypalają; można je zestrzelić
+const RK = { speed: 430, turn: 2.3, life: 4.8, salvo: 2, cd: 4.2, reload: 3.5, tip: 72 };
+const SP = { spin: 1.1, step: 0.22, on: 2.4, off: 2.2, v: 300, tip: 54 };   // działo wirujące (B4)
+
+// ---------- eskadra ----------
+const FL = [];                              // myśliwce
+let waveT = 3, waveN = 0;
+const SIDES = ['left', 'right', 'top'];
+function spawnWave() {
+  const side = SIDES[waveN % 3]; waveN++;
+  const cols = 6, rows = 2, gx = 110, gy = 95, ox = W / 2 - (cols - 1) * gx / 2, oy = 230;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const i = r * cols + c, delay = i * 0.16;
+    let sx, sy;
+    if (side === 'left') { sx = -60; sy = 520 + r * 60; }
+    else if (side === 'right') { sx = W + 60; sy = 520 + r * 60; }
+    else { sx = W / 2 + (c - 2.5) * 40; sy = -60; }
+    FL.push({ st: 'enter', t: -delay, sx, sy, x: sx, y: sy, fx: ox + c * gx, fy: oy + r * gy, hp: 1, side, life: 0, dives: 0 });
+  }
+}
+function bez(a, b, c, t) { const u = 1 - t; return u * u * a + 2 * u * t * b + t * t * c; }
+
+// ---------- sterowanie: dotyk / mysz – statek leci do palca (z przesunięciem, żeby palec go nie zasłaniał); klawisze strzałek/WASD ----------
+let drag = null; const keys = {};
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function boom(x, y, n, col, sp = 260) { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = sp * (0.3 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0.5 + Math.random() * 0.5, col }); } }
+function hitPlayer() {
+  if (P.inv > 0 || !P.alive) return;
+  boom(P.x, P.y, 40, COL.ship, 380); P.alive = false; P.respawn = 1.6; P.lives--; SFX.play('lose');
+}
+
+function update(dt) {
+  scroll += SCROLL * dt;
+  if (scroll > END_Y) { api.over = 'win'; return; }                // przelot zakończony – za dziobem
+  // gracz
+  if (keys.ArrowLeft || keys.a) P.tx -= 700 * dt; if (keys.ArrowRight || keys.d) P.tx += 700 * dt;
+  if (keys.ArrowUp || keys.w) P.ty -= 700 * dt; if (keys.ArrowDown || keys.s) P.ty += 700 * dt;
+  P.tx = clamp(P.tx, 40, W - 40); P.ty = clamp(P.ty, 120, H - 90);
+  if (P.alive) {
+    P.x += (P.tx - P.x) * Math.min(1, dt * 14); P.y += (P.ty - P.y) * Math.min(1, dt * 14);
+    P.inv = Math.max(0, P.inv - dt); P.cd -= dt;
+    if (P.cd <= 0) { P.cd = 0.16; shots.push({ x: P.x, y: P.y - 40 }); if ((P.sn = (P.sn || 0) + 1) % 2) SFX.play('shot'); }
+  } else if ((P.respawn -= dt) <= 0) {
+    if (P.lives <= 0) { api.over = 'lose'; return; }
+    P.alive = true; P.inv = 2.5; P.x = P.tx = W / 2; P.y = P.ty = H - 260;
+  }
+  for (const s of shots) s.y -= 1500 * dt;
+  // wieżyczki (pozycja na ekranie: y = H - (t.y - scroll))
+  for (const t of TUR) {
+    const sy = H - (t.y - scroll); t.sy = sy; if (sy < -80 || sy > H + 80) continue;
+    if (t.dead) { if (Math.random() < dt * 2.5) smoke.push({ x: t.x + (Math.random() - 0.5) * 30, y: sy + (Math.random() - 0.5) * 30, t: 1.1, r: 5 }); continue; }   // rozbita: tylko dymi
+    const want = Math.atan2(P.y - sy, P.x - t.x);
+    let d = want - t.ang; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    if (t.kind === 'spiral') t.ang += SP.spin * dt;                 // działo wirujące: kręci się stale
+    else if (t.kind !== 'rocket') t.ang += clamp(d, -1.6 * dt, 1.6 * dt);
+    t.flash = Math.max(0, t.flash - dt); t.load = Math.min(4, t.load + dt * 1.2);
+    if (t.kind === 'rocket') { t.rails = t.rails || Array(8).fill(1); for (let k = 0; k < 8; k++) t.rails[k] = Math.min(1, t.rails[k] + dt / RK.reload); }
+    if (t.kind === 'spiral') {                                       // seria spiralna: 6 luf, co SP.step s, przez SP.on s, potem przerwa SP.off s
+      t.ph = (t.ph || 0) + dt; const cyc = SP.on + SP.off;
+      if (sy > 40 && sy < H - 120 && t.ph % cyc < SP.on && (t.sc = (t.sc || 0) - dt) <= 0) { t.sc = SP.step;
+        for (let k = 0; k < 6; k++) { const a = t.ang + k * Math.PI / 3; eshots.push({ x: t.x + Math.cos(a) * SP.tip, y: sy + Math.sin(a) * SP.tip, vx: Math.cos(a) * SP.v, vy: Math.sin(a) * SP.v + SCROLL }); } }
+    }
+    if (sy > 40 && sy < H - 120 && P.alive && (t.cd -= dt) <= 0) {
+      const v = t.kind === 'heavy' ? 380 : 470, L = t.kind === 'heavy' ? 102 : 52;
+      if (t.kind === 'spiral') t.cd = 1;
+      else if (t.kind === 'rocket') { t.cd = RK.cd; t.load = 0;      // 2 rakiety z prowadnic najbliżej kierunku na gracza (z 8 promieniście)
+        const want8 = Math.atan2(P.y - sy, P.x - t.x), order = [...Array(8).keys()].filter(k => t.rails[k] >= 1)
+          .sort((a, b) => Math.abs(Math.atan2(Math.sin(want8 - a * Math.PI / 4), Math.cos(want8 - a * Math.PI / 4))) - Math.abs(Math.atan2(Math.sin(want8 - b * Math.PI / 4), Math.cos(want8 - b * Math.PI / 4))));
+        for (const k of order.slice(0, RK.salvo)) { const a = k * Math.PI / 4; t.rails[k] = 0;
+          rockets.push({ x: t.x + Math.cos(a) * RK.tip, y: sy + Math.sin(a) * RK.tip, a, v: 160, t: 0 }); } SFX.play('enemyShot'); }
+      else if (t.kind === 'heavy') { t.cd = 2.2; for (const o of [-0.18, 0, 0.18]) eshots.push({ x: t.x + Math.cos(t.ang) * L, y: sy + Math.sin(t.ang) * L, vx: Math.cos(t.ang + o) * v, vy: Math.sin(t.ang + o) * v + SCROLL, big: true }); }
+      else { t.cd = 1.7; for (const o of [-12, 12]) { const nx = -Math.sin(t.ang) * o, ny = Math.cos(t.ang) * o; eshots.push({ x: t.x + Math.cos(t.ang) * L + nx, y: sy + Math.sin(t.ang) * L + ny, vx: Math.cos(t.ang) * v, vy: Math.sin(t.ang) * v + SCROLL }); } }
+    }
+    for (const s of shots) if (!s.hit && Math.hypot(s.x - t.x, s.y - sy) < (t.kind === 'heavy' ? 74 : t.kind === 'rocket' ? 64 : t.kind === 'spiral' ? 54 : 56)) {
+      s.hit = true; t.hp--; t.flash = 0.08;
+      if (t.hp <= 0) { t.dead = true; score += t.kind === 'heavy' ? 300 : t.kind === 'rocket' ? 200 : t.kind === 'spiral' ? 180 : 120; boom(t.x, sy, 50, COL.ember, 320); crackUp(t); SFX.play('kill'); }
+    }
+  }
+  // eskadra
+  for (const hh of HATCH) {
+    const lap = Math.floor((scroll + H) / LOOP_H), yy = hh.y + lap * LOOP_H, sy = H - (yy - scroll); hh.sy = sy;
+    if (hh.lap !== lap) { hh.lap = lap; hh.open = 0; hh.n = 0; hh.cd = 0; }
+    if (sy > 150 && sy < H * 0.55 && hh.n < 3) { hh.open = Math.min(1, hh.open + dt * 2.5); if (hh.open >= 1 && (hh.cd -= dt) <= 0) { hh.cd = 0.7; hh.n++;
+      FL.push({ st: 'launch', t: 0, x: hh.x, y: sy, fx: hh.x, fy: sy, hp: 1, side: hh.x < W / 2 ? 'left' : 'right', life: 0, dives: 0, solo: true, sc: 0.35, h: -Math.PI / 2 }); } }
+  }
+  if ((waveT -= dt) <= 0 && FL.every(f => f.solo)) { spawnWave(); waveT = 4; }
+  const swayX = Math.sin(performance.now() / 900) * 40;
+  for (const f of FL) {
+    f.t += dt; f.life += dt; if (f.t < 0) continue;
+    if (f.st === 'launch') {                                         // start z pokładu: rośnie (wznosi się), jedzie z kadłubem i wylatuje w górę
+      f.y += (SCROLL - 140 * Math.min(1, f.t)) * dt; f.sc = 0.35 + 0.65 * Math.min(1, f.t / 1.2);
+      if (f.t >= 1.2) { f.st = 'dive'; f.t = 0; f.p0 = { x: f.x, y: f.y }; f.p1 = { x: P.x + (Math.random() - 0.5) * 200, y: P.y + 120 }; f.shot = false; }
+    } else
+    if (f.st === 'enter') {
+      const T = Math.min(1, f.t / 1.6), cx = f.side === 'top' ? f.fx : W / 2, cy = f.side === 'top' ? 700 : 300;
+      f.x = bez(f.sx, cx, f.fx + swayX, T); f.y = bez(f.sy, cy, f.fy, T);
+      if (T >= 1) { f.st = 'form'; f.t = 0; f.next = 1.5 + Math.random() * 3; }
+    } else if (f.st === 'form') {
+      f.x += (f.fx + swayX - f.x) * Math.min(1, dt * 5); f.y += (f.fy - f.y) * Math.min(1, dt * 5);
+      if (f.t > f.next) {
+        if (f.dives >= 2 || f.life > 22) { f.st = 'exit'; f.t = 0; f.ex = f.x < W / 2 ? -80 : W + 80; }
+        else { f.st = 'dive'; f.t = 0; f.dives++; f.p0 = { x: f.x, y: f.y }; f.p1 = { x: P.x + (Math.random() - 0.5) * 200, y: P.y + 120 }; f.shot = false; }
+      }
+    } else if (f.st === 'dive') {
+      const T = Math.min(1, f.t / 2.0);
+      const side = f.p0.x < W / 2 ? -1 : 1;
+      f.x = bez(f.p0.x, f.p0.x + side * 260, f.p1.x, T); f.y = bez(f.p0.y, f.p0.y + 420, f.p1.y, T);
+      if (!f.shot && T > 0.35) { f.shot = true; const a = Math.atan2(P.y - f.y, P.x - f.x); eshots.push({ x: f.x, y: f.y + 20, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520 }); }
+      if (T >= 1) { if (f.solo) { f.st = 'exit'; f.t = 0; f.ex = f.x < W / 2 ? -80 : W + 80; } else { f.st = 'back'; f.t = 0; f.p0 = { x: f.x, y: f.y }; } }
+    } else if (f.st === 'back') {          // wraca do szyku od góry (zawraca łukiem, nie wylatuje dołem)
+      const T = Math.min(1, f.t / 1.8);
+      f.x = bez(f.p0.x, f.p0.x < W / 2 ? -40 : W + 40, f.fx + swayX, T); f.y = bez(f.p0.y, f.p0.y - 700, f.fy, T);
+      if (T >= 1) { f.st = 'form'; f.t = 0; f.next = 2 + Math.random() * 3; }
+    } else if (f.st === 'exit') {
+      f.x += (f.ex - f.x) * Math.min(1, dt * 1.5); f.y -= 120 * dt;
+      if (f.x < -60 || f.x > W + 60) f.gone = true;
+    }
+    // kurs (nos w kierunku lotu; w szyku – w dół) i obrót wokół własnej osi w początkowej fazie nurkowania (2 razy)
+    const mx = f.x - (f.px ?? f.x), my = f.y - (f.py ?? f.y); f.px = f.x; f.py = f.y;
+    const want = f.st === 'form' || Math.hypot(mx, my) < 0.3 ? Math.PI / 2 : Math.atan2(my, mx);
+    if (f.h === undefined) f.h = want; let dh = want - f.h; while (dh > Math.PI) dh -= 6.283; while (dh < -Math.PI) dh += 6.283; f.h += dh * Math.min(1, dt * 8);
+    f.roll = f.st === 'dive' && f.t < 1.0 ? f.t / 1.0 * 4 * Math.PI : 0;
+    const wk = Math.max(0.3, Math.abs(Math.cos(f.roll)));        // w trakcie obrotu myśliwiec jest „cieńszy” – trudniej trafić
+    for (const s of shots) if (!s.hit && Math.abs(s.x - f.x) < 34 * wk && Math.abs(s.y - f.y) < 30) { s.hit = true; f.gone = true; SFX.play('kill'); score += f.st === 'dive' ? 100 : 50; boom(f.x, f.y, 24, COL.fighter); }
+    if (P.alive && f.st !== 'launch' && Math.hypot(P.x - f.x, P.y - f.y) < 46) { f.gone = true; boom(f.x, f.y, 24, COL.fighter); hitPlayer(); }
+  }
+  for (let i = FL.length - 1; i >= 0; i--) if (FL[i].gone) FL.splice(i, 1);
+  // rakiety
+  for (const r of rockets) {
+    r.t += dt; r.v = Math.min(RK.speed, r.v + 600 * dt);
+    if (P.alive && r.t > 0.25) { const want = Math.atan2(P.y - r.y, P.x - r.x); let d = want - r.a; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; r.a += clamp(d, -RK.turn * dt, RK.turn * dt); }
+    r.x += Math.cos(r.a) * r.v * dt; r.y += Math.sin(r.a) * r.v * dt;
+    if ((r.st = (r.st || 0) + dt) > 0.03) { r.st = 0; smoke.push({ x: r.x - Math.cos(r.a) * 18, y: r.y - Math.sin(r.a) * 18, t: 0.9, r: 6 }); }
+    if (r.t > RK.life) { r.gone = true; boom(r.x, r.y, 14, COL.ember, 180); continue; }
+    for (const s of shots) if (!s.hit && Math.hypot(s.x - r.x, s.y - r.y) < 22) { s.hit = true; r.gone = true; score += 25; boom(r.x, r.y, 16, COL.ember, 220); }
+    if (!r.gone && P.alive && Math.hypot(P.x - r.x, P.y - r.y) < 28) { r.gone = true; boom(r.x, r.y, 20, COL.ember, 260); hitPlayer(); }
+  }
+  filt(rockets, r => !r.gone && r.x > -100 && r.x < W + 100 && r.y > -100 && r.y < H + 100);
+  for (const m of smoke) { m.t -= dt; m.r += 16 * dt; m.y += SCROLL * dt; } filt(smoke, m => m.t > 0);
+  // pociski wroga
+  for (const e of eshots) { e.x += e.vx * dt; e.y += e.vy * dt; if (P.alive && Math.hypot(e.x - P.x, e.y - P.y) < (e.big ? 26 : 20)) { e.hit = true; hitPlayer(); } }
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt + SCROLL * dt; p.vx *= 0.96; p.vy *= 0.96; p.t -= dt; }
+  filt(shots, s => !s.hit && s.y > -40); filt(eshots, e => !e.hit && e.x > -40 && e.x < W + 40 && e.y > -40 && e.y < H + 40); filt(parts, p => p.t > 0);
+}
+function filt(a, f) { let j = 0; for (const x of a) if (f(x)) a[j++] = x; a.length = j; }
+
+// ---------- rysowanie ----------
+function draw() {
+  ctx.fillStyle = '#070b18'; ctx.fillRect(0, 0, W, H);
+  drawHull(); drawDecals(); drawHatches(); drawTurrets();
+  ctx.fillStyle = 'rgba(7,11,24,0.32)'; ctx.fillRect(0, 0, W, H);
+  drawFlames();   // v2: cały statek (kadłub + wieżyczki) przyciemniony mocniej – gra na pierwszym planie
+  for (const e of eshots) { ctx.fillStyle = e.big ? COL.ember : COL.enemyShot; ctx.beginPath(); ctx.arc(e.x, e.y, e.big ? 11 : 7, 0, 7); ctx.fill(); }
+  for (const m of smoke) { ctx.globalAlpha = m.t * 0.45; ctx.fillStyle = '#b9a9ad'; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+  for (const r of rockets) drawRocket(r);
+  // cienie myśliwców na kadłubie – pokazują, że lecą nad statkiem
+  for (const f of FL) if (f.t >= 0) drawFighter(f, true);
+  if (P.alive) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; shipPath(P.x + 26, P.y + 40, 0.9); ctx.fill(); }
+  for (const f of FL) if (f.t >= 0) drawFighter(f, false);
+  ctx.fillStyle = COL.ship; for (const s of shots) ctx.fillRect(s.x - 3, s.y - 16, 6, 24);
+  if (P.alive && !(P.inv > 0 && Math.floor(P.inv * 10) % 2)) drawShip(P.x, P.y + 4, 78, 70);   // statek gracza jak w kampanii
+  for (const p of parts) { ctx.globalAlpha = Math.min(1, p.t * 2); ctx.fillStyle = p.col; ctx.fillRect(p.x - 4, p.y - 4, 8, 8); } ctx.globalAlpha = 1;
+}
+let FLAMES = [];
+const rkImg = new Image(); rkImg.src = 'sm/rk.png';
+const seamImg = new Image(); seamImg.src = 'sm/seam.jpg';
+function drawFlames() {                                             // płomienie 5 dysz rufy: migoczące, wydłużone w dół
+  const now = performance.now() / 1000;
+  for (const [x0, y0, w, h] of FLAMES) for (const [fx, k] of [[185, 0], [475, 1], [765, 2], [1056, 3], [1341, 4]]) {
+    const x = x0 + w * fx / 1536, y = y0 + h * 1745 / 1769, fl = 1 + 0.15 * Math.sin(now * 23 + k * 1.7) + 0.1 * Math.sin(now * 41 + k), L = w * 0.16 * fl, R0 = w * 0.055;
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, L / R0);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R0); g.addColorStop(0, 'rgba(255,250,230,0.95)'); g.addColorStop(0.25, 'rgba(255,190,90,0.85)'); g.addColorStop(0.6, 'rgba(255,100,40,0.45)'); g.addColorStop(1, 'rgba(255,60,30,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R0, 0, Math.PI); ctx.fill(); ctx.restore();
+  }
+  FLAMES = [];
+}
+function drawHatches() {
+  if (!hatchImg.complete) return;
+  for (const hh of HATCH) { if (!hh.open || hh.sy < -120 || hh.sy > H + 120) continue; const w = 150 * (0.6 + 0.4 * hh.open), h2 = w * 781 / 747;
+    ctx.globalAlpha = hh.open; ctx.drawImage(hatchImg, hh.x - w / 2, hh.sy - h2 / 2, w, h2); ctx.globalAlpha = 1; }
+}
+function drawHull() {
+  const x0 = (W - HULL_W) / 2;
+  // kafle od dołu ekranu w górę; kafel i zaczyna się na „wysokości” i*TILE_H kadłuba
+  const lap0 = Math.floor(scroll / LOOP_H);
+  for (let lap = lap0; lap <= lap0 + 1; lap++) for (const t of TILES) {
+    const yb = H - (lap * LOOP_H + t.y0 - scroll), TILE_H = t.h;   // dolna krawędź kafla
+    if (yb < -20 || yb - TILE_H > H + 20) continue;
+    const img = t.img; if (!img) continue;
+    const tw = HULL_W * t.wf; if (img.complete && img.naturalWidth) ctx.drawImage(img, W / 2 - tw / 2, yb - TILE_H - (t.wf < 1 ? 3 : 0), tw, TILE_H + (t.wf < 1 ? 4 : 0));
+    else { ctx.fillStyle = '#5a1826'; ctx.fillRect(x0, yb - TILE_H, HULL_W, TILE_H); }
+    if (t.name === 's0.webp') { FLAMES.push([x0, yb - TILE_H, HULL_W, TILE_H]); continue; }   // rufa (E2): płomienie z dysz rysowane później, na wierzchu
+    if (t.noSeam) continue;
+    // łączenie kafli: belka konstrukcyjna z nitami
+    if (seamImg.complete && seamImg.naturalWidth) { const sw = seamImg.naturalWidth * 52 / seamImg.naturalHeight; for (let x = x0; x < x0 + HULL_W; x += sw) ctx.drawImage(seamImg, x, yb - 26, sw + 1, 52); }   // łącznik E4
+    else { ctx.fillStyle = '#3a0c16'; ctx.fillRect(x0, yb - 14, HULL_W, 28); }
+  }
+  // lekkie przyciemnienie – kadłub jest „pod” grą, myśliwce i strzały mają być czytelne
+  ctx.fillStyle = 'rgba(7,11,24,0.3)'; ctx.fillRect(0, 0, W, H);
+}
+function rnd(seed) { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+function drawDecals() {
+  for (const d of DECALS) {
+    const sy = H - (d.y - scroll); if (sy < -150 || sy > H + 150) continue;
+    const R = rnd(d.seed);
+    let g = ctx.createRadialGradient(d.x, sy, 0, d.x, sy, d.r * 1.5); g.addColorStop(0, 'rgba(0,0,0,0.85)'); g.addColorStop(0.6, 'rgba(20,4,8,0.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(d.x, sy, d.r * 1.5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#050205'; ctx.beginPath();
+    for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, r = d.r * (0.55 + R() * 0.35); ctx.lineTo(d.x + Math.cos(a) * r, sy + Math.sin(a) * r); }
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = COL.ember; ctx.lineWidth = 3; ctx.shadowColor = COL.ember; ctx.shadowBlur = 14;
+    for (let k = 0; k < 5; k++) { const a = R() * 6.283, r0 = d.r * 0.5, r1 = d.r * (1 + R() * 0.6); ctx.beginPath(); ctx.moveTo(d.x + Math.cos(a) * r0, sy + Math.sin(a) * r0); ctx.lineTo(d.x + Math.cos(a + 0.15) * (r0 + r1) / 2, sy + Math.sin(a + 0.15) * (r0 + r1) / 2); ctx.lineTo(d.x + Math.cos(a) * r1, sy + Math.sin(a) * r1); ctx.stroke(); }
+    ctx.shadowBlur = 0;
+  }
+}
+// v2: wieżyczki w stylu kadłuba – karmazynowy metal, fazowane krawędzie oświetlone z lewej-góry, czarne szczeliny, nity, czerwone diody
+const HC = { mid: [120, 32, 58], dark: [64, 16, 30], light: [190, 84, 116], seam: '#140608', led: '#ff2a3a' };
+const LIGHT = { x: -0.6, y: -0.8 };
+function shade(c, k) { return `rgb(${c.map(v => Math.round(clamp(v * k, 0, 255))).join(',')})`; }
+function octPts(cx, cy, r, n = 8, rot = Math.PI / 8) { const a = []; for (let k = 0; k < n; k++) { const t = rot + k / n * 6.283; a.push([cx + Math.cos(t) * r, cy + Math.sin(t) * r]); } return a; }
+function rectPts(cx, cy, w, h, ch, ang) {     // prostokąt ze ściętymi rogami, obrócony o ang
+  const P0 = [[-w / 2 + ch, -h / 2], [w / 2 - ch, -h / 2], [w / 2, -h / 2 + ch], [w / 2, h / 2 - ch], [w / 2 - ch, h / 2], [-w / 2 + ch, h / 2], [-w / 2, h / 2 - ch], [-w / 2, -h / 2 + ch]];
+  const c = Math.cos(ang), s = Math.sin(ang); return P0.map(([x, y]) => [cx + x * c - y * s, cy + x * s + y * c]);
+}
+function inset(pts, d) { const n = pts.length, cx = pts.reduce((a, p) => a + p[0], 0) / n, cy = pts.reduce((a, p) => a + p[1], 0) / n; return pts.map(([x, y]) => { const L = Math.hypot(x - cx, y - cy) || 1; return [x - (x - cx) / L * d, y - (y - cy) / L * d]; }); }
+function path(pts) { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); }
+// płyta z fazą: obrys-szczelina, faza (jasność wg kierunku krawędzi względem światła), płaska góra
+function bevel(pts, bw, col, top = 1) {
+  path(inset(pts, -3)); ctx.fillStyle = HC.seam; ctx.fill();
+  const inn = inset(pts, bw), n = pts.length;
+  for (let k = 0; k < n; k++) {
+    const a = pts[k], b = pts[(k + 1) % n], c = inn[(k + 1) % n], d = inn[k];
+    const ex = b[0] - a[0], ey = b[1] - a[1], L = Math.hypot(ex, ey) || 1, nx = ey / L, ny = -ex / L;   // normalna na zewnątrz (pkty zgodnie z zegarem)
+    const lit = nx * LIGHT.x + ny * LIGHT.y;
+    ctx.fillStyle = shade(col, 0.95 + lit * 0.5);
+    path([a, b, c, d]); ctx.fill();
+  }
+  path(inn); ctx.fillStyle = shade(col, top); ctx.fill();
+  return inn;
+}
+function rivets(pts, r = 2.2, step = 1) { ctx.fillStyle = shade(HC.light, 0.9); pts.forEach(([x, y], i) => { if (i % step) return; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }); }
+function led(x, y, r) { const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, 'rgba(255,60,70,0.9)'); g.addColorStop(1, 'rgba(255,40,60,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 3, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd0d4'; ctx.beginPath(); ctx.arc(x, y, r * 0.6, 0, 7); ctx.fill(); ctx.fillStyle = HC.led; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+function barrel(x0, y0, ang, len, w) {   // lufa: walec z cieniowaniem w poprzek i pierścieniami
+  ctx.save(); ctx.translate(x0, y0); ctx.rotate(ang);
+  ctx.fillStyle = HC.seam; ctx.fillRect(-2, -w / 2 - 2, len + 4, w + 4);
+  const g = ctx.createLinearGradient(0, -w / 2, 0, w / 2); g.addColorStop(0, shade(HC.light, 0.75)); g.addColorStop(0.35, shade(HC.mid, 1.05)); g.addColorStop(1, shade(HC.dark, 0.7));
+  ctx.fillStyle = g; ctx.fillRect(0, -w / 2, len, w);
+  ctx.fillStyle = HC.seam; for (const f of [0.35, 0.7]) ctx.fillRect(len * f, -w / 2, 3, w);
+  ctx.fillStyle = shade(HC.dark, 0.6); ctx.fillRect(len - 8, -w / 2 - 2, 8, w + 4); ctx.fillStyle = '#050102'; ctx.beginPath(); ctx.arc(len, 0, w * 0.28, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function drawRocket(r) {
+  ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.a); ctx.scale(1.4, 1.4);
+  const fl = 10 + Math.random() * 8;                                   // płomień
+  ctx.fillStyle = 'rgba(255,138,31,0.9)'; ctx.beginPath(); ctx.moveTo(-14, -5); ctx.lineTo(-14 - fl, 0); ctx.lineTo(-14, 5); ctx.fill();
+  ctx.fillStyle = '#ffe11a'; ctx.beginPath(); ctx.moveTo(-14, -2.5); ctx.lineTo(-14 - fl * 0.5, 0); ctx.lineTo(-14, 2.5); ctx.fill();
+  if (rkImg.complete && rkImg.naturalWidth) { ctx.save(); ctx.translate(3, 0); ctx.rotate(Math.PI / 2); ctx.drawImage(rkImg, -6.5, -22, 13, 44); ctx.restore(); }   // rakieta E5
+  else { ctx.fillStyle = '#6b717b'; ctx.fillRect(-14, -5, 24, 10); ctx.fillStyle = '#ff2a3a'; ctx.beginPath(); ctx.moveTo(10, -5); ctx.lineTo(20, 0); ctx.lineTo(10, 5); ctx.fill(); }
+  ctx.restore();
+  // ostrzegawczy pierścień – rakieta namierza
+  if (Math.floor(r.t * 6) % 2 === 0) { ctx.strokeStyle = 'rgba(255,60,70,0.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(r.x, r.y, 26, 0, 7); ctx.stroke(); }
+}
+function drawLauncher(t, sy) {
+  const x = t.x, A = t.ang, R0 = 52;
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; path(octPts(x + 10, sy + 12, R0 + 6)); ctx.fill();
+  let top = bevel(octPts(x, sy, R0 + 4), 7, HC.mid, 0.9); rivets(inset(top, 5), 2, 1);
+  bevel(octPts(x, sy, R0 * 0.74), 6, HC.mid, 1.0);
+  // głowica: skrzynia z 4 wyrzutniami (2×2), czerwone groty gdy załadowane
+  const body = rectPts(x, sy, 72, 62, 10, A); const bt = bevel(body, 6, HC.mid, 1.08);
+  const c = Math.cos(A), s = Math.sin(A);
+  for (const [u, v] of [[12, -14], [12, 14], [-10, -14], [-10, 14]]) {
+    const px = x + u * c - v * s, py = sy + u * s + v * c;
+    ctx.fillStyle = HC.seam; ctx.beginPath(); ctx.arc(px, py, 9, 0, 7); ctx.fill();
+    ctx.fillStyle = shade(HC.dark, 0.6); ctx.beginPath(); ctx.arc(px, py, 7, 0, 7); ctx.fill();
+    if (t.load >= 1.5 && !t.dead) { ctx.fillStyle = '#ff2a3a'; ctx.beginPath(); ctx.arc(px, py, 4, 0, 7); ctx.fill(); }
+  }
+  // dioda ostrzegawcza miga szybko tuż przed salwą
+  const warn = t.cd < 0.8 && t.sy > 40 && !t.dead; if (!warn || Math.floor(performance.now() / 90) % 2) tled(t, t.dead ? t.flk : 0, x - c * 30, sy - s * 30, 4);
+  if (t.dead) { wreck(t, x, sy, R0); return; }
+  if (t.flash > 0) { ctx.fillStyle = 'rgba(255,230,230,0.6)'; path(body); ctx.fill(); }
+  if (t.hp < t.hp0) { ctx.fillStyle = HC.seam; ctx.fillRect(x - 40, sy + R0 + 14, 80, 8); ctx.fillStyle = COL.ember; ctx.fillRect(x - 40, sy + R0 + 14, 80 * t.hp / t.hp0, 8); }
+}
+// ---- myśliwiec w stylu statku: płyty z fazą, czarne szczeliny, kabina, dwa silniki; kolor zawsze ten sam ----
+const FC = { top: [204, 40, 58], under: [120, 22, 36] };
+const F_SHAPE = [[32, 0], [4, 9], [-14, 30], [-23, 29], [-17, 9], [-22, 6], [-22, -6], [-17, -9], [-23, -29], [-14, -30], [4, -9]];
+function drawFighter(f, shadow) {
+  const h = f.h ?? Math.PI / 2, rc = Math.cos(f.roll || 0), c = Math.cos(h), s = Math.sin(h), k = 1.25;
+  const FS = SPR.f1;
+  if (FS) {                                                          // grafika D1 z ideogramu (nos w dół obrazka); obrót wokół osi = zwężenie w poprzek, spód ciemniejszy
+    const S0 = 94 * (f.sc || 1), so = f.sc || 1; ctx.save(); ctx.translate(f.x + (shadow ? 26 * so * so : 0), f.y + (shadow ? 40 * so * so : 0)); ctx.rotate(h - Math.PI / 2); ctx.scale(Math.max(0.08, Math.abs(rc)) * Math.sign(rc || 1), 1);
+    ctx.drawImage(shadow ? FS.shadow : rc < 0 ? FS.dark : FS.img, -S0 / 2, -S0 / 2, S0, S0); ctx.restore(); return;
+  }
+  const ox = shadow ? 26 : 0, oy = shadow ? 40 : 0;
+  const tp = ([u, v]) => { v *= rc; return [f.x + ox + (u * c - v * s) * k, f.y + oy + (u * s + v * c) * k]; };
+  let pts = F_SHAPE.map(tp); if (rc < 0) pts = pts.reverse();          // po przewrocie kolejność wierzchołków się odwraca
+  if (shadow) { ctx.fillStyle = 'rgba(0,0,0,0.38)'; path(pts); ctx.fill(); return; }
+  const col = rc >= 0 ? FC.top : FC.under;
+  const inn = bevel(pts, Math.max(1.5, 5 * Math.abs(rc)), col, 1.0);
+  if (Math.abs(rc) > 0.25) {
+    // linia płyt wzdłuż kadłuba myśliwca
+    ctx.strokeStyle = 'rgba(20,6,8,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); const a = tp([22, 0]), b = tp([-20, 0]); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
+    if (rc > 0) {                                                       // kabina tylko na grzbiecie
+      const cab = [[22, 0], [10, 5], [2, 4], [2, -4], [10, -5]].map(tp); path(cab); ctx.fillStyle = '#12060a'; ctx.fill();
+      ctx.fillStyle = 'rgba(255,170,180,0.55)'; path([[19, 0], [11, 3], [8, 2]].map(tp)); ctx.fill();
+    }
+  }
+  // silniki
+  for (const v of [-5, 5]) { const [ex, ey] = tp([-23, v]); const g = ctx.createRadialGradient(ex, ey, 0, ex, ey, 9); g.addColorStop(0, "rgba(255,200,120,0.9)"); g.addColorStop(0.4, "rgba(255,90,40,0.5)"); g.addColorStop(1, "rgba(255,60,40,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex, ey, 9, 0, 7); ctx.fill(); }
+}
+// ---- rozbite wieżyczki: pęknięcia, przygaszone, światła zgasłe, jedno mruga nieregularnie ----
+function crackUp(t) {
+  const R0 = t.kind === 'heavy' ? 66 : t.kind === 'rocket' ? 52 : 48; t.cracks = []; t.flk = Math.floor(Math.random() * 3); t.seed = Math.random() * 100;
+  for (let k = 0; k < 4; k++) {
+    let a = Math.random() * 6.283, r = 4 + Math.random() * 8, x = Math.cos(a) * r, y = Math.sin(a) * r; const L = [[x, y]];
+    for (let j = 0; j < 6 && r < R0 + 2; j++) { a += (Math.random() - 0.5) * 1.1; const st = R0 / 6 + Math.random() * 6; x += Math.cos(a) * st; y += Math.sin(a) * st; r = Math.hypot(x, y); L.push([x, y]); }
+    t.cracks.push(L);
+  }
+}
+function tled(t, idx, x, y, r) {
+  if (!t.dead) return led(x, y, r);
+  const n = performance.now() / 1000;
+  if (idx === t.flk && Math.sin(n * 23 + t.seed) * Math.sin(n * 7.3 + t.seed * 2) + Math.sin(n * 1.7 + t.seed) * 0.4 > 0.45) return led(x, y, r);
+  ctx.fillStyle = '#3a0c14'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();   // zgaszona dioda
+}
+function wreck(t, x, sy, R0, noScorch) {
+  if (!noScorch) { ctx.fillStyle = 'rgba(12,3,6,0.4)'; path(octPts(x, sy, R0 + 4)); ctx.fill(); }      // osmalona, przygaszona
+  for (const L of t.cracks) {
+    ctx.strokeStyle = 'rgba(255,150,160,0.25)'; ctx.lineWidth = 1.2; ctx.beginPath(); L.forEach(([u, v], i) => i ? ctx.lineTo(x + u + 1.5, sy + v + 1.5) : ctx.moveTo(x + u + 1.5, sy + v + 1.5)); ctx.stroke();
+    ctx.strokeStyle = '#0a0204'; ctx.lineWidth = 3.2; ctx.beginPath(); L.forEach(([u, v], i) => i ? ctx.lineTo(x + u, sy + v) : ctx.moveTo(x + u, sy + v)); ctx.stroke();
+  }
+}
+// ---- grafiki z ideogramu (B1): podstawa nieruchoma + obrotowa głowica; wersje przyciemnione i cień liczone raz ----
+const SPR = {};
+function loadSpr(name, src) { const i = new Image(); i.onload = () => {
+  const mk = (fn) => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); fn && fn(x, c); return c; };
+  SPR[name] = { img: mk(), dark: mk((x, c) => { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(10,3,5,0.5)'; x.fillRect(0, 0, c.width, c.height); }),
+    shadow: mk((x, c) => { x.globalCompositeOperation = 'source-in'; x.fillStyle = 'rgba(0,0,0,0.5)'; x.fillRect(0, 0, c.width, c.height); }) }; }; i.src = src; }
+loadSpr('t1b', 'sm/t1_base.png'); loadSpr('t1h', 'sm/t1_head.png'); loadSpr('t3b', 'sm/t3_base.png'); loadSpr('t3h', 'sm/t3_head.png'); loadSpr('t4b', 'sm/t4_base.png'); loadSpr('t4h', 'sm/t4_head.png'); loadSpr('t5b', 'sm/t5_base.png'); loadSpr('t5t', 'sm/t5_tips.png'); loadSpr('f1', 'sm/f1.png');
+const TS = { twin: { b: 't1b', h: 't1h', size: 124, led: 0.19, r: 54 }, heavy: { b: 't3b', h: 't3h', size: 230, led: 0.1, r: 72 }, spiral: { b: 't4b', h: 't4h', size: 136, led: 0, r: 55 } };   // rozmiar sprite'a na ekranie; dioda głowicy (ułamek, oś „do tyłu”); promień tarczy
+function drawSprTurret(t, sy) {
+  const T = TS[t.kind]; if (!T) return false; const B = SPR[T.b], Hh = SPR[T.h]; if (!B || !Hh) return false;
+  const S0 = T.size, x = t.x, dead = t.dead, ra = t.ang + Math.PI / 2;
+  ctx.drawImage(B.shadow, x - S0 / 2 + 10, sy - S0 / 2 + 12, S0, S0);
+  ctx.drawImage(dead ? B.dark : B.img, x - S0 / 2, sy - S0 / 2, S0, S0);
+  ctx.save(); ctx.translate(x, sy); ctx.rotate(ra);
+  ctx.drawImage(Hh.shadow, -S0 / 2 + 6, -S0 / 2 + 7, S0, S0);
+  ctx.drawImage(dead ? Hh.dark : Hh.img, -S0 / 2, -S0 / 2, S0, S0);
+  if (t.flash > 0 && !dead) { ctx.globalAlpha = 0.5; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(Hh.img, -S0 / 2, -S0 / 2, S0, S0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
+  ctx.restore();
+  if (dead) {
+    const v = T.led * S0, lx = x - Math.sin(ra) * v, ly = sy + Math.cos(ra) * v;   // dioda na głowicy (za lufami)
+    tled(t, t.flk, lx, ly, 3.5);
+    wreck(t, x, sy, T.r, true);
+  } else if (t.hp < t.hp0) { ctx.fillStyle = HC.seam; ctx.fillRect(x - 40, sy + T.r + 12, 80, 8); ctx.fillStyle = COL.ember; ctx.fillRect(x - 40, sy + T.r + 12, 80 * t.hp / t.hp0, 8); }
+  return true;
+}
+function drawRocketSprite(t, sy) {                                // wyrzutnia B5: nieruchoma, 8 prowadnic; wystrzelona rakieta znika z prowadnicy do przeładowania
+  const B = SPR.t5b, Tt = SPR.t5t; if (!B || !Tt) return false;
+  const S0 = 158, x = t.x, dead = t.dead;
+  ctx.drawImage(B.shadow, x - S0 / 2 + 10, sy - S0 / 2 + 12, S0, S0);
+  ctx.drawImage(dead ? B.dark : B.img, x - S0 / 2, sy - S0 / 2, S0, S0);
+  if (!dead) for (let k = 0; k < 8; k++) if (!t.rails || t.rails[k] >= 1) {
+    const a = k * Math.PI / 4; ctx.save(); ctx.beginPath(); ctx.moveTo(x, sy); ctx.arc(x, sy, S0, a - 0.35, a + 0.35); ctx.closePath(); ctx.clip();
+    ctx.drawImage(Tt.img, x - S0 / 2, sy - S0 / 2, S0, S0); ctx.restore(); }
+  if (t.flash > 0 && !dead) { ctx.globalAlpha = 0.45; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(B.img, x - S0 / 2, sy - S0 / 2, S0, S0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
+  const warn = t.cd < 0.8 && sy > 40 && !dead;                     // dioda na kopule (miga przed salwą)
+  const lx = x - S0 * 0.04, ly = sy - S0 * 0.03;
+  if (dead) tled(t, t.flk, lx, ly, 3.5); else if (warn && Math.floor(performance.now() / 90) % 2) led(lx, ly, 5);
+  if (dead) wreck(t, x, sy, 62, true);
+  else if (t.hp < t.hp0) { ctx.fillStyle = HC.seam; ctx.fillRect(x - 40, sy + 76, 80, 8); ctx.fillStyle = COL.ember; ctx.fillRect(x - 40, sy + 76, 80 * t.hp / t.hp0, 8); }
+  return true;
+}
+function drawTurrets() {
+  for (const t of TUR) {
+    const sy = t.sy; if (sy === undefined || sy < -120 || sy > H + 120) continue;
+    if (t.kind === 'rocket') { if (!drawRocketSprite(t, sy)) drawLauncher(t, sy); continue; }
+    if (drawSprTurret(t, sy)) continue;
+    const heavy = t.kind === 'heavy', R0 = heavy ? 66 : 48, x = t.x, A = t.ang;
+    // cień na kadłubie
+    ctx.fillStyle = 'rgba(0,0,0,0.45)'; path(octPts(x + 10, sy + 12, R0 + 6)); ctx.fill();
+    // podstawa: stopnie ośmiokątne
+    let top = bevel(octPts(x, sy, R0 + 4), 7, HC.mid, 0.9);
+    rivets(inset(top, 5), 2, 1);
+    top = bevel(octPts(x, sy, R0 * 0.78), 6, HC.mid, 1.0);
+    if (heavy) top = bevel(octPts(x, sy, R0 * 0.6), 5, HC.mid, 1.05);
+    for (const k of [0, 4]) { const [lx, ly] = octPts(x, sy, R0 - 6)[k + 1]; tled(t, k ? 1 : 0, lx, ly, 3.2); }
+    // lufy pod korpusem
+    const bl = heavy ? 82 : 62, bw = heavy ? 15 : 10, off = heavy ? 15 : 11;
+    for (const o of [-off, off]) barrel(x - Math.sin(A) * o + Math.cos(A) * 14, sy + Math.cos(A) * o + Math.sin(A) * 14, A, bl, bw);
+    // obrotowy korpus
+    const body = heavy ? rectPts(x, sy, 78, 66, 14, A) : rectPts(x, sy, 54, 46, 11, A);
+    const bt = bevel(body, heavy ? 7 : 6, HC.mid, 1.08);
+    path(inset(bt, heavy ? 10 : 8)); ctx.strokeStyle = shade(HC.dark, 0.9); ctx.lineWidth = 2; ctx.stroke();
+    tled(t, 2, x - Math.cos(A) * (heavy ? 22 : 15), sy - Math.sin(A) * (heavy ? 22 : 15), heavy ? 4 : 3);
+    if (t.dead) { wreck(t, x, sy, R0); continue; }
+    if (t.flash > 0) { ctx.fillStyle = 'rgba(255,230,230,0.6)'; path(body); ctx.fill(); }
+    if (t.hp < t.hp0) { ctx.fillStyle = HC.seam; ctx.fillRect(x - 40, sy + R0 + 14, 80, 8); ctx.fillStyle = COL.ember; ctx.fillRect(x - 40, sy + R0 + 14, 80 * t.hp / t.hp0, 8); }
+  }
+}
+function poly(n, r) { ctx.beginPath(); for (let k = 0; k < n; k++) { const a = k / n * 6.283 + Math.PI / n; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); }
+function tri(x, y, s, down) { ctx.beginPath(); if (down) { ctx.moveTo(x - s, y - s * 0.7); ctx.lineTo(x + s, y - s * 0.7); ctx.lineTo(x, y + s * 0.9); } ctx.closePath(); ctx.fill(); }
+function shipPath(x, y, k) { ctx.beginPath(); ctx.moveTo(x, y - 46 * k); ctx.lineTo(x + 38 * k, y + 30 * k); ctx.lineTo(x, y + 16 * k); ctx.lineTo(x - 38 * k, y + 30 * k); ctx.closePath(); }
+
+  { const T = TILES.find(t => t.name === 'b4.webp'); END_Y = T.y0 + T.h; }
+  return api;
+}
+let SMG = null, smPause = false;                                   // v0.102.0: gra „Statek matka” (BETA)
+const smK = () => L.fw / 900;
+function smStart() { menuReset(); state = 'sm'; smPause = false; SMG = SM_make(L.fh / smK()); SFX.newTrack(true); }
+function smP(p) { const k = smK(); return { x: (p.x - L.fx) / k, y: (p.y - L.fy) / k }; }
+function smBtns() {                                                // przyciski nakładki (pauza / koniec)
+  const w = L.fw * 0.62, h = 104, x = L.fx + (L.fw - w) / 2, y0 = L.fy + L.fh * 0.5;
+  const a = SMG && SMG.over ? [['again', Tx('end.playAgain')], ['menu', Tx('end.menu')]] : [['resume', Tx('pause.resume')], ['menu', Tx('end.menu')]];
+  return a.map(([key, label], i) => ({ key, label, x, y: y0 + i * (h + 30), w, h }));
+}
+function smTap(p, e) {
+  if (SMG.over || smPause) { for (const b of smBtns()) if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { SFX.play('menu');
+      if (b.key === 'resume') smPause = false; else if (b.key === 'again') smStart(); else { state = 'start'; SMG = null; menuReset(); } return; } return; }
+  const r = pauseRect(); if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) { smPause = true; SFX.play('menu'); return; }
+  if (e && e.pointerType === 'mouse') return;                         // v0.102.1: mysz steruje samym ruchem
+  SMG.down(smP(p));
+}
+function smRender() {
+  const k = smK(); SMG.setH(L.fh / k);
+  ctx.save(); clipField(); ctx.scale(k, k); SMG.draw(); ctx.restore();
+  ctx.save(); roundRectPath(L.fx, L.fy, L.fw, L.fh, CFG.frameRadiusDp / scale); ctx.lineWidth = CFG.frameLineDp / scale; ctx.strokeStyle = CFG.colors.frame; ctx.stroke(); ctx.restore();
+  const cy = L.barY + L.barH / 2, h = CFG.barFont * 0.72, w = h * 2 / Math.sqrt(3);
+  for (let i = 0; i < Math.max(0, SMG.lives - 1); i++) drawShip(L.fx + w / 2 + 4 + i * w * 1.45, cy, w, h);   // zapas statków
+  text(String(SMG.score).padStart(6, '0'), L.fx + L.fw - 4, cy, CFG.barFont, CFG.colors.text, '700', 'right');
+  text('STATEK MATKA · BETA', LW / 2, cy, CFG.barFont * 0.5, PREM_GOLD, '700');
+  const by = L.fy + L.fh + L.bottom / 2, bw = L.fw * 0.5;           // postęp przelotu (rufa → dziób) pod ramką
+  ctx.fillStyle = CFG.colors.frame; ctx.fillRect(L.fx + L.fw * 0.25, by - 3, bw, 6); ctx.fillStyle = CFG.colors.bar; ctx.fillRect(L.fx + L.fw * 0.25, by - 3, bw * SMG.progress, 6);
+  text(CFG.version, L.fx + L.fw - 4, by, L.bottom * 0.72, CFG.colors.bar, '500', 'right');
+  drawPauseButton();
+  if (smPause || SMG.over) {
+    ctx.fillStyle = 'rgba(7,11,24,0.78)'; ctx.fillRect(L.fx, L.fy, L.fw, L.fh);
+    const t = SMG.over === 'win' ? 'Statek matka zaliczony!' : SMG.over ? Tx('end.over') : Tx('pause.title');
+    text(t, LW / 2, L.fy + L.fh * 0.3, 64, SMG.over === 'win' ? PREM_GOLD : CFG.colors.text, '800');
+    if (SMG.over) text(fmtPts(SMG.score) + ' pkt', LW / 2, L.fy + L.fh * 0.3 + 90, 46, CFG.colors.ship, '700');
+    text('BETA – wynik nie trafia do rankingów', LW / 2, L.fy + L.fh * 0.3 + (SMG.over ? 160 : 90), 28, CFG.colors.muted, '600');
+    for (const b of smBtns()) { ctx.save(); roundRectPath(b.x, b.y, b.w, b.h, 22); ctx.fillStyle = 'rgba(11,16,32,0.94)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = b.key === 'menu' ? CFG.colors.frame : CFG.colors.ship; ctx.stroke(); ctx.restore();
+      text(b.label, b.x + b.w / 2, b.y + b.h / 2, 40, CFG.colors.text, '700'); }
+  }
+}
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05), last0 = last;
   last = now;
@@ -8059,12 +8563,13 @@ function frame(now) {
   else if (startFadeT > 0) startFadeT = Math.max(0, startFadeT - dt);
   if (state === 'playing' && !paused && !hint && g && !g.test) { const st = ST(); st.time += dt; st.lvT += dt; }   // v0.39.0: statystyki – czas gry i poziomu                                       // v0.36.0: ruch statku w czasie rzeczywistym (także w czasie łagodnego startu)   // v0.32.0: start gry – przez 5 s czas gry przyspiesza od zera do pełnej prędkości
   const startK = state === 'playing' && g ? clamp((g.startT || 0) / CFG.startRampGame, 0, 1) : 1;
+  if (state === 'sm' && SMG && !smPause && !SMG.over) SMG.update(dt);   // v0.102.0: BETA Statek matka
   if (state === 'playing' && !paused && !EXT) { if (hint) { } else if (g.waitMove) HINTS.waitUpdate(dt); else update(dt * startK * startK * (3 - 2 * startK)); }   // v0.31.0: podpowiedź zatrzymuje grę; samouczek sterowania – rusza się tylko statek
   SFX.pause(state === 'playing' && paused);              // w pauzie dźwięk stoi
   { // v0.97.0: po końcu gry muzyka gra dalej (osiągnięcia, podsumowanie); na ekranie końcowym wycisza się przez 5 s
     const E = state === 'end' && endInfo && !endInfo.train && endInfo.step ? endInfo : null, fk = E ? (E.step === 'end' ? 1 - (performance.now() - endShownAt) / 5000 : 1) : 1;
     const T = state === 'playing' && g && g.transition && g.transition.musicSwap ? g.transition : null, bk = T ? clamp(1 - T.t / Math.max(0.5, T.phaseB - 0.3), 0, 1) : 1;   // v0.101.0: po bossie – wyciszenie w czasie podsumowania, cisza przy napisach
-    SFX.musicLevel(fk * bk); SFX.music(EXT ? false : (state === 'playing' && !paused) || (!!E && fk > 0) ? 'game' : state === 'start' && !consentOpen ? 'menu' : false); }   // v0.101.0: w menu „Deep Space Pads"
+    SFX.musicLevel(fk * bk); SFX.music(EXT ? false : (state === 'playing' && !paused) || (state === 'sm' && !smPause) || (!!E && fk > 0) ? 'game' : state === 'start' && !consentOpen ? 'menu' : false); }   // v0.101.0: w menu „Deep Space Pads"
   if (!(state === 'playing' && paused)) BG.update(dt);   // tło stoi tylko w pauzie
   render(now);
   drawAchToasts();                                          // v0.72.0
