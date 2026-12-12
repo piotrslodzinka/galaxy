@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.103.0',
+  version: 'v0.103.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5833,7 +5833,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.103.0 · 2026-12-12", "items": ["Statek matka (BETA): nowa rufa statku – jedna ciągła powierzchnia (ok. 190 m) wymodelowana w Blenderze, bez widocznych łączeń między fragmentami: płyty pancerza, radiatory, kanały z rurami, drzwi, włazy, wyloty i wentylatory, różne po lewej i prawej stronie. Dysze bez płomieni. Dalsze strefy (pancerz, hangary, dziób) na razie jak dotąd."]}, {"v": "v0.102.1 · 2026-12-12", "items": ["Statek matka (BETA): na komputerze statek leci za kursorem myszy bez trzymania przycisku, jak w kampanii. Na telefonie bez zmian – przeciąganie palcem."]}, {"v": "v0.102.0 · 2026-12-12", "items": ["Nowa gra → Statek matka (BETA): przelot nad ogromnym czerwonym statkiem od dysz rufy po szpic dziobu.", "Statek gracza lata po całej planszy (przeciąganie palcem; na komputerze także strzałki/WASD), strzela sam.", "Na kadłubie: wieżyczki dwulufowe, ciężkie działa, działa wirujące (serie spiralne) i wyrzutnie rakiet naprowadzanych; zniszczone zostają pęknięte i dymią, jedno światełko mruga. Wieżyczki można omijać.", "Eskadry wlatują z boków i z góry, nurkują z obrotem wokół osi; w hangarach myśliwce startują z otwieranych włazów.", "Pauza (przycisk lub Esc), ekran końca (Game over albo „Statek matka zaliczony!”), wynik bez rankingów i osiągnięć."]}, {"v": "v0.101.2 · 2026-12-11", "items": ["„Osiągnięcia w tej grze” po końcu gry: jeden awans (najwyższa zdobyta ranga) i jedna karta na każde osiągnięcie – kolor ramki według najwyższego progu, punkty zsumowane."]}, {"v": "v0.101.1 · 2026-12-11", "items": ["Skin 3D: gdy telefon odbierze grafikę 3D (np. po przełączeniu aplikacji), myśliwce w szyku znikały – zostawały same kropki pancerza. Teraz gra przechodzi wtedy na widok 2D, a gdy grafika wróci – znowu na 3D."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.103.1 · 2026-12-12", "items": ["Statek matka (BETA): spokojniejsza rufa – większe płyty i ok. 3–4 razy mniej drobnych elementów, żeby tło nie przeszkadzało w grze. Kadłub w mocniejszej, bardziej nasyconej czerwieni (wcześniej wyglądał blado)."]}, {"v": "v0.103.0 · 2026-12-12", "items": ["Statek matka (BETA): nowa rufa statku – jedna ciągła powierzchnia (ok. 190 m) wymodelowana w Blenderze, bez widocznych łączeń między fragmentami: płyty pancerza, radiatory, kanały z rurami, drzwi, włazy, wyloty i wentylatory, różne po lewej i prawej stronie. Dysze bez płomieni. Dalsze strefy (pancerz, hangary, dziób) na razie jak dotąd."]}, {"v": "v0.102.1 · 2026-12-12", "items": ["Statek matka (BETA): na komputerze statek leci za kursorem myszy bez trzymania przycisku, jak w kampanii. Na telefonie bez zmian – przeciąganie palcem."]}, {"v": "v0.102.0 · 2026-12-12", "items": ["Nowa gra → Statek matka (BETA): przelot nad ogromnym czerwonym statkiem od dysz rufy po szpic dziobu.", "Statek gracza lata po całej planszy (przeciąganie palcem; na komputerze także strzałki/WASD), strzela sam.", "Na kadłubie: wieżyczki dwulufowe, ciężkie działa, działa wirujące (serie spiralne) i wyrzutnie rakiet naprowadzanych; zniszczone zostają pęknięte i dymią, jedno światełko mruga. Wieżyczki można omijać.", "Eskadry wlatują z boków i z góry, nurkują z obrotem wokół osi; w hangarach myśliwce startują z otwieranych włazów.", "Pauza (przycisk lub Esc), ekran końca (Game over albo „Statek matka zaliczony!”), wynik bez rankingów i osiągnięć."]}, {"v": "v0.101.2 · 2026-12-11", "items": ["„Osiągnięcia w tej grze” po końcu gry: jeden awans (najwyższa zdobyta ranga) i jedna karta na każde osiągnięcie – kolor ramki według najwyższego progu, punkty zsumowane."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -8256,7 +8256,7 @@ function filt(a, f) { let j = 0; for (const x of a) if (f(x)) a[j++] = x; a.leng
 function draw() {
   ctx.fillStyle = '#070b18'; ctx.fillRect(0, 0, W, H);
   drawHull(); drawDecals(); drawHatches(); drawTurrets();
-  ctx.fillStyle = 'rgba(7,11,24,0.32)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(0, 0, W, H);
   drawFlames();   // v2: cały statek (kadłub + wieżyczki) przyciemniony mocniej – gra na pierwszym planie
   for (const e of eshots) { ctx.fillStyle = e.big ? COL.ember : COL.enemyShot; ctx.beginPath(); ctx.arc(e.x, e.y, e.big ? 11 : 7, 0, 7); ctx.fill(); }
   for (const m of smoke) { ctx.globalAlpha = m.t * 0.45; ctx.fillStyle = '#b9a9ad'; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
@@ -8304,7 +8304,7 @@ function drawHull() {
     else { ctx.fillStyle = '#3a0c16'; ctx.fillRect(x0, yb - 14, HULL_W, 28); }
   }
   // lekkie przyciemnienie – kadłub jest „pod” grą, myśliwce i strzały mają być czytelne
-  ctx.fillStyle = 'rgba(7,11,24,0.3)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(0, 0, W, H);   // v0.103.1: czarne zamiast granatowego (granat szarzał kadłub)
 }
 function rnd(seed) { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
 function drawDecals() {
