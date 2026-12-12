@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.102.0',
+  version: 'v0.102.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5833,7 +5833,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.102.0 · 2026-12-12", "items": ["Nowa gra → Statek matka (BETA): przelot nad ogromnym czerwonym statkiem od dysz rufy po szpic dziobu.", "Statek gracza lata po całej planszy (przeciąganie palcem; na komputerze także strzałki/WASD), strzela sam.", "Na kadłubie: wieżyczki dwulufowe, ciężkie działa, działa wirujące (serie spiralne) i wyrzutnie rakiet naprowadzanych; zniszczone zostają pęknięte i dymią, jedno światełko mruga. Wieżyczki można omijać.", "Eskadry wlatują z boków i z góry, nurkują z obrotem wokół osi; w hangarach myśliwce startują z otwieranych włazów.", "Pauza (przycisk lub Esc), ekran końca (Game over albo „Statek matka zaliczony!”), wynik bez rankingów i osiągnięć."]}, {"v": "v0.101.2 · 2026-12-11", "items": ["„Osiągnięcia w tej grze” po końcu gry: jeden awans (najwyższa zdobyta ranga) i jedna karta na każde osiągnięcie – kolor ramki według najwyższego progu, punkty zsumowane."]}, {"v": "v0.101.1 · 2026-12-11", "items": ["Skin 3D: gdy telefon odbierze grafikę 3D (np. po przełączeniu aplikacji), myśliwce w szyku znikały – zostawały same kropki pancerza. Teraz gra przechodzi wtedy na widok 2D, a gdy grafika wróci – znowu na 3D."]}, {"v": "v0.101.0 · 2026-12-11", "items": ["Nowa muzyka: na ekranie startowym i w menu – „Deep Space Pads”; w grze 5 utworów: „Space Adventure”, „Engaging the Target”, „Void Assault”, „Neon Pursuit”, „Galaxy Groove”.", "Utwory w grze wybierane losowo, ale każdy zagra, zanim któryś się powtórzy (także między grami); nigdy ten sam dwa razy z rzędu.", "Kampania: utwór zmienia się po każdym bossie – cichnie w czasie podsumowania poziomu bossa, nowy zaczyna się zaraz po zniknięciu napisów nowego poziomu; po bossie na L50 (przed ostatnią falą) bez zmiany.", "Nieskończoność: utwory jeden po drugim, niezależnie od poziomów."]}, {"v": "v0.100.1 · 2026-12-11", "items": ["Ranking świata: kolejna paczka wyników doładowuje się, gdy do końca listy zostaje 50 wierszy.", "Twoje miejsce przypięte na dole listy (podświetlone), gdy Twojego wiersza nie widać – także gdy jesteś dalej niż wczytana część rankingu."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.102.1 · 2026-12-12", "items": ["Statek matka (BETA): na komputerze statek leci za kursorem myszy bez trzymania przycisku, jak w kampanii. Na telefonie bez zmian – przeciąganie palcem."]}, {"v": "v0.102.0 · 2026-12-12", "items": ["Nowa gra → Statek matka (BETA): przelot nad ogromnym czerwonym statkiem od dysz rufy po szpic dziobu.", "Statek gracza lata po całej planszy (przeciąganie palcem; na komputerze także strzałki/WASD), strzela sam.", "Na kadłubie: wieżyczki dwulufowe, ciężkie działa, działa wirujące (serie spiralne) i wyrzutnie rakiet naprowadzanych; zniszczone zostają pęknięte i dymią, jedno światełko mruga. Wieżyczki można omijać.", "Eskadry wlatują z boków i z góry, nurkują z obrotem wokół osi; w hangarach myśliwce startują z otwieranych włazów.", "Pauza (przycisk lub Esc), ekran końca (Game over albo „Statek matka zaliczony!”), wynik bez rankingów i osiągnięć."]}, {"v": "v0.101.2 · 2026-12-11", "items": ["„Osiągnięcia w tej grze” po końcu gry: jeden awans (najwyższa zdobyta ranga) i jedna karta na każde osiągnięcie – kolor ramki według najwyższego progu, punkty zsumowane."]}, {"v": "v0.101.1 · 2026-12-11", "items": ["Skin 3D: gdy telefon odbierze grafikę 3D (np. po przełączeniu aplikacji), myśliwce w szyku znikały – zostawały same kropki pancerza. Teraz gra przechodzi wtedy na widok 2D, a gdy grafika wróci – znowu na 3D."]}, {"v": "v0.101.0 · 2026-12-11", "items": ["Nowa muzyka: na ekranie startowym i w menu – „Deep Space Pads”; w grze 5 utworów: „Space Adventure”, „Engaging the Target”, „Void Assault”, „Neon Pursuit”, „Galaxy Groove”.", "Utwory w grze wybierane losowo, ale każdy zagra, zanim któryś się powtórzy (także między grami); nigdy ten sam dwa razy z rzędu.", "Kampania: utwór zmienia się po każdym bossie – cichnie w czasie podsumowania poziomu bossa, nowy zaczyna się zaraz po zniknięciu napisów nowego poziomu; po bossie na L50 (przed ostatnią falą) bez zmiany.", "Nieskończoność: utwory jeden po drugim, niezależnie od poziomów."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -7958,7 +7958,7 @@ canvas.addEventListener('pointerdown', e => {
   if (state === 'loading' || startFadeT > 0 || introOn()) return;          // v0.40.0: w czasie ładowania dotyk nic nie robi; v0.70.0: ani w czasie wejścia menu
   pointerDown = true;
   const p = toLogical(e);
-  if (state === 'sm' && SMG) { smTap(p); return; }       // v0.102.0
+  if (state === 'sm' && SMG) { smTap(p, e); return; }       // v0.102.0
   // v0.24.0: ustawienia – na ekranie startowym i w pauzie
   if (state === 'bgtest') { state = 'start'; BG.setOnly(null); pointerDown = false; return; }   // v0.28.0: koniec testu tła
   if (consentOpen) { consentTap(p); pointerDown = false; return; }   // v0.45.0
@@ -7995,7 +7995,7 @@ canvas.addEventListener('pointerdown', e => {
   }
 });
 canvas.addEventListener('pointermove', e => {
-  if (state === 'sm' && SMG) { SMG.move(smP(toLogical(e))); return; }   // v0.102.0
+  if (state === 'sm' && SMG) { if (!smPause && !SMG.over) SMG.move(smP(toLogical(e)), e.pointerType === 'mouse'); return; }   // v0.102.0; v0.102.1: mysz bez przycisku
   if (ring.drag) { const d = ring.drag, q = toLogical(e), G = MENU_RING(), now = performance.now();   // v0.65.0: okrąg za palcem – przód porusza się z prędkością palca
     if (!d.moved && Math.abs(q.x - d.x0) > 10) { d.moved = true; ring.tgt = null; d.a0 = ring.ang + (q.x - d.x0) / G.R; }
     if (d.moved) { ring.ang = d.a0 - (q.x - d.x0) / G.R; const dtm = (now - d.lt) / 1000; if (dtm > 0.004) { const v = -(q.x - d.lx) / G.R / dtm; ring.vel = clamp(0.6 * v + 0.4 * ring.vel, -30, 30); d.lx = q.x; d.lt = now; } }
@@ -8067,10 +8067,11 @@ let last = performance.now();
 // Osobny tryb z menu „Nowa gra”: własny świat 900 × H (H z wysokości ramki), ruch po całej planszy, wieżyczki, włazy, eskadry.
 // Z gry bierze: ramkę, pasek, statek gracza, dźwięki, muzykę, pauzę. Bez rankingów, osiągnięć i kapsuł.
 function SM_make(H0) {
+  // v0.102.1: move(p, mouse) – mysz: statek za kursorem bez trzymania przycisku (jak w kampanii); palec: przeciąganie
   const W = 900; let H = H0, END_Y = 1e9;
   const api = { over: null, update: dt => update(dt), draw: () => draw(), setH(h) { H = h; },
     get score() { return score; }, get lives() { return P.lives; }, get progress() { return clamp(scroll / END_Y, 0, 1); },
-    down(p) { drag = { dx: P.x - p.x, dy: P.y - p.y }; }, move(p) { if (!drag) return; P.tx = p.x + drag.dx; P.ty = p.y + drag.dy; }, up() { drag = null; }, key(k, v) { keys[k] = v; } };
+    down(p) { drag = { dx: P.x - p.x, dy: P.y - p.y }; }, move(p, mouse) { if (mouse) { P.tx = p.x; P.ty = p.y; return; } if (!drag) return; P.tx = p.x + drag.dx; P.ty = p.y + drag.dy; }, up() { drag = null; }, key(k, v) { keys[k] = v; } };
 
 const COL = { ship: '#3fd0ff', fighter: '#ff3b47', diveA: '#ab5aff', text: '#e8eefc', muted: '#8590a8', ember: '#ff8a1f', enemyShot: '#ffe11a' };
 // strefa 1 (rufa, A1: kafle 16:9), strefa 2 (pancerz, A2: kafle 1:1), strefa 3 (hangary, A3: 9:16); kolejność od rufy
@@ -8520,10 +8521,11 @@ function smBtns() {                                                // przyciski 
   const a = SMG && SMG.over ? [['again', Tx('end.playAgain')], ['menu', Tx('end.menu')]] : [['resume', Tx('pause.resume')], ['menu', Tx('end.menu')]];
   return a.map(([key, label], i) => ({ key, label, x, y: y0 + i * (h + 30), w, h }));
 }
-function smTap(p) {
+function smTap(p, e) {
   if (SMG.over || smPause) { for (const b of smBtns()) if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { SFX.play('menu');
       if (b.key === 'resume') smPause = false; else if (b.key === 'again') smStart(); else { state = 'start'; SMG = null; menuReset(); } return; } return; }
   const r = pauseRect(); if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) { smPause = true; SFX.play('menu'); return; }
+  if (e && e.pointerType === 'mouse') return;                         // v0.102.1: mysz steruje samym ruchem
   SMG.down(smP(p));
 }
 function smRender() {
