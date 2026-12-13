@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.111.0',
+  version: 'v0.111.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5833,7 +5833,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.111.0 · 2026-12-13", "items": ["Planeta (BETA): cienie statku i myśliwców liczone z tego samego słońca, co cienie budynków w tle – statki lecą wyżej niż kominy i maszty, więc ich cień pada daleko w prawo-dół, jak długie cienie konstrukcji. Cień nadal dzieli się na poziomy terenu (6 poziomów)."]}, {"v": "v0.110.1 · 2026-12-13", "items": ["Planeta (BETA): cień statku i myśliwców dzieli się na poziomy terenu – część padająca na grunt w prześwicie jest przesunięta dalej, na płyty – jak dotąd, na kontenery i podniesione płyty – bliżej, na kominy i piętrowe kontenery – najbliżej."]}, {"v": "v0.110.0 · 2026-12-13", "items": ["Planeta (BETA): cień statku i myśliwców zależy od tego, nad czym lecą – na kontenerach, kominach i podniesionych płytach jest bliżej, na gruncie w prześwitach dalej.", "Przedpole z nowego renderu (Cycles): łagodniejsze światło i cienie."]}, {"v": "v0.109.1 · 2026-12-13", "items": ["Planeta (BETA): płyty rzucają cień na grunt w prześwitach – teren ma głębię.", "Grunt w prześwitach przesuwa się prawie tak samo jak płyty (nie „ucieka” już spod nich).", "Pod koniec Przedpola nad ostatnimi płytami nie pojawia się już znów początek strefy."]}, {"v": "v0.109.0 · 2026-12-13", "items": ["Planeta (BETA): nowe tło Przedpola – ostrzejsze (2× większa rozdzielczość), widziane lekko z ukosa: widać boki płyt i konstrukcji.", "Część płyt jest podniesiona albo obniżona; na płytach stoją kominy, estakady rur, maszty i anteny z długimi cieniami. Płyty mają śruby, kratki, włazy serwisowe i kanały kablowe, a w szczelinach brud i zacieki.", "Głębia w ruchu: grunt w prześwitach przesuwa się wolniej niż płyty, a nad terenem szybciej snuje się dym.", "Numery płyt są wreszcie ciemniejsze niż płyta."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.111.1 · 2026-12-13", "items": ["Planeta (BETA): słońce wyżej – cienie konstrukcji w tle i cień statku oraz myśliwców są o mniej więcej połowę krótsze, cień trzyma się bliżej statku. Tło jaśniejsze."]}, {"v": "v0.111.0 · 2026-12-13", "items": ["Planeta (BETA): cienie statku i myśliwców liczone z tego samego słońca, co cienie budynków w tle – statki lecą wyżej niż kominy i maszty, więc ich cień pada daleko w prawo-dół, jak długie cienie konstrukcji. Cień nadal dzieli się na poziomy terenu (6 poziomów)."]}, {"v": "v0.110.1 · 2026-12-13", "items": ["Planeta (BETA): cień statku i myśliwców dzieli się na poziomy terenu – część padająca na grunt w prześwicie jest przesunięta dalej, na płyty – jak dotąd, na kontenery i podniesione płyty – bliżej, na kominy i piętrowe kontenery – najbliżej."]}, {"v": "v0.110.0 · 2026-12-13", "items": ["Planeta (BETA): cień statku i myśliwców zależy od tego, nad czym lecą – na kontenerach, kominach i podniesionych płytach jest bliżej, na gruncie w prześwitach dalej.", "Przedpole z nowego renderu (Cycles): łagodniejsze światło i cienie."]}, {"v": "v0.109.1 · 2026-12-13", "items": ["Planeta (BETA): płyty rzucają cień na grunt w prześwitach – teren ma głębię.", "Grunt w prześwitach przesuwa się prawie tak samo jak płyty (nie „ucieka” już spod nich).", "Pod koniec Przedpola nad ostatnimi płytami nie pojawia się już znów początek strefy."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -8088,7 +8088,7 @@ const PP_HR = [-0.3, 3.5], PP_FLY = 1.6, PP_BASE_H = 0.2;
 // v0.110.1: cień „dzieli się” na poziomy terenu – każda część cienia przesunięta wg poziomu, na który pada (grunt dalej, wyżej bliżej)
 // v0.111.0: cień fizycznie – to samo słońce co w renderze (kierunek 0,6 / −0,5 / −0,62), statki lecą PP_ALT m nad gruntem planety;
 //           przesunięcie cienia = (PP_ALT − wysokość terenu pod cieniem) × (96,8; 110) jednostek na metr (z pochyleniem kamery 20°)
-const PP_ALT = 3.5, PP_SUN = [96.8, 110];
+const PP_ALT = 3.5, PP_SUN = [36.9, 63.0];   // v0.111.1: słońce wyżej (render v15, kierunek 0,6 / −0,5 / −1,63) – cień ok. o połowę krótszy; v0.111.0: [96,8; 110]
 const PP_BANDS = [{ lo: -9, hi: 0.08, h: -0.12 },   // grunt w prześwitach
                   { lo: 0.08, hi: 0.35, h: 0.2 },   // płyty
                   { lo: 0.35, hi: 0.75, h: 0.55 },  // podniesione płyty, kontenery, pojazdy, statki
