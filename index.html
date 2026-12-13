@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.102.1',
+  version: 'v0.110.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5131,7 +5131,7 @@ function menuItemsFor(key, live) {                                // v0.76.0: po
     it.push({ key: 'newg', lvl: 1, label: Tx('end.newGame'), kids: true });   // v0.92.0: Nowa gra → Kampania / Nieskończoność
     if (sub === 'newg') { it.push({ key: 'new', lvl: 2, label: Tx('bd.campaign'), par: 'newg' });
       const lk = infLock(), ib = infBest(); it.push({ key: 'inf', lvl: 2, label: Tx('bd.infinity'), par: 'newg', info: lk ? Tx(lk) : ib > 0 ? Tx('menu.infBest', { s: fmtPts(ib) }) : null });
-      it.push({ key: 'sm', lvl: 2, label: 'Statek matka', par: 'newg', info: 'BETA' }); }   // v0.102.0: nowa kampania w wersji BETA   // v0.94.0: rekord Nieskończoności
+      it.push({ key: 'sm', lvl: 2, label: 'Planeta', par: 'newg', info: 'BETA' }); }   // v0.102.0: nowa kampania w wersji BETA   // v0.94.0: rekord Nieskończoności
     const cps = START_LEVEL === 1 ? cpLevels() : [], icps = START_LEVEL === 1 && infOk ? infCpLevels() : [];
     if (cps.length || icps.length) { it.push({ key: 'from', lvl: 1, label: Tx('menu.from'), kids: true, note: Tx('menu.fromNote') });
       if (sub === 'from') {
@@ -5833,7 +5833,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.102.1 · 2026-12-12", "items": ["Statek matka (BETA): na komputerze statek leci za kursorem myszy bez trzymania przycisku, jak w kampanii. Na telefonie bez zmian – przeciąganie palcem."]}, {"v": "v0.102.0 · 2026-12-12", "items": ["Nowa gra → Statek matka (BETA): przelot nad ogromnym czerwonym statkiem od dysz rufy po szpic dziobu.", "Statek gracza lata po całej planszy (przeciąganie palcem; na komputerze także strzałki/WASD), strzela sam.", "Na kadłubie: wieżyczki dwulufowe, ciężkie działa, działa wirujące (serie spiralne) i wyrzutnie rakiet naprowadzanych; zniszczone zostają pęknięte i dymią, jedno światełko mruga. Wieżyczki można omijać.", "Eskadry wlatują z boków i z góry, nurkują z obrotem wokół osi; w hangarach myśliwce startują z otwieranych włazów.", "Pauza (przycisk lub Esc), ekran końca (Game over albo „Statek matka zaliczony!”), wynik bez rankingów i osiągnięć."]}, {"v": "v0.101.2 · 2026-12-11", "items": ["„Osiągnięcia w tej grze” po końcu gry: jeden awans (najwyższa zdobyta ranga) i jedna karta na każde osiągnięcie – kolor ramki według najwyższego progu, punkty zsumowane."]}, {"v": "v0.101.1 · 2026-12-11", "items": ["Skin 3D: gdy telefon odbierze grafikę 3D (np. po przełączeniu aplikacji), myśliwce w szyku znikały – zostawały same kropki pancerza. Teraz gra przechodzi wtedy na widok 2D, a gdy grafika wróci – znowu na 3D."]}, {"v": "v0.101.0 · 2026-12-11", "items": ["Nowa muzyka: na ekranie startowym i w menu – „Deep Space Pads”; w grze 5 utworów: „Space Adventure”, „Engaging the Target”, „Void Assault”, „Neon Pursuit”, „Galaxy Groove”.", "Utwory w grze wybierane losowo, ale każdy zagra, zanim któryś się powtórzy (także między grami); nigdy ten sam dwa razy z rzędu.", "Kampania: utwór zmienia się po każdym bossie – cichnie w czasie podsumowania poziomu bossa, nowy zaczyna się zaraz po zniknięciu napisów nowego poziomu; po bossie na L50 (przed ostatnią falą) bez zmiany.", "Nieskończoność: utwory jeden po drugim, niezależnie od poziomów."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.110.1 · 2026-12-13", "items": ["Planeta (BETA): cień statku i myśliwców dzieli się na poziomy terenu – część padająca na grunt w prześwicie jest przesunięta dalej, na płyty – jak dotąd, na kontenery i podniesione płyty – bliżej, na kominy i piętrowe kontenery – najbliżej."]}, {"v": "v0.110.0 · 2026-12-13", "items": ["Planeta (BETA): cień statku i myśliwców zależy od tego, nad czym lecą – na kontenerach, kominach i podniesionych płytach jest bliżej, na gruncie w prześwitach dalej.", "Przedpole z nowego renderu (Cycles): łagodniejsze światło i cienie."]}, {"v": "v0.109.1 · 2026-12-13", "items": ["Planeta (BETA): płyty rzucają cień na grunt w prześwitach – teren ma głębię.", "Grunt w prześwitach przesuwa się prawie tak samo jak płyty (nie „ucieka” już spod nich).", "Pod koniec Przedpola nad ostatnimi płytami nie pojawia się już znów początek strefy."]}, {"v": "v0.109.0 · 2026-12-13", "items": ["Planeta (BETA): nowe tło Przedpola – ostrzejsze (2× większa rozdzielczość), widziane lekko z ukosa: widać boki płyt i konstrukcji.", "Część płyt jest podniesiona albo obniżona; na płytach stoją kominy, estakady rur, maszty i anteny z długimi cieniami. Płyty mają śruby, kratki, włazy serwisowe i kanały kablowe, a w szczelinach brud i zacieki.", "Głębia w ruchu: grunt w prześwitach przesuwa się wolniej niż płyty, a nad terenem szybciej snuje się dym.", "Numery płyt są wreszcie ciemniejsze niż płyta."]}, {"v": "v0.108.0 · 2026-12-13", "items": ["Nowa gra → Planeta (BETA, dawniej Statek matka): przelot nad pierwszą strefą planety – Przedpolem. Tło z Blendera: płyty, drogi z połączeniami na zakładkę, lądowiska ze statkami, place kontenerów z lampami, składy paliwa, pojazdy na drogach.", "4 sekcje po 54 s z eskadrami z sekcji 1–4 dawnego Statku matki; na końcu strefy – „Przedpole zaliczone!”.", "Na razie bez wieżyczek i włazów; obiekty na ziemi jeszcze nie są do zniszczenia."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -8075,18 +8075,41 @@ function SM_make(H0) {
 
 const COL = { ship: '#3fd0ff', fighter: '#ff3b47', diveA: '#ab5aff', text: '#e8eefc', muted: '#8590a8', ember: '#ff8a1f', enemyShot: '#ffe11a' };
 // strefa 1 (rufa, A1: kafle 16:9), strefa 2 (pancerz, A2: kafle 1:1), strefa 3 (hangary, A3: 9:16); kolejność od rufy
-const TILES = [['s0.webp', 1769 / 1536, 1], ['k4', 1455 / 2576], ['k1', 1455 / 2576], ['k3', 1455 / 2576], ['k2', 1455 / 2576], ['m1', 1], ['m2', 1], ['m3', 1], ['m4', 1], ['h1', 2752 / 1536], ['h2', 2752 / 1536], ['h3', 2752 / 1536], ['b1', 2720 / 1536], ['b3.webp', 2720 / 1536, 1], ['b4.webp', 2720 / 1536 * 0.645, 1, 0.645], [null, 1.6]]
-  .map(([n, r, noSeam, wf]) => { if (!n) return { img: null, r, noSeam: 1 }; const i = new Image(); i.src = 'sm/' + (n.includes('.') ? n : n + '.jpg'); return { img: i, r, noSeam, wf: wf || 1, name: n };   // b4 – szpic dziobu (E1), węższy: pasuje do szyi kafla b3   // strefa 4 (dziób, A4); b3 – koniec statku (przezroczyste tło = kosmos); null – przerwa przed powtórką makiety
-  });
-const HULL_W = W * 1.25;                    // kadłub szerszy niż ekran – widać, że statek jest ogromny
+// v0.109.0: Przedpole z renderu planeta_przedpole_v13: 8 kafli 1800 × 3600 px (w grze 900 × 1800), kamera pochylona 20° – kafel = 19,16 m gruntu;
+//           prześwity przezroczyste – pod spodem grunt (ppg.webp) przesuwany wolniej, nad terenem dym/mgła szybciej (paralaksa)
+// v0.108.0: planeta – strefa 1 Przedpole (render Blendera planeta_przedpole_v12: 9 kafli 900 × 1800 = 9 × 18 m, 1 m = 100 px); dawny statek (rufa/pancerz/hangary) wyłączony
+const PP_TILT = 20 * Math.PI / 180, PP_COS = Math.cos(PP_TILT);   // pochylenie kamery w renderze – grunt w obrazie skrócony o cos
+const PP_GROUND_K = 0.93, PP_HAZE_K = 1.55, PP_HAZE_A = 0.7;   // v0.109.1: grunt 0,93 (było 0,8 – za mocno „uciekał” spod płyt)
+const PP_SHADOW = { dx: 26, dy: 32, a: 0.75, blur: 8 };   // v0.109.1: cień płyt na gruncie w prześwitach (słońce z lewej-góry)        // paralaksa: grunt 0,8 × prędkości płyt, dym 1,55 ×; krycie dymu (0–1)
+const groundImg = new Image(); groundImg.src = 'sm/ppg.webp';
+// v0.110.0: mapy wysokości kafli (render planeta_przedpole_v14: pph01–08.png, jasność = wysokość od -0,3 do 3,5 m) – cienie statku i myśliwców
+//           przesuwają się zależnie od tego, nad czym lecą: na kontenerach / podniesionych płytach bliżej, na gruncie w prześwitach dalej
+const PP_HR = [-0.3, 3.5], PP_FLY = 1.6, PP_BASE_H = 0.2;
+// v0.110.1: cień „dzieli się” na poziomy terenu – każda część cienia przesunięta wg poziomu, na który pada (grunt dalej, wyżej bliżej)
+const PP_BANDS = [{ lo: -9, hi: 0.08, m: 1.5 },    // poziom -1: grunt w prześwitach
+                  { lo: 0.08, hi: 0.35, m: 1.0 },  // poziom 0: płyty
+                  { lo: 0.35, hi: 1.0, m: 0.55 },  // poziom +1: podniesione płyty, kontenery, pojazdy, statki
+                  { lo: 1.0, hi: 99, m: 0.25 }];   // poziom +2: piętrowe kontenery, kominy, maszty          // zakres mapy (m); umowna wysokość lotu nad terenem (m); wysokość płyt (m)
+const HMAP = [...Array(8)].map((_, i) => { const im = new Image(), m = { w: 0, h: 0, d: null };
+  im.onload = () => { try { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d');
+    g.drawImage(im, 0, 0); m.d = g.getImageData(0, 0, c.width, c.height).data; m.w = c.width; m.h = c.height;
+    m.masks = PP_BANDS.map(b => { const mc = document.createElement('canvas'); mc.width = m.w; mc.height = m.h; const mg = mc.getContext('2d'), id = mg.createImageData(m.w, m.h);   // v0.110.1: maska poziomu
+      for (let q = 0; q < m.w * m.h; q++) { const hh = PP_HR[0] + m.d[q * 4] / 255 * (PP_HR[1] - PP_HR[0]); if (hh >= b.lo && hh < b.hi) id.data[q * 4 + 3] = 255; }
+      mg.putImageData(id, 0, 0); return mc; }); } catch (e) { m.d = null; m.masks = null; } };
+  im.src = 'sm/pph' + String(i + 1).padStart(2, '0') + '.png'; return m; });
+const TILES = [...Array(8)].map((_, i) => ['pp' + String(i + 1).padStart(2, '0') + '.webp', 1800 / 900, 1])
+  .map(([n, r, noSeam, wf]) => { const i = new Image(); i.src = 'sm/' + n; return { img: i, r, noSeam, wf: wf || 1, name: n }; });
+const PP_END = Math.round(4 * 3780 * PP_COS);   // v0.109.0: 4 sekcje po 37,8 m gruntu, w obrazie skrócone o cos(20°); v0.108.0: 4 × 3780
+const HULL_W = 900;   // v0.105.3: kafle r01–r11 900 × 1800 – proporcja 2 (w v0.105.1–2 zostało 1800/1100 i tło było spłaszczone)
+                        // v0.105.1: kadłub = szerokość ekranu (9 m, 1 m = 100 px – render Blendera v3.8); v0.103.0: rufa r01–r11 z Blendera zamiast kafli s0/k1–k4
 let acc = 0; for (const t of TILES) { t.h = HULL_W * t.r; t.y0 = acc; acc += t.h; }
 const LOOP_H = acc;                          // długość całego zestawu (w makiecie zapętlony)
-const SCROLL = 70;                          // px/s – tempo przelotu
-let scroll = -1100;                             // ile kadłuba już przeleciało (w px)
+const SCROLL = 70 * PP_COS;                 // px/s – tempo przelotu (v0.109.0: × cos pochylenia – sekcja nadal 54 s)
+let scroll = 0;                                 // ile kadłuba już przeleciało (w px); v0.105.1: start od razu nad kadłubem (bez dysz i kosmosu)
 
 // ---------- wieżyczki: pozycja w układzie kadłuba (x względem ekranu, y = odległość od startu) ----------
 const TUR = [];
-const HP = { twin: 6, heavy: 14, rocket: 9, spiral: 8 };
+const HP = { twin: 6, heavy: 14, rocket: 9, spiral: 8, small: 3 };   // v0.104.0: small = W1 (mała, rozmiar S)
 function addTurret(x, y, kind) { TUR.push({ x, y, kind, hp: HP[kind], hp0: HP[kind], ang: Math.PI / 2, cd: 1 + Math.random(), dead: false, flash: 0, load: 4 }); }
 for (let k = 0; k < 40; k++) {
   const base = 900 + k * 620;
@@ -8095,10 +8118,15 @@ for (let k = 0; k < 40; k++) {
   else { addTurret(250, base, 'rocket'); addTurret(660, base + 240, 'twin'); }
 }
 // nie stawiaj wieżyczek nad kosmosem (koniec statku i przerwa przed powtórką makiety)
-{ const endT = TILES.find(t => t.name === 'b3.webp'), cut = endT.y0 + endT.h * 0.5; for (let i = TUR.length - 1; i >= 0; i--) { const yy = TUR[i].y % LOOP_H; if (yy > cut) TUR.splice(i, 1); } }
+// v0.104.0: rufa (r01–r11, 19 800 px) – bez tymczasowych wieżyczek; małe W1 wg planu (sekcja 3: 2×, sekcja 4: 4×)
+const RUFA_END = 11 * 1800, PANC_END = 22 * 1800, HANG_END = 33 * 1800;   // v0.106.0: rufa + pancerz z Blendera; v0.107.0: + hangary
+for (let i = TUR.length - 1; i >= 0; i--) if (TUR[i].y < HANG_END + 600) TUR.splice(i, 1);
+{ let n = 0; for (let i = 0; i < TUR.length; i++) if (TUR[i].kind !== 'twin' || n++ % 2) { TUR.splice(i, 1); i--; } }   // v0.104.1: za rufą tylko co druga dwulufowa – reszta była za mocna na ten etap
+for (const [x, y, k] of [[164, 8025, 'small'], [836, 10500, 'small'], [336, 11725, 'small'], [736, 13050, 'small'], [564, 14425, 'small'], [564, 15150, 'small'], [316, 21475, 'twin'], [794, 22174, 'twin'], [106, 21924, 'small'], [106, 22894, 'small'], [716, 24150, 'twin'], [816, 24900, 'twin'], [794, 25567, 'twin'], [836, 24550, 'small'], [794, 26537, 'small'], [794, 26779, 'spiral'], [106, 29424, 'spiral'], [752, 28163, 'twin'], [106, 29667, 'twin'], [189, 32350, 'spiral'], [189, 32800, 'spiral'], [106, 30152, 'twin'], [106, 33324, 'twin'], [106, 33567, 'twin'], [114, 42600, 'twin'], [584, 43100, 'twin'], [99, 44550, 'rocket'], [564, 44075, 'small'], [801, 45150, 'rocket'], [306, 46450, 'small'], [99, 47675, 'rocket'], [781, 48500, 'spiral'], [629, 49600, 'rocket'], [311, 49300, 'spiral'], [766, 52125, 'heavy'], [716, 52900, 'twin'], [564, 53300, 'small'], [148, 54090, 'twin'], [629, 55800, 'rocket'], [634, 56150, 'heavy'], [189, 58200, 'spiral']]) addTurret(x, y, k);   // v0.106.0: pozycje z blender/render/*_wiezyczki.json – każda wieżyczka w swoim gnieździe na płycie
 const DECALS = [];
 // włazy w strefie hangarów (E3): gdy wjadą na ekran, otwierają się i wypuszczają 3 myśliwce, które startują z pokładu i od razu atakują
-const HATCH = []; for (const t of TILES) if (/^h\d/.test(t.name || '')) for (const [fx, fy] of [[0.3, 0.35], [0.7, 0.7]]) HATCH.push({ x: W * fx, y: t.y0 + t.h * fy, open: 0, n: 0, cd: 0, lap: -1 });
+const HATCH = []; for (const [x, y] of [[200, 40568], [200, 41618], [200, 43918], [200, 47268], [200, 56967], [700, 40868], [700, 49318], [700, 54517], [700, 55517], [700, 58917]]) HATCH.push({ x, y, open: 0, n: 0, cd: 0, lap: -1 });   // v0.107.0: włazy pokładów startowych z blender/render/hangary/hangary_wiezyczki.json
+TUR.length = 0; HATCH.length = 0;   // v0.108.0: Przedpole – samo tło i eskadry, bez wieżyczek i włazów (obiekty do zniszczenia później)
 const hatchImg = new Image(); hatchImg.src = 'sm/hatch.png';                          // ślady zniszczeń na kadłubie
 
 // ---------- gracz ----------
@@ -8126,6 +8154,79 @@ function spawnWave() {
   }
 }
 function bez(a, b, c, t) { const u = 1 - t; return u * u * a + 2 * u * t * b + t * t * c; }
+function bez3(a, b, c, d, t) { const u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; }
+// v0.104.0: scenariusz sekcji 1–4 (koncepcja/STATEK_MATKA_PLAN.md) – [sekcja, najpóźniejszy start (s od startu), wzorzec, stopień T]
+// eskadra startuje najpóźniej o czasie z tabeli, a do 12 s wcześniej – 2,5 s po zniknięciu poprzedniej (v0.104.1: krótsze przerwy); numer sekcji przy pierwszej eskadrze sekcji
+const SEC = 54;
+const SCRIPT = [[1, 3, 'E1', 1], [1, 21, 'E2', 1], [1, 39, 'E3', 1],
+  [2, 57, 'E4', 1], [2, 75, 'E5', 1], [2, 93, 'E2', 2],
+  [3, 111, 'E6', 1], [3, 129, 'E7', 1], [3, 147, 'E1', 2],
+  [4, 165, 'E8', 1], [4, 183, 'E9', 1], [4, 201, 'E3', 2],   // v0.104.1: równo co 18 s
+  [5, 219, 'E4', 2], [5, 237, 'E5', 2], [5, 255, 'E6', 2],     // v0.106.0: sekcje 5–9 (pancerz od sekcji 6); boss sekcji 5 później
+  [6, 273, 'E1', 2], [6, 291, 'E6', 2], [6, 309, 'E3', 2],
+  [7, 327, 'E4', 2], [7, 345, 'E8', 2], [7, 363, 'E5', 2],
+  [8, 381, 'E2', 3], [8, 399, 'E7', 2], [8, 417, 'E9', 2],
+  [9, 435, 'E5', 3], [9, 453, 'E6', 2], [9, 471, 'E7', 2],
+  [10, 489, 'E1', 3], [10, 507, 'E8', 2], [10, 525, 'E4', 3],   // v0.107.0: sekcje 10–16 (hangary od sekcji 12: także myśliwce z włazów)
+  [11, 543, 'E3', 3], [11, 561, 'E9', 2], [11, 579, 'E5', 3],
+  [12, 597, 'E2', 3], [12, 615, 'E6', 3], [12, 633, 'E1', 3],
+  [13, 651, 'E4', 3], [13, 669, 'E7', 3], [13, 687, 'E8', 3],
+  [14, 705, 'E5', 3], [14, 723, 'E9', 3], [14, 741, 'E2', 3],
+  [15, 759, 'E1', 3], [15, 777, 'E6', 3], [15, 795, 'E3', 3],
+  [16, 813, 'E4', 3], [16, 831, 'E8', 3], [16, 849, 'E5', 3]];
+SCRIPT.splice(12);                   // v0.108.0: Przedpole = sekcje 1–4
+const TIER = {                       // stopnie trudności eskadry (T1–T3; T4–T5 później)
+  1: { n: 6, line: 5, divers: 1, diveInt: 1.4, rolls: 0, shot: 4.0, aim: false, spd: 0.95 },   // v0.104.1: T1 żywszy – rzadki strzał w dół
+  2: { n: 8, line: 6, divers: 1, diveInt: 1.8, rolls: 1, shot: 2.5, aim: false, spd: 1.0 },
+  3: { n: 10, line: 7, divers: 2, diveInt: 1.5, rolls: 2, shot: 1.5, aim: true, spd: 1.0 } };
+let gameT = 0, scriptI = 0, banner = null, idleT = 0, lastSec = 0, loopI = 0, loopT = 0, pend = null; const SQS = [], FT = [];
+const WARN_T = 1.5;                  // v0.105.0: ile sekund przed wlotem miga żółty trójkąt przy krawędzi
+const ENTRY = { E1: [150, 0, 'd'], E2: [450, 0, 'd'], E3: [750, 0, 'd'], E4: [0, 380, 'r'], E5: [W, 380, 'l'], E6: [450, 0, 'd'], E7: [450, 0, 'd'], E8: [150, 0, 'd'], E9: [750, 0, 'd'] };
+const LOOP = [['E4', 2], ['E6', 2], ['E5', 2], ['E7', 2], ['E1', 2], ['E8', 2], ['E3', 2], ['E9', 2]];
+function sqActive() { return SQS.some(q => !q.done); }
+function spawnSquad(pat, tier) {
+  const T = TIER[tier], q = { pat, tier, T, killed: 0, out: 0, diveT: 2.5, shotT: T.shot || 0, done: false };
+  if (/^E[6-9]$/.test(pat)) {                                       // przelot liniowy: sznur po stałym torze, wylot bokiem
+    q.kind = 'line'; q.n = T.line; const m = pat === 'E7' || pat === 'E9' ? -1 : 1, X = x => m > 0 ? x : W - x;
+    const P = pat === 'E6' || pat === 'E7' ? [[450, -60], [450, H * 0.55], [380, H * 0.62], [-90, H * 0.58]]
+                                           : [[150, -60], [180, H * 0.35], [560, H * 0.75], [W + 90, H * 0.85]];
+    q.path = P.map(([x, y]) => [X(x), y]);
+    for (let i = 0; i < q.n; i++) FL.push({ st: 'line', t: -i * 0.32, x: q.path[0][0], y: -60, hp: 1, life: 0, dives: 0, sq: q, dur: 4.2 / T.spd });
+  } else {                                                          // szyk: wlot, ustawienie, nurkowania
+    q.kind = 'form'; q.n = T.n; const cols = q.n <= 6 ? q.n : q.n / 2, rows = Math.ceil(q.n / cols), gx = 120, gy = 95, ox = W / 2 - (cols - 1) * gx / 2, oy = 230;
+    const S = { E1: [150, -60, W * 0.3, 650], E2: [450, -60, 450, 700], E3: [750, -60, W * 0.7, 650], E4: [-60, 380, W * 0.45, 620], E5: [W + 60, 380, W * 0.55, 620] }[pat];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const i = r * cols + c;
+      FL.push({ st: 'enter', t: -i * 0.22, sx: S[0], sy: S[1], cx: S[2], cy: S[3], x: S[0], y: S[1], fx: ox + c * gx, fy: oy + r * gy, hp: 1, side: S[0] < W / 2 ? 'left' : 'right', life: 0, dives: 0, sq: q, rolls: T.rolls, spd: T.spd }); }
+  }
+  SQS.push(q);
+}
+function squadTick(dt) {
+  gameT += dt;
+  if (banner && (banner.t += dt) > 2.6) banner = null;
+  if (sqActive()) idleT = 0; else idleT += dt;
+  if (pend) { if ((pend.t += dt) >= WARN_T) { spawnSquad(pend.pat, pend.tier); pend = null; idleT = 0; } }   // v0.105.0: najpierw ostrzeżenie (żółty trójkąt), potem wlot
+  else if (scriptI < SCRIPT.length) { const [sec, late, pat, tier] = SCRIPT[scriptI];
+    if (gameT >= late - WARN_T || (idleT >= 1.0 && gameT >= late - 12)) { pend = { pat, tier, t: 0 }; scriptI++;
+      if (sec !== lastSec) { lastSec = sec; banner = { t: 0, s: 'SEKCJA ' + sec }; } } }
+  else if (idleT >= 1.0 || gameT - loopT >= 16) { const [pat, tier] = LOOP[loopI++ % LOOP.length]; pend = { pat, tier, t: 0 }; loopT = gameT; }   // v0.104.1: po sekcji 4 – zamiast losowych fal 6×2 powtórka wzorców na T2 (do czasu sekcji 5+)
+  for (const q of SQS) { if (q.done) continue;
+    const mine = FL.filter(f => f.sq === q);
+    if (!mine.length) { q.done = true; continue; }
+    if (q.kind !== 'form') continue;
+    if ((q.diveT -= dt) <= 0) { q.diveT = q.T.diveInt / q.T.spd;
+      if (mine.filter(f => f.st === 'dive' || f.st === 'back').length < q.T.divers) {
+        const c = mine.filter(f => f.st === 'form' && f.dives < 2); if (c.length) { const f = c[Math.floor(Math.random() * c.length)];
+          f.st = 'dive'; f.t = 0; f.dives++; f.p0 = { x: f.x, y: f.y }; f.p1 = { x: P.x + (Math.random() - 0.5) * 200, y: P.y + 120 }; f.shot = !q.T.aim; } } }
+    if (q.T.shot && P.alive && (q.shotT -= dt) <= 0) { q.shotT = q.T.shot;   // ostrzał całej eskadry: 1 strzał co q.T.shot s
+      const c = mine.filter(f => f.st === 'form' || f.st === 'dive'); if (c.length) { const f = c[Math.floor(Math.random() * c.length)];
+        if (q.T.aim) { const a = Math.atan2(P.y - f.y, P.x - f.x); eshots.push({ x: f.x, y: f.y + 20, vx: Math.cos(a) * 500, vy: Math.sin(a) * 500 }); }
+        else eshots.push({ x: f.x, y: f.y + 20, vx: 0, vy: 480 }); } }
+  }
+}
+function squadKill(f) {                                             // zestrzelenie myśliwca z eskadry; cała eskadra = bonus
+  const q = f.sq; if (!q) return; q.killed++;
+  if (q.killed === q.n) { const b = 50 * q.n; score += b; FT.push({ x: clamp(f.x, 140, W - 140), y: f.y, t: 0, s: 'BONUS +' + b }); }
+}
 
 // ---------- sterowanie: dotyk / mysz – statek leci do palca (z przesunięciem, żeby palec go nie zasłaniał); klawisze strzałek/WASD ----------
 let drag = null; const keys = {};
@@ -8160,7 +8261,7 @@ function update(dt) {
     const want = Math.atan2(P.y - sy, P.x - t.x);
     let d = want - t.ang; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
     if (t.kind === 'spiral') t.ang += SP.spin * dt;                 // działo wirujące: kręci się stale
-    else if (t.kind !== 'rocket') t.ang += clamp(d, -1.6 * dt, 1.6 * dt);
+    else if (t.kind !== 'rocket') { const tr = t.kind === 'small' ? 3.0 : 1.6; t.ang += clamp(d, -tr * dt, tr * dt); }
     t.flash = Math.max(0, t.flash - dt); t.load = Math.min(4, t.load + dt * 1.2);
     if (t.kind === 'rocket') { t.rails = t.rails || Array(8).fill(1); for (let k = 0; k < 8; k++) t.rails[k] = Math.min(1, t.rails[k] + dt / RK.reload); }
     if (t.kind === 'spiral') {                                       // seria spiralna: 6 luf, co SP.step s, przez SP.on s, potem przerwa SP.off s
@@ -8176,12 +8277,13 @@ function update(dt) {
           .sort((a, b) => Math.abs(Math.atan2(Math.sin(want8 - a * Math.PI / 4), Math.cos(want8 - a * Math.PI / 4))) - Math.abs(Math.atan2(Math.sin(want8 - b * Math.PI / 4), Math.cos(want8 - b * Math.PI / 4))));
         for (const k of order.slice(0, RK.salvo)) { const a = k * Math.PI / 4; t.rails[k] = 0;
           rockets.push({ x: t.x + Math.cos(a) * RK.tip, y: sy + Math.sin(a) * RK.tip, a, v: 160, t: 0 }); } SFX.play('enemyShot'); }
+      else if (t.kind === 'small') { t.cd = 1.8; eshots.push({ x: t.x + Math.cos(t.ang) * 40, y: sy + Math.sin(t.ang) * 40, vx: Math.cos(t.ang) * 470, vy: Math.sin(t.ang) * 470 + SCROLL }); }   // W1: 1 celowany strzał
       else if (t.kind === 'heavy') { t.cd = 2.2; for (const o of [-0.18, 0, 0.18]) eshots.push({ x: t.x + Math.cos(t.ang) * L, y: sy + Math.sin(t.ang) * L, vx: Math.cos(t.ang + o) * v, vy: Math.sin(t.ang + o) * v + SCROLL, big: true }); }
       else { t.cd = 1.7; for (const o of [-12, 12]) { const nx = -Math.sin(t.ang) * o, ny = Math.cos(t.ang) * o; eshots.push({ x: t.x + Math.cos(t.ang) * L + nx, y: sy + Math.sin(t.ang) * L + ny, vx: Math.cos(t.ang) * v, vy: Math.sin(t.ang) * v + SCROLL }); } }
     }
-    for (const s of shots) if (!s.hit && Math.hypot(s.x - t.x, s.y - sy) < (t.kind === 'heavy' ? 74 : t.kind === 'rocket' ? 64 : t.kind === 'spiral' ? 54 : 56)) {
+    for (const s of shots) if (!s.hit && Math.hypot(s.x - t.x, s.y - sy) < (t.kind === 'heavy' ? 74 : t.kind === 'rocket' ? 64 : t.kind === 'spiral' ? 54 : t.kind === 'small' ? 36 : 56)) {
       s.hit = true; t.hp--; t.flash = 0.08;
-      if (t.hp <= 0) { t.dead = true; score += t.kind === 'heavy' ? 300 : t.kind === 'rocket' ? 200 : t.kind === 'spiral' ? 180 : 120; boom(t.x, sy, 50, COL.ember, 320); crackUp(t); SFX.play('kill'); }
+      if (t.hp <= 0) { t.dead = true; score += t.kind === 'heavy' ? 300 : t.kind === 'rocket' ? 200 : t.kind === 'spiral' ? 180 : t.kind === 'small' ? 80 : 120; boom(t.x, sy, 50, COL.ember, 320); crackUp(t); SFX.play('kill'); }
     }
   }
   // eskadra
@@ -8191,7 +8293,8 @@ function update(dt) {
     if (sy > 150 && sy < H * 0.55 && hh.n < 3) { hh.open = Math.min(1, hh.open + dt * 2.5); if (hh.open >= 1 && (hh.cd -= dt) <= 0) { hh.cd = 0.7; hh.n++;
       FL.push({ st: 'launch', t: 0, x: hh.x, y: sy, fx: hh.x, fy: sy, hp: 1, side: hh.x < W / 2 ? 'left' : 'right', life: 0, dives: 0, solo: true, sc: 0.35, h: -Math.PI / 2 }); } }
   }
-  if ((waveT -= dt) <= 0 && FL.every(f => f.solo)) { spawnWave(); waveT = 4; }
+  squadTick(dt);                                                   // v0.104.0: scenariusz sekcji
+  for (const ft of FT) ft.t += dt; filt(FT, ft => ft.t < 1.8);
   const swayX = Math.sin(performance.now() / 900) * 40;
   for (const f of FL) {
     f.t += dt; f.life += dt; if (f.t < 0) continue;
@@ -8199,18 +8302,24 @@ function update(dt) {
       f.y += (SCROLL - 140 * Math.min(1, f.t)) * dt; f.sc = 0.35 + 0.65 * Math.min(1, f.t / 1.2);
       if (f.t >= 1.2) { f.st = 'dive'; f.t = 0; f.p0 = { x: f.x, y: f.y }; f.p1 = { x: P.x + (Math.random() - 0.5) * 200, y: P.y + 120 }; f.shot = false; }
     } else
+    if (f.st === 'line') {                                           // v0.104.0: przelot liniowy
+      const T = Math.min(1, f.t / f.dur), Pp = f.sq.path;
+      f.x = bez3(Pp[0][0], Pp[1][0], Pp[2][0], Pp[3][0], T); f.y = bez3(Pp[0][1], Pp[1][1], Pp[2][1], Pp[3][1], T);
+      if (T >= 1) { f.gone = true; f.sq.out++; }
+    } else
     if (f.st === 'enter') {
-      const T = Math.min(1, f.t / 1.6), cx = f.side === 'top' ? f.fx : W / 2, cy = f.side === 'top' ? 700 : 300;
+      const T = Math.min(1, f.t / (1.6 / (f.spd || 1))), cx = f.cx ?? (f.side === 'top' ? f.fx : W / 2), cy = f.cy ?? (f.side === 'top' ? 700 : 300);
       f.x = bez(f.sx, cx, f.fx + swayX, T); f.y = bez(f.sy, cy, f.fy, T);
       if (T >= 1) { f.st = 'form'; f.t = 0; f.next = 1.5 + Math.random() * 3; }
     } else if (f.st === 'form') {
       f.x += (f.fx + swayX - f.x) * Math.min(1, dt * 5); f.y += (f.fy - f.y) * Math.min(1, dt * 5);
-      if (f.t > f.next) {
+      if (f.sq) { if ((f.dives >= 2 && f.t > 1.2) || f.life > 45) { f.st = 'exit'; f.t = 0; f.ex = f.x < W / 2 ? -80 : W + 80; } }   // v0.104.0: nurkowania zleca eskadra
+      else if (f.t > f.next) {
         if (f.dives >= 2 || f.life > 22) { f.st = 'exit'; f.t = 0; f.ex = f.x < W / 2 ? -80 : W + 80; }
         else { f.st = 'dive'; f.t = 0; f.dives++; f.p0 = { x: f.x, y: f.y }; f.p1 = { x: P.x + (Math.random() - 0.5) * 200, y: P.y + 120 }; f.shot = false; }
       }
     } else if (f.st === 'dive') {
-      const T = Math.min(1, f.t / 2.0);
+      const T = Math.min(1, f.t / (2.0 / (f.spd || 1)));
       const side = f.p0.x < W / 2 ? -1 : 1;
       f.x = bez(f.p0.x, f.p0.x + side * 260, f.p1.x, T); f.y = bez(f.p0.y, f.p0.y + 420, f.p1.y, T);
       if (!f.shot && T > 0.35) { f.shot = true; const a = Math.atan2(P.y - f.y, P.x - f.x); eshots.push({ x: f.x, y: f.y + 20, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520 }); }
@@ -8221,15 +8330,15 @@ function update(dt) {
       if (T >= 1) { f.st = 'form'; f.t = 0; f.next = 2 + Math.random() * 3; }
     } else if (f.st === 'exit') {
       f.x += (f.ex - f.x) * Math.min(1, dt * 1.5); f.y -= 120 * dt;
-      if (f.x < -60 || f.x > W + 60) f.gone = true;
+      if (f.x < -60 || f.x > W + 60) { f.gone = true; if (f.sq) f.sq.out++; }
     }
     // kurs (nos w kierunku lotu; w szyku – w dół) i obrót wokół własnej osi w początkowej fazie nurkowania (2 razy)
     const mx = f.x - (f.px ?? f.x), my = f.y - (f.py ?? f.y); f.px = f.x; f.py = f.y;
     const want = f.st === 'form' || Math.hypot(mx, my) < 0.3 ? Math.PI / 2 : Math.atan2(my, mx);
     if (f.h === undefined) f.h = want; let dh = want - f.h; while (dh > Math.PI) dh -= 6.283; while (dh < -Math.PI) dh += 6.283; f.h += dh * Math.min(1, dt * 8);
-    f.roll = f.st === 'dive' && f.t < 1.0 ? f.t / 1.0 * 4 * Math.PI : 0;
+    f.roll = f.st === 'dive' && f.t < 1.0 ? f.t / 1.0 * 2 * Math.PI * (f.rolls ?? 2) : 0;
     const wk = Math.max(0.3, Math.abs(Math.cos(f.roll)));        // w trakcie obrotu myśliwiec jest „cieńszy” – trudniej trafić
-    for (const s of shots) if (!s.hit && Math.abs(s.x - f.x) < 34 * wk && Math.abs(s.y - f.y) < 30) { s.hit = true; f.gone = true; SFX.play('kill'); score += f.st === 'dive' ? 100 : 50; boom(f.x, f.y, 24, COL.fighter); }
+    for (const s of shots) if (!s.hit && Math.abs(s.x - f.x) < 34 * wk && Math.abs(s.y - f.y) < 30) { s.hit = true; f.gone = true; SFX.play('kill'); score += f.st === 'dive' ? 100 : 50; boom(f.x, f.y, 24, COL.fighter); squadKill(f); }
     if (P.alive && f.st !== 'launch' && Math.hypot(P.x - f.x, P.y - f.y) < 46) { f.gone = true; boom(f.x, f.y, 24, COL.fighter); hitPlayer(); }
   }
   for (let i = FL.length - 1; i >= 0; i--) if (FL[i].gone) FL.splice(i, 1);
@@ -8255,19 +8364,25 @@ function filt(a, f) { let j = 0; for (const x of a) if (f(x)) a[j++] = x; a.leng
 // ---------- rysowanie ----------
 function draw() {
   ctx.fillStyle = '#070b18'; ctx.fillRect(0, 0, W, H);
-  drawHull(); drawDecals(); drawHatches(); drawTurrets();
-  ctx.fillStyle = 'rgba(7,11,24,0.32)'; ctx.fillRect(0, 0, W, H);
-  drawFlames();   // v2: cały statek (kadłub + wieżyczki) przyciemniony mocniej – gra na pierwszym planie
+  drawGround(); drawShadows(); drawHull(); drawHaze(); drawDecals(); drawHatches(); drawTurrets();   // v0.109.0: grunt i dym – paralaksa
+  drawFlames();   // v0.108.0: bez drugiego przyciemnienia – Przedpole jest ciemne samo w sobie   // v2: cały statek (kadłub + wieżyczki) przyciemniony mocniej – gra na pierwszym planie
   for (const e of eshots) { ctx.fillStyle = e.big ? COL.ember : COL.enemyShot; ctx.beginPath(); ctx.arc(e.x, e.y, e.big ? 11 : 7, 0, 7); ctx.fill(); }
   for (const m of smoke) { ctx.globalAlpha = m.t * 0.45; ctx.fillStyle = '#b9a9ad'; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
   for (const r of rockets) drawRocket(r);
   // cienie myśliwców na kadłubie – pokazują, że lecą nad statkiem
-  for (const f of FL) if (f.t >= 0) drawFighter(f, true);
-  if (P.alive) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; shipPath(P.x + 26, P.y + 40, 0.9); ctx.fill(); }
+  drawObjShadows();   // v0.110.1: cień dzieli się na poziomy terenu (zamiast jednego przesunięcia całego cienia z v0.110.0)
   for (const f of FL) if (f.t >= 0) drawFighter(f, false);
   ctx.fillStyle = COL.ship; for (const s of shots) ctx.fillRect(s.x - 3, s.y - 16, 6, 24);
   if (P.alive && !(P.inv > 0 && Math.floor(P.inv * 10) % 2)) drawShip(P.x, P.y + 4, 78, 70);   // statek gracza jak w kampanii
   for (const p of parts) { ctx.globalAlpha = Math.min(1, p.t * 2); ctx.fillStyle = p.col; ctx.fillRect(p.x - 4, p.y - 4, 8, 8); } ctx.globalAlpha = 1;
+  for (const ft of FT) { ctx.globalAlpha = Math.max(0, 1 - ft.t / 1.8); text(ft.s, ft.x, ft.y - ft.t * 60, 40, '#4cd97b', '800'); } ctx.globalAlpha = 1;   // v0.104.0: bonus za całą eskadrę
+  // v0.105.2: numer sekcji nie jest już napisem na ekranie – zielone SECTION N ze strzałką jest wymalowane na pokładzie (render v3.9)
+  if (pend && Math.floor(pend.t * 6) % 2 === 0) { const [ex, ey, d] = ENTRY[pend.pat] || [W / 2, 0, 'd'];   // v0.105.0: skąd wleci następna eskadra
+    ctx.fillStyle = '#ffe11a'; ctx.beginPath();
+    if (d === 'd') { ctx.moveTo(ex - 20, 14); ctx.lineTo(ex + 20, 14); ctx.lineTo(ex, 46); }
+    else if (d === 'r') { ctx.moveTo(14, ey - 20); ctx.lineTo(14, ey + 20); ctx.lineTo(46, ey); }
+    else { ctx.moveTo(W - 14, ey - 20); ctx.lineTo(W - 14, ey + 20); ctx.lineTo(W - 46, ey); }
+    ctx.closePath(); ctx.fill(); }
 }
 let FLAMES = [];
 const rkImg = new Image(); rkImg.src = 'sm/rk.png';
@@ -8284,18 +8399,98 @@ function drawFlames() {                                             // płomieni
 }
 function drawHatches() {
   if (!hatchImg.complete) return;
-  for (const hh of HATCH) { if (!hh.open || hh.sy < -120 || hh.sy > H + 120) continue; const w = 150 * (0.6 + 0.4 * hh.open), h2 = w * 781 / 747;
+  for (const hh of HATCH) { if (!hh.open || hh.sy < -120 || hh.sy > H + 120) continue; const w = 280 * (0.6 + 0.4 * hh.open), h2 = w * 781 / 747;   // v0.107.0: właz pokładu startowego ok. 3 m
     ctx.globalAlpha = hh.open; ctx.drawImage(hatchImg, hh.x - w / 2, hh.sy - h2 / 2, w, h2); ctx.globalAlpha = 1; }
+}
+// v0.109.0: paralaksa – grunt pod płytami (wolniej, lustrzane odbicia co drugi kafel = bez szwu) i dym nad terenem (szybciej)
+const HAZE = (() => { const c = document.createElement('canvas'); c.width = 450; c.height = 900; const g = c.getContext('2d'); let sd = 7;
+  const R = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+  for (let k = 0; k < 46; k++) { const x = R() * 450, y = R() * 900, r = 40 + R() * 130, a = 0.05 + R() * 0.13, d = R() < 0.6;
+    for (const ox of [-450, 0, 450]) for (const oy of [-900, 0, 900]) { const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+      gr.addColorStop(0, d ? `rgba(40,34,36,${a * 1.6})` : `rgba(200,195,190,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x + ox - r, y + oy - r, 2 * r, 2 * r); } }
+  return c; })();
+function drawGround() {
+  const th = 1800, g = scroll * PP_GROUND_K;
+  if (!(groundImg.complete && groundImg.naturalWidth)) { ctx.fillStyle = '#3a0f17'; ctx.fillRect(0, 0, W, H); return; }
+  for (let j = Math.floor(g / th); j <= Math.floor((g + H) / th); j++) {
+    const y0 = H - ((j + 1) * th - g);                              // górna krawędź kafla gruntu na ekranie
+    if (j & 1) { ctx.save(); ctx.translate(0, y0 + th); ctx.scale(1, -1); ctx.drawImage(groundImg, 0, 0, W, th + 1); ctx.restore(); }
+    else ctx.drawImage(groundImg, 0, y0, W, th + 1);
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(0, 0, W, H);       // grunt jest niżej niż płyty – ciemniejszy
+}
+// v0.109.1: cień płyt na gruncie – sylwetka kafla (z przezroczystości), czarna, rozmyta, przesunięta w prawo-dół
+function tileShadow(t) {
+  if (t.shadow !== undefined) return t.shadow;
+  const img = t.img; if (!(img && img.complete && img.naturalWidth)) return null;
+  const c = document.createElement('canvas'); c.width = 450; c.height = 900; const g = c.getContext('2d');
+  try { g.filter = `blur(${PP_SHADOW.blur / 2}px)`; } catch (e) {}
+  g.drawImage(img, 0, 0, 450, 900); g.filter = 'none';
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, 450, 900);
+  return (t.shadow = c);
+}
+function drawShadows() {
+  ctx.globalAlpha = PP_SHADOW.a;
+  for (const t of TILES) { const yb = H - (t.y0 - scroll); if (yb + PP_SHADOW.dy < -20 || yb - t.h > H + 20) continue;
+    const sc = tileShadow(t); if (sc) ctx.drawImage(sc, PP_SHADOW.dx, yb - t.h + PP_SHADOW.dy, HULL_W, t.h); }
+  ctx.globalAlpha = 1;
+}
+function surfH(x, sy) {                                            // wysokość powierzchni (m) pod punktem ekranu
+  const wy = scroll + (H - sy), i = Math.floor(wy / 1800), m = HMAP[i];
+  if (!m || !m.d) return i < 0 || i >= HMAP.length ? -0.12 : PP_BASE_H;
+  const px = Math.max(0, Math.min(m.w - 1, Math.floor(x / 900 * m.w))), py = Math.max(0, Math.min(m.h - 1, Math.floor((1800 - (wy - i * 1800)) / 1800 * m.h)));
+  return PP_HR[0] + m.d[(py * m.w + px) * 4] / 255 * (PP_HR[1] - PP_HR[0]);
+}
+function shOff(o, x, y, k) {                                         // przesunięcie cienia obiektu o (26, 40)·k nad płytami; wyżej – bliżej, niżej – dalej
+  const bx = 26 * k, by = 40 * k, F = hh => clamp((PP_FLY - hh) / (PP_FLY - PP_BASE_H), 0.15, 1.6);
+  let f = F(surfH(x + bx, y + by)); f = F(surfH(x + bx * f, y + by * f));
+  o.shf = o.shf == null ? f : o.shf + (f - o.shf) * 0.35;           // łagodne przejście na krawędziach
+  return [bx * o.shf, by * o.shf];
+}
+const SHC = document.createElement('canvas'), shc = SHC.getContext('2d');   // warstwa cienia (pół rozdzielczości)
+const MKC = document.createElement('canvas'), mkc = MKC.getContext('2d');   // maska poziomu złożona z widocznych kafli
+function fighterShadow(c, f, mul) {
+  const h = f.h ?? Math.PI / 2, rc = Math.cos(f.roll || 0), cs = Math.cos(h), sn = Math.sin(h), k = 1.25, FS = SPR.f1, so = f.sc || 1;
+  if (FS) { const S0 = 94 * so; c.save(); c.translate(f.x + 26 * so * so * mul, f.y + 40 * so * so * mul); c.rotate(h - Math.PI / 2); c.scale(Math.max(0.08, Math.abs(rc)) * Math.sign(rc || 1), 1);
+    c.drawImage(FS.shadow, -S0 / 2, -S0 / 2, S0, S0); c.restore(); return; }
+  const pts = F_SHAPE.map(([u, v]) => { v *= rc; return [f.x + 26 * mul + (u * cs - v * sn) * k, f.y + 40 * mul + (u * sn + v * cs) * k]; });
+  c.fillStyle = 'rgba(0,0,0,0.38)'; c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill();
+}
+function shipShadow(c, mul) { const x = P.x + 26 * mul, y = P.y + 40 * mul, k = 0.9;
+  c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.moveTo(x, y - 46 * k); c.lineTo(x + 38 * k, y + 30 * k); c.lineTo(x, y + 16 * k); c.lineTo(x - 38 * k, y + 30 * k); c.closePath(); c.fill(); }
+function drawObjShadows() {                                          // v0.110.1: cienie statku i myśliwców, każda część wg poziomu terenu pod nią
+  const vis = TILES.map((t, i) => [i, H - (t.y0 - scroll)]).filter(([i, yb]) => yb > 0 && yb - 1800 < H);
+  const ready = vis.length && vis.every(([i]) => HMAP[i] && HMAP[i].masks);
+  if (!ready) { for (const f of FL) if (f.t >= 0) fighterShadow(ctx, f, 1); if (P.alive) shipShadow(ctx, 1); return; }   // bez map (np. plik z dysku) – jak dawniej
+  const w = W / 2, h = Math.ceil(H / 2); if (SHC.width !== w || SHC.height !== h) { SHC.width = MKC.width = w; SHC.height = MKC.height = h; }
+  for (let b = 0; b < PP_BANDS.length; b++) {
+    shc.setTransform(1, 0, 0, 1, 0, 0); shc.globalCompositeOperation = 'source-over'; shc.clearRect(0, 0, w, h); shc.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    const mul = PP_BANDS[b].m; let any = false;
+    for (const f of FL) if (f.t >= 0) { fighterShadow(shc, f, mul); any = true; }
+    if (P.alive) { shipShadow(shc, mul); any = true; }
+    if (!any) return;
+    mkc.setTransform(1, 0, 0, 1, 0, 0); mkc.clearRect(0, 0, w, h); mkc.setTransform(0.5, 0, 0, 0.5, 0, 0); mkc.imageSmoothingEnabled = true;
+    for (const [i, yb] of vis) mkc.drawImage(HMAP[i].masks[b], 0, yb - 1800, 900, 1800);   // najpierw cała maska, potem jedno „destination-in”
+    shc.setTransform(1, 0, 0, 1, 0, 0); shc.globalCompositeOperation = 'destination-in'; shc.drawImage(MKC, 0, 0);
+    shc.globalCompositeOperation = 'source-over';
+    ctx.drawImage(SHC, 0, 0, W, H);
+  }
+}
+function drawHaze() {
+  const th = 1800, off = (scroll * PP_HAZE_K) % th, dx = (performance.now() / 1000 * 6) % W;
+  ctx.globalAlpha = PP_HAZE_A;
+  for (let k = 0; k <= Math.ceil(H / th) + 1; k++) { const yb = H + off - k * th; if (yb < 0) break; for (const ox of [-W, 0]) ctx.drawImage(HAZE, ox + dx, yb - th, W, th); }
+  ctx.globalAlpha = 1;
 }
 function drawHull() {
   const x0 = (W - HULL_W) / 2;
   // kafle od dołu ekranu w górę; kafel i zaczyna się na „wysokości” i*TILE_H kadłuba
-  const lap0 = Math.floor(scroll / LOOP_H);
-  for (let lap = lap0; lap <= lap0 + 1; lap++) for (const t of TILES) {
+  const lap0 = 0;                               // v0.109.1: bez powtórki strefy (na końcu nad ostatnim kaflem był znów początek)
+  for (let lap = lap0; lap <= lap0; lap++) for (const t of TILES) {
     const yb = H - (lap * LOOP_H + t.y0 - scroll), TILE_H = t.h;   // dolna krawędź kafla
     if (yb < -20 || yb - TILE_H > H + 20) continue;
     const img = t.img; if (!img) continue;
-    const tw = HULL_W * t.wf; if (img.complete && img.naturalWidth) ctx.drawImage(img, W / 2 - tw / 2, yb - TILE_H - (t.wf < 1 ? 3 : 0), tw, TILE_H + (t.wf < 1 ? 4 : 0));
+    const tw = HULL_W * t.wf; if (img.complete && img.naturalWidth) ctx.drawImage(img, W / 2 - tw / 2, yb - TILE_H - (t.wf < 1 ? 3 : 1), tw, TILE_H + (t.wf < 1 ? 4 : 2));   // v0.104.1: zakładka 1–2 px – bez kreski na łączeniu
     else { ctx.fillStyle = '#5a1826'; ctx.fillRect(x0, yb - TILE_H, HULL_W, TILE_H); }
     if (t.name === 's0.webp') { FLAMES.push([x0, yb - TILE_H, HULL_W, TILE_H]); continue; }   // rufa (E2): płomienie z dysz rysowane później, na wierzchu
     if (t.noSeam) continue;
@@ -8304,7 +8499,7 @@ function drawHull() {
     else { ctx.fillStyle = '#3a0c16'; ctx.fillRect(x0, yb - 14, HULL_W, 28); }
   }
   // lekkie przyciemnienie – kadłub jest „pod” grą, myśliwce i strzały mają być czytelne
-  ctx.fillStyle = 'rgba(7,11,24,0.3)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(0, 0, W, H);   // v0.108.0: 0.15 (Przedpole); v0.103.1: czarne zamiast granatowego (granat szarzał kadłub)
 }
 function rnd(seed) { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
 function drawDecals() {
@@ -8395,10 +8590,11 @@ function drawFighter(f, shadow) {
   const h = f.h ?? Math.PI / 2, rc = Math.cos(f.roll || 0), c = Math.cos(h), s = Math.sin(h), k = 1.25;
   const FS = SPR.f1;
   if (FS) {                                                          // grafika D1 z ideogramu (nos w dół obrazka); obrót wokół osi = zwężenie w poprzek, spód ciemniejszy
-    const S0 = 94 * (f.sc || 1), so = f.sc || 1; ctx.save(); ctx.translate(f.x + (shadow ? 26 * so * so : 0), f.y + (shadow ? 40 * so * so : 0)); ctx.rotate(h - Math.PI / 2); ctx.scale(Math.max(0.08, Math.abs(rc)) * Math.sign(rc || 1), 1);
+    const S0 = 94 * (f.sc || 1), so = f.sc || 1, o = shadow ? shOff(f, f.x, f.y, so * so) : [0, 0]; ctx.save(); ctx.translate(f.x + o[0], f.y + o[1]);   // v0.110.0: cień wg wysokości terenu
+    ctx.rotate(h - Math.PI / 2); ctx.scale(Math.max(0.08, Math.abs(rc)) * Math.sign(rc || 1), 1);
     ctx.drawImage(shadow ? FS.shadow : rc < 0 ? FS.dark : FS.img, -S0 / 2, -S0 / 2, S0, S0); ctx.restore(); return;
   }
-  const ox = shadow ? 26 : 0, oy = shadow ? 40 : 0;
+  const [ox, oy] = shadow ? shOff(f, f.x, f.y, 1) : [0, 0];
   const tp = ([u, v]) => { v *= rc; return [f.x + ox + (u * c - v * s) * k, f.y + oy + (u * s + v * c) * k]; };
   let pts = F_SHAPE.map(tp); if (rc < 0) pts = pts.reverse();          // po przewrocie kolejność wierzchołków się odwraca
   if (shadow) { ctx.fillStyle = 'rgba(0,0,0,0.38)'; path(pts); ctx.fill(); return; }
@@ -8444,7 +8640,7 @@ function loadSpr(name, src) { const i = new Image(); i.onload = () => {
   SPR[name] = { img: mk(), dark: mk((x, c) => { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(10,3,5,0.5)'; x.fillRect(0, 0, c.width, c.height); }),
     shadow: mk((x, c) => { x.globalCompositeOperation = 'source-in'; x.fillStyle = 'rgba(0,0,0,0.5)'; x.fillRect(0, 0, c.width, c.height); }) }; }; i.src = src; }
 loadSpr('t1b', 'sm/t1_base.png'); loadSpr('t1h', 'sm/t1_head.png'); loadSpr('t3b', 'sm/t3_base.png'); loadSpr('t3h', 'sm/t3_head.png'); loadSpr('t4b', 'sm/t4_base.png'); loadSpr('t4h', 'sm/t4_head.png'); loadSpr('t5b', 'sm/t5_base.png'); loadSpr('t5t', 'sm/t5_tips.png'); loadSpr('f1', 'sm/f1.png');
-const TS = { twin: { b: 't1b', h: 't1h', size: 124, led: 0.19, r: 54 }, heavy: { b: 't3b', h: 't3h', size: 230, led: 0.1, r: 72 }, spiral: { b: 't4b', h: 't4h', size: 136, led: 0, r: 55 } };   // rozmiar sprite'a na ekranie; dioda głowicy (ułamek, oś „do tyłu”); promień tarczy
+const TS = { twin: { b: 't1b', h: 't1h', size: 124, led: 0.19, r: 54 }, heavy: { b: 't3b', h: 't3h', size: 230, led: 0.1, r: 72 }, spiral: { b: 't4b', h: 't4h', size: 136, led: 0, r: 55 }, small: { b: 't1b', h: 't1h', size: 86, led: 0.19, r: 36 } };   // small (W1): tymczasowo grafika dwulufowej, pomniejszona   // rozmiar sprite'a na ekranie; dioda głowicy (ułamek, oś „do tyłu”); promień tarczy
 function drawSprTurret(t, sy) {
   const T = TS[t.kind]; if (!T) return false; const B = SPR[T.b], Hh = SPR[T.h]; if (!B || !Hh) return false;
   const S0 = T.size, x = t.x, dead = t.dead, ra = t.ang + Math.PI / 2;
@@ -8509,7 +8705,7 @@ function poly(n, r) { ctx.beginPath(); for (let k = 0; k < n; k++) { const a = k
 function tri(x, y, s, down) { ctx.beginPath(); if (down) { ctx.moveTo(x - s, y - s * 0.7); ctx.lineTo(x + s, y - s * 0.7); ctx.lineTo(x, y + s * 0.9); } ctx.closePath(); ctx.fill(); }
 function shipPath(x, y, k) { ctx.beginPath(); ctx.moveTo(x, y - 46 * k); ctx.lineTo(x + 38 * k, y + 30 * k); ctx.lineTo(x, y + 16 * k); ctx.lineTo(x - 38 * k, y + 30 * k); ctx.closePath(); }
 
-  { const T = TILES.find(t => t.name === 'b4.webp'); END_Y = T.y0 + T.h; }
+  END_Y = PP_END;   // v0.108.0
   return api;
 }
 let SMG = null, smPause = false;                                   // v0.102.0: gra „Statek matka” (BETA)
@@ -8535,14 +8731,14 @@ function smRender() {
   const cy = L.barY + L.barH / 2, h = CFG.barFont * 0.72, w = h * 2 / Math.sqrt(3);
   for (let i = 0; i < Math.max(0, SMG.lives - 1); i++) drawShip(L.fx + w / 2 + 4 + i * w * 1.45, cy, w, h);   // zapas statków
   text(String(SMG.score).padStart(6, '0'), L.fx + L.fw - 4, cy, CFG.barFont, CFG.colors.text, '700', 'right');
-  text('STATEK MATKA · BETA', LW / 2, cy, CFG.barFont * 0.5, PREM_GOLD, '700');
+  text('PLANETA · PRZEDPOLE · BETA', LW / 2, cy, CFG.barFont * 0.5, PREM_GOLD, '700');
   const by = L.fy + L.fh + L.bottom / 2, bw = L.fw * 0.5;           // postęp przelotu (rufa → dziób) pod ramką
   ctx.fillStyle = CFG.colors.frame; ctx.fillRect(L.fx + L.fw * 0.25, by - 3, bw, 6); ctx.fillStyle = CFG.colors.bar; ctx.fillRect(L.fx + L.fw * 0.25, by - 3, bw * SMG.progress, 6);
   text(CFG.version, L.fx + L.fw - 4, by, L.bottom * 0.72, CFG.colors.bar, '500', 'right');
   drawPauseButton();
   if (smPause || SMG.over) {
     ctx.fillStyle = 'rgba(7,11,24,0.78)'; ctx.fillRect(L.fx, L.fy, L.fw, L.fh);
-    const t = SMG.over === 'win' ? 'Statek matka zaliczony!' : SMG.over ? Tx('end.over') : Tx('pause.title');
+    const t = SMG.over === 'win' ? 'Przedpole zaliczone!' : SMG.over ? Tx('end.over') : Tx('pause.title');
     text(t, LW / 2, L.fy + L.fh * 0.3, 64, SMG.over === 'win' ? PREM_GOLD : CFG.colors.text, '800');
     if (SMG.over) text(fmtPts(SMG.score) + ' pkt', LW / 2, L.fy + L.fh * 0.3 + 90, 46, CFG.colors.ship, '700');
     text('BETA – wynik nie trafia do rankingów', LW / 2, L.fy + L.fh * 0.3 + (SMG.over ? 160 : 90), 28, CFG.colors.muted, '600');
@@ -8668,7 +8864,7 @@ buildDevPanel();
 
 // Hak testowy
 achInit();                                                    // v0.72.0
-window.__galaxy = { introLead,  pauseItems, bombLaunch, spawnMinis, get CFG() { return CFG; }, get menu() { return menu; }, get INTRO() { return INTRO; }, set achOpen(v) { achOpen = v; }, get achOpen() { return achOpen; }, set achMock(v) { ACH_MOCK = v; }, get ACHV() { return ACHV; }, set ACHV(v) { ACHV = v; }, get achToasts() { return achToasts; }, achCheck, achPoints, rankOf, achVal: id => achVal(ACH.find(a => a.id === id)), menuItems, menuGo, INTRO, FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
+window.__galaxy = { introLead, smStart, get SMG() { return SMG; },  pauseItems, bombLaunch, spawnMinis, get CFG() { return CFG; }, get menu() { return menu; }, get INTRO() { return INTRO; }, set achOpen(v) { achOpen = v; }, get achOpen() { return achOpen; }, set achMock(v) { ACH_MOCK = v; }, get ACHV() { return ACHV; }, set ACHV(v) { ACHV = v; }, get achToasts() { return achToasts; }, achCheck, achPoints, rankOf, achVal: id => achVal(ACH.find(a => a.id === id)), menuItems, menuGo, INTRO, FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
   setDiffMode(m) { DIFF_MODE = 'campaign'; },   // v0.91.0: tylko kampania
  infGenerate, infComp, infCount, infDiff, infLayoutFor, get INF() { return INF; }, INF_ENTRY, INF_CAT, setInfLayout(N, L) { if (L) INF_OVR[N] = L; else delete INF_OVR[N]; }, clearInfLayouts() { for (const k in INF_OVR) delete INF_OVR[k]; }, infMode: false, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, ring, ringPoints, ringTap, ringBand, ringGo, ringUpdate, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
   trainStart, openTrain, trainTap: p => trainTap(p), trainOpt, trainEff, trainMaxLv, get trainOpen() { return trainOpen; }, set trainOpen(v) { trainOpen = v; }, get trainRec() { return trainRec; }, get endInfo() { return endInfo; }, trainSetupLayout, trainList, trainGridTap: p => trainGridTap(p), get trainScroll() { return trainScroll; }, set trainScroll(v) { trainScroll = v; }, trainShrinkOk, trainPrepare, trainEndTap: p => trainEndTap(p),
