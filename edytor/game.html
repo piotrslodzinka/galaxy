@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.109.1',
+  version: 'v0.110.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5833,7 +5833,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.109.1 · 2026-12-13", "items": ["Planeta (BETA): płyty rzucają cień na grunt w prześwitach – teren ma głębię.", "Grunt w prześwitach przesuwa się prawie tak samo jak płyty (nie „ucieka” już spod nich).", "Pod koniec Przedpola nad ostatnimi płytami nie pojawia się już znów początek strefy."]}, {"v": "v0.109.0 · 2026-12-13", "items": ["Planeta (BETA): nowe tło Przedpola – ostrzejsze (2× większa rozdzielczość), widziane lekko z ukosa: widać boki płyt i konstrukcji.", "Część płyt jest podniesiona albo obniżona; na płytach stoją kominy, estakady rur, maszty i anteny z długimi cieniami. Płyty mają śruby, kratki, włazy serwisowe i kanały kablowe, a w szczelinach brud i zacieki.", "Głębia w ruchu: grunt w prześwitach przesuwa się wolniej niż płyty, a nad terenem szybciej snuje się dym.", "Numery płyt są wreszcie ciemniejsze niż płyta."]}, {"v": "v0.108.0 · 2026-12-13", "items": ["Nowa gra → Planeta (BETA, dawniej Statek matka): przelot nad pierwszą strefą planety – Przedpolem. Tło z Blendera: płyty, drogi z połączeniami na zakładkę, lądowiska ze statkami, place kontenerów z lampami, składy paliwa, pojazdy na drogach.", "4 sekcje po 54 s z eskadrami z sekcji 1–4 dawnego Statku matki; na końcu strefy – „Przedpole zaliczone!”.", "Na razie bez wieżyczek i włazów; obiekty na ziemi jeszcze nie są do zniszczenia."]}, {"v": "v0.107.0 · 2026-12-13", "items": ["Statek matka (BETA): nowa część statku – hangary z pokładami startowymi za pancerzem. Myśliwce wylatują z włazów na końcu pokładów.", "W hangarach pojawiają się wyrzutnie rakiet i ciężkie działa.", "Sekcje 10–16 z eskadrami trzeciego stopnia.", "Nowe nicki testerów na kadłubie: Katy Shape, MJisGOAT, Jerry Germaniec, Adam Krówka, Climat."]}, {"v": "v0.106.0 · 2026-12-13", "items": ["Statek matka (BETA): nowa część statku – pancerz z płyt heksagonalnych, za rufą. Gdzieniegdzie brakuje płyty i widać konstrukcję, rzadko pęknięcie z lawą.", "Każda wieżyczka stoi w całości na swojej płycie albo heksie, w ciemnym gnieździe. Obok ma dyskretne oznaczenie typu i numeru (np. W2-04) i symbol tego, czym strzela.", "Sekcje 5–9 z eskadrami: dłuższe i trudniejsze, od sekcji 8 pierwsze eskadry trzeciego stopnia.", "W pancerzu pojawiają się wieżyczki dwulufowe i wirujące.", "Wszystkie oznaczenia SECTION N mają jednakową, dużą wielkość."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.110.0 · 2026-12-13", "items": ["Planeta (BETA): cień statku i myśliwców zależy od tego, nad czym lecą – na kontenerach, kominach i podniesionych płytach jest bliżej, na gruncie w prześwitach dalej.", "Przedpole z nowego renderu (Cycles): łagodniejsze światło i cienie."]}, {"v": "v0.109.1 · 2026-12-13", "items": ["Planeta (BETA): płyty rzucają cień na grunt w prześwitach – teren ma głębię.", "Grunt w prześwitach przesuwa się prawie tak samo jak płyty (nie „ucieka” już spod nich).", "Pod koniec Przedpola nad ostatnimi płytami nie pojawia się już znów początek strefy."]}, {"v": "v0.109.0 · 2026-12-13", "items": ["Planeta (BETA): nowe tło Przedpola – ostrzejsze (2× większa rozdzielczość), widziane lekko z ukosa: widać boki płyt i konstrukcji.", "Część płyt jest podniesiona albo obniżona; na płytach stoją kominy, estakady rur, maszty i anteny z długimi cieniami. Płyty mają śruby, kratki, włazy serwisowe i kanały kablowe, a w szczelinach brud i zacieki.", "Głębia w ruchu: grunt w prześwitach przesuwa się wolniej niż płyty, a nad terenem szybciej snuje się dym.", "Numery płyt są wreszcie ciemniejsze niż płyta."]}, {"v": "v0.108.0 · 2026-12-13", "items": ["Nowa gra → Planeta (BETA, dawniej Statek matka): przelot nad pierwszą strefą planety – Przedpolem. Tło z Blendera: płyty, drogi z połączeniami na zakładkę, lądowiska ze statkami, place kontenerów z lampami, składy paliwa, pojazdy na drogach.", "4 sekcje po 54 s z eskadrami z sekcji 1–4 dawnego Statku matki; na końcu strefy – „Przedpole zaliczone!”.", "Na razie bez wieżyczek i włazów; obiekty na ziemi jeszcze nie są do zniszczenia."]}, {"v": "v0.107.0 · 2026-12-13", "items": ["Statek matka (BETA): nowa część statku – hangary z pokładami startowymi za pancerzem. Myśliwce wylatują z włazów na końcu pokładów.", "W hangarach pojawiają się wyrzutnie rakiet i ciężkie działa.", "Sekcje 10–16 z eskadrami trzeciego stopnia.", "Nowe nicki testerów na kadłubie: Katy Shape, MJisGOAT, Jerry Germaniec, Adam Krówka, Climat."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -8082,6 +8082,13 @@ const PP_TILT = 20 * Math.PI / 180, PP_COS = Math.cos(PP_TILT);   // pochylenie 
 const PP_GROUND_K = 0.93, PP_HAZE_K = 1.55, PP_HAZE_A = 0.7;   // v0.109.1: grunt 0,93 (było 0,8 – za mocno „uciekał” spod płyt)
 const PP_SHADOW = { dx: 26, dy: 32, a: 0.75, blur: 8 };   // v0.109.1: cień płyt na gruncie w prześwitach (słońce z lewej-góry)        // paralaksa: grunt 0,8 × prędkości płyt, dym 1,55 ×; krycie dymu (0–1)
 const groundImg = new Image(); groundImg.src = 'sm/ppg.webp';
+// v0.110.0: mapy wysokości kafli (render planeta_przedpole_v14: pph01–08.png, jasność = wysokość od -0,3 do 3,5 m) – cienie statku i myśliwców
+//           przesuwają się zależnie od tego, nad czym lecą: na kontenerach / podniesionych płytach bliżej, na gruncie w prześwitach dalej
+const PP_HR = [-0.3, 3.5], PP_FLY = 1.6, PP_BASE_H = 0.2;          // zakres mapy (m); umowna wysokość lotu nad terenem (m); wysokość płyt (m)
+const HMAP = [...Array(8)].map((_, i) => { const im = new Image(), m = { w: 0, h: 0, d: null };
+  im.onload = () => { try { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d');
+    g.drawImage(im, 0, 0); m.d = g.getImageData(0, 0, c.width, c.height).data; m.w = c.width; m.h = c.height; } catch (e) { m.d = null; } };
+  im.src = 'sm/pph' + String(i + 1).padStart(2, '0') + '.png'; return m; });
 const TILES = [...Array(8)].map((_, i) => ['pp' + String(i + 1).padStart(2, '0') + '.webp', 1800 / 900, 1])
   .map(([n, r, noSeam, wf]) => { const i = new Image(); i.src = 'sm/' + n; return { img: i, r, noSeam, wf: wf || 1, name: n }; });
 const PP_END = Math.round(4 * 3780 * PP_COS);   // v0.109.0: 4 sekcje po 37,8 m gruntu, w obrazie skrócone o cos(20°); v0.108.0: 4 × 3780
@@ -8356,7 +8363,7 @@ function draw() {
   for (const r of rockets) drawRocket(r);
   // cienie myśliwców na kadłubie – pokazują, że lecą nad statkiem
   for (const f of FL) if (f.t >= 0) drawFighter(f, true);
-  if (P.alive) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; shipPath(P.x + 26, P.y + 40, 0.9); ctx.fill(); }
+  if (P.alive) { const o = shOff(P, P.x, P.y, 1); ctx.fillStyle = 'rgba(0,0,0,0.35)'; shipPath(P.x + o[0], P.y + o[1], 0.9); ctx.fill(); }   // v0.110.0: cień wg wysokości terenu
   for (const f of FL) if (f.t >= 0) drawFighter(f, false);
   ctx.fillStyle = COL.ship; for (const s of shots) ctx.fillRect(s.x - 3, s.y - 16, 6, 24);
   if (P.alive && !(P.inv > 0 && Math.floor(P.inv * 10) % 2)) drawShip(P.x, P.y + 4, 78, 70);   // statek gracza jak w kampanii
@@ -8420,6 +8427,18 @@ function drawShadows() {
   for (const t of TILES) { const yb = H - (t.y0 - scroll); if (yb + PP_SHADOW.dy < -20 || yb - t.h > H + 20) continue;
     const sc = tileShadow(t); if (sc) ctx.drawImage(sc, PP_SHADOW.dx, yb - t.h + PP_SHADOW.dy, HULL_W, t.h); }
   ctx.globalAlpha = 1;
+}
+function surfH(x, sy) {                                            // wysokość powierzchni (m) pod punktem ekranu
+  const wy = scroll + (H - sy), i = Math.floor(wy / 1800), m = HMAP[i];
+  if (!m || !m.d) return i < 0 || i >= HMAP.length ? -0.12 : PP_BASE_H;
+  const px = Math.max(0, Math.min(m.w - 1, Math.floor(x / 900 * m.w))), py = Math.max(0, Math.min(m.h - 1, Math.floor((1800 - (wy - i * 1800)) / 1800 * m.h)));
+  return PP_HR[0] + m.d[(py * m.w + px) * 4] / 255 * (PP_HR[1] - PP_HR[0]);
+}
+function shOff(o, x, y, k) {                                         // przesunięcie cienia obiektu o (26, 40)·k nad płytami; wyżej – bliżej, niżej – dalej
+  const bx = 26 * k, by = 40 * k, F = hh => clamp((PP_FLY - hh) / (PP_FLY - PP_BASE_H), 0.15, 1.6);
+  let f = F(surfH(x + bx, y + by)); f = F(surfH(x + bx * f, y + by * f));
+  o.shf = o.shf == null ? f : o.shf + (f - o.shf) * 0.35;           // łagodne przejście na krawędziach
+  return [bx * o.shf, by * o.shf];
 }
 function drawHaze() {
   const th = 1800, off = (scroll * PP_HAZE_K) % th, dx = (performance.now() / 1000 * 6) % W;
@@ -8535,10 +8554,11 @@ function drawFighter(f, shadow) {
   const h = f.h ?? Math.PI / 2, rc = Math.cos(f.roll || 0), c = Math.cos(h), s = Math.sin(h), k = 1.25;
   const FS = SPR.f1;
   if (FS) {                                                          // grafika D1 z ideogramu (nos w dół obrazka); obrót wokół osi = zwężenie w poprzek, spód ciemniejszy
-    const S0 = 94 * (f.sc || 1), so = f.sc || 1; ctx.save(); ctx.translate(f.x + (shadow ? 26 * so * so : 0), f.y + (shadow ? 40 * so * so : 0)); ctx.rotate(h - Math.PI / 2); ctx.scale(Math.max(0.08, Math.abs(rc)) * Math.sign(rc || 1), 1);
+    const S0 = 94 * (f.sc || 1), so = f.sc || 1, o = shadow ? shOff(f, f.x, f.y, so * so) : [0, 0]; ctx.save(); ctx.translate(f.x + o[0], f.y + o[1]);   // v0.110.0: cień wg wysokości terenu
+    ctx.rotate(h - Math.PI / 2); ctx.scale(Math.max(0.08, Math.abs(rc)) * Math.sign(rc || 1), 1);
     ctx.drawImage(shadow ? FS.shadow : rc < 0 ? FS.dark : FS.img, -S0 / 2, -S0 / 2, S0, S0); ctx.restore(); return;
   }
-  const ox = shadow ? 26 : 0, oy = shadow ? 40 : 0;
+  const [ox, oy] = shadow ? shOff(f, f.x, f.y, 1) : [0, 0];
   const tp = ([u, v]) => { v *= rc; return [f.x + ox + (u * c - v * s) * k, f.y + oy + (u * s + v * c) * k]; };
   let pts = F_SHAPE.map(tp); if (rc < 0) pts = pts.reverse();          // po przewrocie kolejność wierzchołków się odwraca
   if (shadow) { ctx.fillStyle = 'rgba(0,0,0,0.38)'; path(pts); ctx.fill(); return; }
