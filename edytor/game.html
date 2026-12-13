@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.111.2',
+  version: 'v0.111.3',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5833,7 +5833,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.111.2 · 2026-12-13", "items": ["Planeta (BETA): cień statku nie rozpada się już na schodkowe kawałki na kominach i masztach – teren dzielony na 3 poziomy (grunt, płyty, wszystko wyżej) i miękkie łączenia kawałków cienia."]}, {"v": "v0.111.1 · 2026-12-13", "items": ["Planeta (BETA): słońce wyżej – cienie konstrukcji w tle i cień statku oraz myśliwców są o mniej więcej połowę krótsze, cień trzyma się bliżej statku. Tło jaśniejsze."]}, {"v": "v0.111.0 · 2026-12-13", "items": ["Planeta (BETA): cienie statku i myśliwców liczone z tego samego słońca, co cienie budynków w tle – statki lecą wyżej niż kominy i maszty, więc ich cień pada daleko w prawo-dół, jak długie cienie konstrukcji. Cień nadal dzieli się na poziomy terenu (6 poziomów)."]}, {"v": "v0.110.1 · 2026-12-13", "items": ["Planeta (BETA): cień statku i myśliwców dzieli się na poziomy terenu – część padająca na grunt w prześwicie jest przesunięta dalej, na płyty – jak dotąd, na kontenery i podniesione płyty – bliżej, na kominy i piętrowe kontenery – najbliżej."]}, {"v": "v0.110.0 · 2026-12-13", "items": ["Planeta (BETA): cień statku i myśliwców zależy od tego, nad czym lecą – na kontenerach, kominach i podniesionych płytach jest bliżej, na gruncie w prześwitach dalej.", "Przedpole z nowego renderu (Cycles): łagodniejsze światło i cienie."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.111.3 · 2026-12-13", "items": ["Planeta (BETA): cień statku i myśliwców liczony punkt po punkcie – na kominie, kontenerze czy krawędzi prześwitu układa się płynnie, bez kanciastych kawałków. Gra działa przy tym szybciej niż z poprzednim sposobem."]}, {"v": "v0.111.2 · 2026-12-13", "items": ["Planeta (BETA): cień statku nie rozpada się już na schodkowe kawałki na kominach i masztach – teren dzielony na 3 poziomy (grunt, płyty, wszystko wyżej) i miękkie łączenia kawałków cienia."]}, {"v": "v0.111.1 · 2026-12-13", "items": ["Planeta (BETA): słońce wyżej – cienie konstrukcji w tle i cień statku oraz myśliwców są o mniej więcej połowę krótsze, cień trzyma się bliżej statku. Tło jaśniejsze."]}, {"v": "v0.111.0 · 2026-12-13", "items": ["Planeta (BETA): cienie statku i myśliwców liczone z tego samego słońca, co cienie budynków w tle – statki lecą wyżej niż kominy i maszty, więc ich cień pada daleko w prawo-dół, jak długie cienie konstrukcji. Cień nadal dzieli się na poziomy terenu (6 poziomów)."]}, {"v": "v0.110.1 · 2026-12-13", "items": ["Planeta (BETA): cień statku i myśliwców dzieli się na poziomy terenu – część padająca na grunt w prześwicie jest przesunięta dalej, na płyty – jak dotąd, na kontenery i podniesione płyty – bliżej, na kominy i piętrowe kontenery – najbliżej."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -8095,10 +8095,7 @@ const PP_BANDS = [{ lo: -9, hi: 0.08, h: -0.12 },   // grunt w prześwitach
                   { lo: 0.35, hi: 99, h: 0.7 }];    // wszystko wyżej: podniesione płyty, kontenery, pojazdy, statki, konstrukcje
 const HMAP = [...Array(8)].map((_, i) => { const im = new Image(), m = { w: 0, h: 0, d: null };
   im.onload = () => { try { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d');
-    g.drawImage(im, 0, 0); m.d = g.getImageData(0, 0, c.width, c.height).data; m.w = c.width; m.h = c.height;
-    m.masks = PP_BANDS.map(b => { const mc = document.createElement('canvas'); mc.width = m.w; mc.height = m.h; const mg = mc.getContext('2d'), id = mg.createImageData(m.w, m.h);   // v0.110.1: maska poziomu
-      for (let q = 0; q < m.w * m.h; q++) { const hh = PP_HR[0] + m.d[q * 4] / 255 * (PP_HR[1] - PP_HR[0]); if (hh >= b.lo && hh < b.hi) id.data[q * 4 + 3] = 255; }
-      mg.putImageData(id, 0, 0); return mc; }); } catch (e) { m.d = null; m.masks = null; } };
+    g.drawImage(im, 0, 0); m.d = g.getImageData(0, 0, c.width, c.height).data; m.w = c.width; m.h = c.height; } catch (e) { m.d = null; } };
   im.src = 'sm/pph' + String(i + 1).padStart(2, '0') + '.png'; return m; });
 const TILES = [...Array(8)].map((_, i) => ['pp' + String(i + 1).padStart(2, '0') + '.webp', 1800 / 900, 1])
   .map(([n, r, noSeam, wf]) => { const i = new Image(); i.src = 'sm/' + n; return { img: i, r, noSeam, wf: wf || 1, name: n }; });
@@ -8461,25 +8458,42 @@ function fighterShadow(c, f, dx, dy) {
 }
 function shipShadow(c, dx, dy) { const x = P.x + dx, y = P.y + dy, k = 0.9;
   c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.moveTo(x, y - 46 * k); c.lineTo(x + 38 * k, y + 30 * k); c.lineTo(x, y + 16 * k); c.lineTo(x - 38 * k, y + 30 * k); c.closePath(); c.fill(); }
-function drawObjShadows() {                                          // v0.110.1: cienie statku i myśliwców, każda część wg poziomu terenu pod nią
+function drawObjShadows() {                                          // v0.111.3: cień liczony punkt po punkcie – każdy piksel terenu sprawdza, czy nad nim (wzdłuż promienia słońca) jest statek
   const vis = TILES.map((t, i) => [i, H - (t.y0 - scroll)]).filter(([i, yb]) => yb > 0 && yb - 1800 < H);
-  const ready = vis.length && vis.every(([i]) => HMAP[i] && HMAP[i].masks);
+  const ready = vis.length && vis.every(([i]) => HMAP[i] && HMAP[i].d);
   const off = hh => [(PP_ALT - hh) * PP_SUN[0], (PP_ALT - hh) * PP_SUN[1]];
-  if (!ready) { const [dx, dy] = off(0.2); for (const f of FL) if (f.t >= 0) fighterShadow(ctx, f, dx, dy); if (P.alive) shipShadow(ctx, dx, dy); return; }   // bez map (np. plik z dysku) – cień na poziomie płyt
+  const fallback = () => { const [dx, dy] = off(0.2); for (const f of FL) if (f.t >= 0) fighterShadow(ctx, f, dx, dy); if (P.alive) shipShadow(ctx, dx, dy); };
+  if (!ready) return fallback();                                     // bez map (np. plik z dysku) – cień na poziomie płyt
   const w = W / 2, h = Math.ceil(H / 2); if (SHC.width !== w || SHC.height !== h) { SHC.width = MKC.width = w; SHC.height = MKC.height = h; }
-  for (let b = 0; b < PP_BANDS.length; b++) {
-    shc.setTransform(1, 0, 0, 1, 0, 0); shc.globalCompositeOperation = 'source-over'; shc.clearRect(0, 0, w, h); shc.setTransform(0.5, 0, 0, 0.5, 0, 0);
-    const [dx, dy] = off(PP_BANDS[b].h); let any = false;
-    for (const f of FL) if (f.t >= 0) { fighterShadow(shc, f, dx, dy); any = true; }
-    if (P.alive) { shipShadow(shc, dx, dy); any = true; }
-    if (!any) return;
-    mkc.setTransform(1, 0, 0, 1, 0, 0); mkc.clearRect(0, 0, w, h); mkc.setTransform(0.5, 0, 0, 0.5, 0, 0); mkc.imageSmoothingEnabled = true;
-    for (const [i, yb] of vis) mkc.drawImage(HMAP[i].masks[b], 0, yb - 1800, 900, 1800);   // najpierw cała maska, potem jedno „destination-in”
-    shc.setTransform(1, 0, 0, 1, 0, 0); shc.globalCompositeOperation = 'destination-in'; shc.drawImage(MKC, 0, 0);
-    shc.globalCompositeOperation = 'source-over';
-    try { ctx.filter = 'blur(1.5px)'; } catch (e) {}   // v0.111.2: miękkie łączenia kawałków cienia
-    ctx.drawImage(SHC, 0, 0, W, H); try { ctx.filter = 'none'; } catch (e) {}
+  // 1) sylwetki cieni bez przesunięcia (pół rozdzielczości) + ich obrys
+  mkc.setTransform(1, 0, 0, 1, 0, 0); mkc.clearRect(0, 0, w, h); mkc.setTransform(0.5, 0, 0, 0.5, 0, 0);
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const box = (x, y, r) => { x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r); };
+  for (const f of FL) if (f.t >= 0) { fighterShadow(mkc, f, 0, 0); box(f.x, f.y, 70 * (f.sc || 1)); }
+  if (P.alive) { shipShadow(mkc, 0, 0); box(P.x, P.y, 60); }
+  if (x1 < x0) return;
+  const sx0 = Math.max(0, Math.floor(x0 / 2)), sy0 = Math.max(0, Math.floor(y0 / 2)), sx1 = Math.min(w, Math.ceil(x1 / 2)), sy1 = Math.min(h, Math.ceil(y1 / 2));
+  if (sx1 <= sx0 || sy1 <= sy0) return;
+  const sw = sx1 - sx0, sh = sy1 - sy0; let src;
+  try { src = mkc.getImageData(sx0, sy0, sw, sh).data; } catch (e) { return fallback(); }
+  // 2) obszar, na który mogą paść cienie (od samego obiektu do najdalszego przesunięcia – nad najniższym terenem)
+  const [mx, my] = off(PP_HR[0]);
+  const dx0 = sx0, dy0 = sy0, dx1 = Math.min(w, Math.ceil(sx1 + mx / 2) + 1), dy1 = Math.min(h, Math.ceil(sy1 + my / 2) + 1);
+  const dw = dx1 - dx0, dh = dy1 - dy0; if (dw <= 0 || dh <= 0) return;
+  const out = shc.createImageData(dw, dh), od = out.data, K = (PP_HR[1] - PP_HR[0]) / 255;
+  for (let py = 0; py < dh; py++) {
+    const gy = (dy0 + py) * 2, wy = scroll + (H - gy), ti = Math.floor(wy / 1800), m = HMAP[ti];
+    if (!m || !m.d) continue;
+    const ry = Math.min(m.h - 1, Math.max(0, Math.floor((1800 - (wy - ti * 1800)) / 1800 * m.h))) * m.w, kx = m.w / 900;
+    for (let px = 0; px < dw; px++) {
+      const gx = (dx0 + px) * 2, hh = PP_HR[0] + m.d[(ry + Math.min(m.w - 1, Math.floor(gx * kx))) * 4] * K, d = PP_ALT - hh;
+      const qx = ((gx - d * PP_SUN[0]) / 2 | 0) - sx0, qy = ((gy - d * PP_SUN[1]) / 2 | 0) - sy0;   // skąd pada promień – czy tam jest statek
+      if (qx < 0 || qy < 0 || qx >= sw || qy >= sh) continue;
+      const a = src[(qy * sw + qx) * 4 + 3]; if (a) od[(py * dw + px) * 4 + 3] = a;
+    }
   }
+  shc.setTransform(1, 0, 0, 1, 0, 0); shc.clearRect(0, 0, w, h); shc.putImageData(out, dx0, dy0);
+  try { ctx.filter = 'blur(1.2px)'; } catch (e) {}
+  ctx.drawImage(SHC, dx0, dy0, dw, dh, dx0 * 2, dy0 * 2, dw * 2, dh * 2); try { ctx.filter = 'none'; } catch (e) {}
 }
 function drawHaze() {
   const th = 1800, off = (scroll * PP_HAZE_K) % th, dx = (performance.now() / 1000 * 6) % W;
