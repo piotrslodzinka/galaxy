@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.107.0',
+  version: 'v0.108.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5131,7 +5131,7 @@ function menuItemsFor(key, live) {                                // v0.76.0: po
     it.push({ key: 'newg', lvl: 1, label: Tx('end.newGame'), kids: true });   // v0.92.0: Nowa gra → Kampania / Nieskończoność
     if (sub === 'newg') { it.push({ key: 'new', lvl: 2, label: Tx('bd.campaign'), par: 'newg' });
       const lk = infLock(), ib = infBest(); it.push({ key: 'inf', lvl: 2, label: Tx('bd.infinity'), par: 'newg', info: lk ? Tx(lk) : ib > 0 ? Tx('menu.infBest', { s: fmtPts(ib) }) : null });
-      it.push({ key: 'sm', lvl: 2, label: 'Statek matka', par: 'newg', info: 'BETA' }); }   // v0.102.0: nowa kampania w wersji BETA   // v0.94.0: rekord Nieskończoności
+      it.push({ key: 'sm', lvl: 2, label: 'Planeta', par: 'newg', info: 'BETA' }); }   // v0.102.0: nowa kampania w wersji BETA   // v0.94.0: rekord Nieskończoności
     const cps = START_LEVEL === 1 ? cpLevels() : [], icps = START_LEVEL === 1 && infOk ? infCpLevels() : [];
     if (cps.length || icps.length) { it.push({ key: 'from', lvl: 1, label: Tx('menu.from'), kids: true, note: Tx('menu.fromNote') });
       if (sub === 'from') {
@@ -5833,7 +5833,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.107.0 · 2026-12-13", "items": ["Statek matka (BETA): nowa część statku – hangary z pokładami startowymi za pancerzem. Myśliwce wylatują z włazów na końcu pokładów.", "W hangarach pojawiają się wyrzutnie rakiet i ciężkie działa.", "Sekcje 10–16 z eskadrami trzeciego stopnia.", "Nowe nicki testerów na kadłubie: Katy Shape, MJisGOAT, Jerry Germaniec, Adam Krówka, Climat."]}, {"v": "v0.106.0 · 2026-12-13", "items": ["Statek matka (BETA): nowa część statku – pancerz z płyt heksagonalnych, za rufą. Gdzieniegdzie brakuje płyty i widać konstrukcję, rzadko pęknięcie z lawą.", "Każda wieżyczka stoi w całości na swojej płycie albo heksie, w ciemnym gnieździe. Obok ma dyskretne oznaczenie typu i numeru (np. W2-04) i symbol tego, czym strzela.", "Sekcje 5–9 z eskadrami: dłuższe i trudniejsze, od sekcji 8 pierwsze eskadry trzeciego stopnia.", "W pancerzu pojawiają się wieżyczki dwulufowe i wirujące.", "Wszystkie oznaczenia SECTION N mają jednakową, dużą wielkość."]}, {"v": "v0.105.3 · 2026-12-12", "items": ["Statek matka (BETA): tło rufy nie jest już spłaszczone – koła są okrągłe, a płyty mają właściwe proporcje.", "Wszystkie napisy na pokładzie mieszczą się na jednej płycie i są poziome.", "Farba napisów jest mniej zniszczona."]}, {"v": "v0.105.2 · 2026-12-12", "items": ["Statek matka (BETA): numer sekcji jest teraz wymalowany zieloną farbą na pokładzie – wielka strzałka i SECTION N – zamiast napisu na ekranie.", "Napisy z nickami testerów są 3–4 razy większe i czytelne. Są wymalowane na pokładzie, na zmianę po obu stronach, poziomo albo wzdłuż statku."]}, {"v": "v0.105.1 · 2026-12-12", "items": ["Statek matka (BETA): gra zaczyna się od razu nad powierzchnią statku – bez dysz i kosmosu na starcie.", "Kadłub ma szerokość ekranu, więc widać go w całości (wcześniej boki były obcięte).", "Wyraźniejsze kratki wentylacyjne.", "Na płytach pojawiają się malowane, podniszczone napisy i żółte strzałki. Część paneli nosi nazwy z nickami testerów pierwszej kampanii."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.108.0 · 2026-12-13", "items": ["Nowa gra → Planeta (BETA, dawniej Statek matka): przelot nad pierwszą strefą planety – Przedpolem. Tło z Blendera: płyty, drogi z połączeniami na zakładkę, lądowiska ze statkami, place kontenerów z lampami, składy paliwa, pojazdy na drogach.", "4 sekcje po 54 s z eskadrami z sekcji 1–4 dawnego Statku matki; na końcu strefy – „Przedpole zaliczone!”.", "Na razie bez wieżyczek i włazów; obiekty na ziemi jeszcze nie są do zniszczenia."]}, {"v": "v0.107.0 · 2026-12-13", "items": ["Statek matka (BETA): nowa część statku – hangary z pokładami startowymi za pancerzem. Myśliwce wylatują z włazów na końcu pokładów.", "W hangarach pojawiają się wyrzutnie rakiet i ciężkie działa.", "Sekcje 10–16 z eskadrami trzeciego stopnia.", "Nowe nicki testerów na kadłubie: Katy Shape, MJisGOAT, Jerry Germaniec, Adam Krówka, Climat."]}, {"v": "v0.106.0 · 2026-12-13", "items": ["Statek matka (BETA): nowa część statku – pancerz z płyt heksagonalnych, za rufą. Gdzieniegdzie brakuje płyty i widać konstrukcję, rzadko pęknięcie z lawą.", "Każda wieżyczka stoi w całości na swojej płycie albo heksie, w ciemnym gnieździe. Obok ma dyskretne oznaczenie typu i numeru (np. W2-04) i symbol tego, czym strzela.", "Sekcje 5–9 z eskadrami: dłuższe i trudniejsze, od sekcji 8 pierwsze eskadry trzeciego stopnia.", "W pancerzu pojawiają się wieżyczki dwulufowe i wirujące.", "Wszystkie oznaczenia SECTION N mają jednakową, dużą wielkość."]}, {"v": "v0.105.3 · 2026-12-12", "items": ["Statek matka (BETA): tło rufy nie jest już spłaszczone – koła są okrągłe, a płyty mają właściwe proporcje.", "Wszystkie napisy na pokładzie mieszczą się na jednej płycie i są poziome.", "Farba napisów jest mniej zniszczona."]}, {"v": "v0.105.2 · 2026-12-12", "items": ["Statek matka (BETA): numer sekcji jest teraz wymalowany zieloną farbą na pokładzie – wielka strzałka i SECTION N – zamiast napisu na ekranie.", "Napisy z nickami testerów są 3–4 razy większe i czytelne. Są wymalowane na pokładzie, na zmianę po obu stronach, poziomo albo wzdłuż statku."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -8075,11 +8075,10 @@ function SM_make(H0) {
 
 const COL = { ship: '#3fd0ff', fighter: '#ff3b47', diveA: '#ab5aff', text: '#e8eefc', muted: '#8590a8', ember: '#ff8a1f', enemyShot: '#ffe11a' };
 // strefa 1 (rufa, A1: kafle 16:9), strefa 2 (pancerz, A2: kafle 1:1), strefa 3 (hangary, A3: 9:16); kolejność od rufy
-const TILES = [...[...Array(11)].map((_, i) => ['r' + String(i + 1).padStart(2, '0') + '.webp', 1800 / 900, 1]), ...[...Array(11)].map((_, i) => ['p' + String(i + 1).padStart(2, '0') + '.webp', 1800 / 900, 1]),   // v0.106.0: pancerz p01–p11 z Blendera zamiast kafli m1–m4
-  ...[...Array(11)].map((_, i) => ['g' + String(i + 1).padStart(2, '0') + '.webp', 1800 / 900, 1]),   // v0.107.0: hangary g01–g11 z Blendera zamiast kafli h1–h3
-  ['b1', 2720 / 1536], ['b3.webp', 2720 / 1536, 1], ['b4.webp', 2720 / 1536 * 0.645, 1, 0.645], [null, 1.6]]
-  .map(([n, r, noSeam, wf]) => { if (!n) return { img: null, r, noSeam: 1 }; const i = new Image(); i.src = 'sm/' + (n.includes('.') ? n : n + '.jpg'); return { img: i, r, noSeam, wf: wf || 1, name: n };   // b4 – szpic dziobu (E1), węższy: pasuje do szyi kafla b3   // strefa 4 (dziób, A4); b3 – koniec statku (przezroczyste tło = kosmos); null – przerwa przed powtórką makiety
-  });
+// v0.108.0: planeta – strefa 1 Przedpole (render Blendera planeta_przedpole_v12: 9 kafli 900 × 1800 = 9 × 18 m, 1 m = 100 px); dawny statek (rufa/pancerz/hangary) wyłączony
+const TILES = [...Array(9)].map((_, i) => ['pp' + String(i + 1).padStart(2, '0') + '.webp', 1800 / 900, 1])
+  .map(([n, r, noSeam, wf]) => { const i = new Image(); i.src = 'sm/' + n; return { img: i, r, noSeam, wf: wf || 1, name: n }; });
+const PP_END = 4 * 3780;                        // v0.108.0: koniec strefy Przedpole – 4 sekcje po 37,8 m (54 s przy 70 px/s)
 const HULL_W = 900;   // v0.105.3: kafle r01–r11 900 × 1800 – proporcja 2 (w v0.105.1–2 zostało 1800/1100 i tło było spłaszczone)
                         // v0.105.1: kadłub = szerokość ekranu (9 m, 1 m = 100 px – render Blendera v3.8); v0.103.0: rufa r01–r11 z Blendera zamiast kafli s0/k1–k4
 let acc = 0; for (const t of TILES) { t.h = HULL_W * t.r; t.y0 = acc; acc += t.h; }
@@ -8098,7 +8097,6 @@ for (let k = 0; k < 40; k++) {
   else { addTurret(250, base, 'rocket'); addTurret(660, base + 240, 'twin'); }
 }
 // nie stawiaj wieżyczek nad kosmosem (koniec statku i przerwa przed powtórką makiety)
-{ const endT = TILES.find(t => t.name === 'b3.webp'), cut = endT.y0 + endT.h * 0.5; for (let i = TUR.length - 1; i >= 0; i--) { const yy = TUR[i].y % LOOP_H; if (yy > cut) TUR.splice(i, 1); } }
 // v0.104.0: rufa (r01–r11, 19 800 px) – bez tymczasowych wieżyczek; małe W1 wg planu (sekcja 3: 2×, sekcja 4: 4×)
 const RUFA_END = 11 * 1800, PANC_END = 22 * 1800, HANG_END = 33 * 1800;   // v0.106.0: rufa + pancerz z Blendera; v0.107.0: + hangary
 for (let i = TUR.length - 1; i >= 0; i--) if (TUR[i].y < HANG_END + 600) TUR.splice(i, 1);
@@ -8107,6 +8105,7 @@ for (const [x, y, k] of [[164, 8025, 'small'], [836, 10500, 'small'], [336, 1172
 const DECALS = [];
 // włazy w strefie hangarów (E3): gdy wjadą na ekran, otwierają się i wypuszczają 3 myśliwce, które startują z pokładu i od razu atakują
 const HATCH = []; for (const [x, y] of [[200, 40568], [200, 41618], [200, 43918], [200, 47268], [200, 56967], [700, 40868], [700, 49318], [700, 54517], [700, 55517], [700, 58917]]) HATCH.push({ x, y, open: 0, n: 0, cd: 0, lap: -1 });   // v0.107.0: włazy pokładów startowych z blender/render/hangary/hangary_wiezyczki.json
+TUR.length = 0; HATCH.length = 0;   // v0.108.0: Przedpole – samo tło i eskadry, bez wieżyczek i włazów (obiekty do zniszczenia później)
 const hatchImg = new Image(); hatchImg.src = 'sm/hatch.png';                          // ślady zniszczeń na kadłubie
 
 // ---------- gracz ----------
@@ -8154,6 +8153,7 @@ const SCRIPT = [[1, 3, 'E1', 1], [1, 21, 'E2', 1], [1, 39, 'E3', 1],
   [14, 705, 'E5', 3], [14, 723, 'E9', 3], [14, 741, 'E2', 3],
   [15, 759, 'E1', 3], [15, 777, 'E6', 3], [15, 795, 'E3', 3],
   [16, 813, 'E4', 3], [16, 831, 'E8', 3], [16, 849, 'E5', 3]];
+SCRIPT.splice(12);                   // v0.108.0: Przedpole = sekcje 1–4
 const TIER = {                       // stopnie trudności eskadry (T1–T3; T4–T5 później)
   1: { n: 6, line: 5, divers: 1, diveInt: 1.4, rolls: 0, shot: 4.0, aim: false, spd: 0.95 },   // v0.104.1: T1 żywszy – rzadki strzał w dół
   2: { n: 8, line: 6, divers: 1, diveInt: 1.8, rolls: 1, shot: 2.5, aim: false, spd: 1.0 },
@@ -8344,8 +8344,7 @@ function filt(a, f) { let j = 0; for (const x of a) if (f(x)) a[j++] = x; a.leng
 function draw() {
   ctx.fillStyle = '#070b18'; ctx.fillRect(0, 0, W, H);
   drawHull(); drawDecals(); drawHatches(); drawTurrets();
-  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(0, 0, W, H);
-  drawFlames();   // v2: cały statek (kadłub + wieżyczki) przyciemniony mocniej – gra na pierwszym planie
+  drawFlames();   // v0.108.0: bez drugiego przyciemnienia – Przedpole jest ciemne samo w sobie   // v2: cały statek (kadłub + wieżyczki) przyciemniony mocniej – gra na pierwszym planie
   for (const e of eshots) { ctx.fillStyle = e.big ? COL.ember : COL.enemyShot; ctx.beginPath(); ctx.arc(e.x, e.y, e.big ? 11 : 7, 0, 7); ctx.fill(); }
   for (const m of smoke) { ctx.globalAlpha = m.t * 0.45; ctx.fillStyle = '#b9a9ad'; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
   for (const r of rockets) drawRocket(r);
@@ -8400,7 +8399,7 @@ function drawHull() {
     else { ctx.fillStyle = '#3a0c16'; ctx.fillRect(x0, yb - 14, HULL_W, 28); }
   }
   // lekkie przyciemnienie – kadłub jest „pod” grą, myśliwce i strzały mają być czytelne
-  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(0, 0, W, H);   // v0.103.1: czarne zamiast granatowego (granat szarzał kadłub)
+  ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(0, 0, W, H);   // v0.108.0: 0.15 (Przedpole); v0.103.1: czarne zamiast granatowego (granat szarzał kadłub)
 }
 function rnd(seed) { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
 function drawDecals() {
@@ -8605,7 +8604,7 @@ function poly(n, r) { ctx.beginPath(); for (let k = 0; k < n; k++) { const a = k
 function tri(x, y, s, down) { ctx.beginPath(); if (down) { ctx.moveTo(x - s, y - s * 0.7); ctx.lineTo(x + s, y - s * 0.7); ctx.lineTo(x, y + s * 0.9); } ctx.closePath(); ctx.fill(); }
 function shipPath(x, y, k) { ctx.beginPath(); ctx.moveTo(x, y - 46 * k); ctx.lineTo(x + 38 * k, y + 30 * k); ctx.lineTo(x, y + 16 * k); ctx.lineTo(x - 38 * k, y + 30 * k); ctx.closePath(); }
 
-  { const T = TILES.find(t => t.name === 'b4.webp'); END_Y = T.y0 + T.h; }
+  END_Y = PP_END;   // v0.108.0
   return api;
 }
 let SMG = null, smPause = false;                                   // v0.102.0: gra „Statek matka” (BETA)
@@ -8631,14 +8630,14 @@ function smRender() {
   const cy = L.barY + L.barH / 2, h = CFG.barFont * 0.72, w = h * 2 / Math.sqrt(3);
   for (let i = 0; i < Math.max(0, SMG.lives - 1); i++) drawShip(L.fx + w / 2 + 4 + i * w * 1.45, cy, w, h);   // zapas statków
   text(String(SMG.score).padStart(6, '0'), L.fx + L.fw - 4, cy, CFG.barFont, CFG.colors.text, '700', 'right');
-  text('STATEK MATKA · BETA', LW / 2, cy, CFG.barFont * 0.5, PREM_GOLD, '700');
+  text('PLANETA · PRZEDPOLE · BETA', LW / 2, cy, CFG.barFont * 0.5, PREM_GOLD, '700');
   const by = L.fy + L.fh + L.bottom / 2, bw = L.fw * 0.5;           // postęp przelotu (rufa → dziób) pod ramką
   ctx.fillStyle = CFG.colors.frame; ctx.fillRect(L.fx + L.fw * 0.25, by - 3, bw, 6); ctx.fillStyle = CFG.colors.bar; ctx.fillRect(L.fx + L.fw * 0.25, by - 3, bw * SMG.progress, 6);
   text(CFG.version, L.fx + L.fw - 4, by, L.bottom * 0.72, CFG.colors.bar, '500', 'right');
   drawPauseButton();
   if (smPause || SMG.over) {
     ctx.fillStyle = 'rgba(7,11,24,0.78)'; ctx.fillRect(L.fx, L.fy, L.fw, L.fh);
-    const t = SMG.over === 'win' ? 'Statek matka zaliczony!' : SMG.over ? Tx('end.over') : Tx('pause.title');
+    const t = SMG.over === 'win' ? 'Przedpole zaliczone!' : SMG.over ? Tx('end.over') : Tx('pause.title');
     text(t, LW / 2, L.fy + L.fh * 0.3, 64, SMG.over === 'win' ? PREM_GOLD : CFG.colors.text, '800');
     if (SMG.over) text(fmtPts(SMG.score) + ' pkt', LW / 2, L.fy + L.fh * 0.3 + 90, 46, CFG.colors.ship, '700');
     text('BETA – wynik nie trafia do rankingów', LW / 2, L.fy + L.fh * 0.3 + (SMG.over ? 160 : 90), 28, CFG.colors.muted, '600');
@@ -8764,7 +8763,7 @@ buildDevPanel();
 
 // Hak testowy
 achInit();                                                    // v0.72.0
-window.__galaxy = { introLead,  pauseItems, bombLaunch, spawnMinis, get CFG() { return CFG; }, get menu() { return menu; }, get INTRO() { return INTRO; }, set achOpen(v) { achOpen = v; }, get achOpen() { return achOpen; }, set achMock(v) { ACH_MOCK = v; }, get ACHV() { return ACHV; }, set ACHV(v) { ACHV = v; }, get achToasts() { return achToasts; }, achCheck, achPoints, rankOf, achVal: id => achVal(ACH.find(a => a.id === id)), menuItems, menuGo, INTRO, FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
+window.__galaxy = { introLead, smStart, get SMG() { return SMG; },  pauseItems, bombLaunch, spawnMinis, get CFG() { return CFG; }, get menu() { return menu; }, get INTRO() { return INTRO; }, set achOpen(v) { achOpen = v; }, get achOpen() { return achOpen; }, set achMock(v) { ACH_MOCK = v; }, get ACHV() { return ACHV; }, set ACHV(v) { ACHV = v; }, get achToasts() { return achToasts; }, achCheck, achPoints, rankOf, achVal: id => achVal(ACH.find(a => a.id === id)), menuItems, menuGo, INTRO, FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
   setDiffMode(m) { DIFF_MODE = 'campaign'; },   // v0.91.0: tylko kampania
  infGenerate, infComp, infCount, infDiff, infLayoutFor, get INF() { return INF; }, INF_ENTRY, INF_CAT, setInfLayout(N, L) { if (L) INF_OVR[N] = L; else delete INF_OVR[N]; }, clearInfLayouts() { for (const k in INF_OVR) delete INF_OVR[k]; }, infMode: false, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, ring, ringPoints, ringTap, ringBand, ringGo, ringUpdate, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
   trainStart, openTrain, trainTap: p => trainTap(p), trainOpt, trainEff, trainMaxLv, get trainOpen() { return trainOpen; }, set trainOpen(v) { trainOpen = v; }, get trainRec() { return trainRec; }, get endInfo() { return endInfo; }, trainSetupLayout, trainList, trainGridTap: p => trainGridTap(p), get trainScroll() { return trainScroll; }, set trainScroll(v) { trainScroll = v; }, trainShrinkOk, trainPrepare, trainEndTap: p => trainEndTap(p),
