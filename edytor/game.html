@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.110.1',
+  version: 'v0.111.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5833,7 +5833,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.110.1 · 2026-12-13", "items": ["Planeta (BETA): cień statku i myśliwców dzieli się na poziomy terenu – część padająca na grunt w prześwicie jest przesunięta dalej, na płyty – jak dotąd, na kontenery i podniesione płyty – bliżej, na kominy i piętrowe kontenery – najbliżej."]}, {"v": "v0.110.0 · 2026-12-13", "items": ["Planeta (BETA): cień statku i myśliwców zależy od tego, nad czym lecą – na kontenerach, kominach i podniesionych płytach jest bliżej, na gruncie w prześwitach dalej.", "Przedpole z nowego renderu (Cycles): łagodniejsze światło i cienie."]}, {"v": "v0.109.1 · 2026-12-13", "items": ["Planeta (BETA): płyty rzucają cień na grunt w prześwitach – teren ma głębię.", "Grunt w prześwitach przesuwa się prawie tak samo jak płyty (nie „ucieka” już spod nich).", "Pod koniec Przedpola nad ostatnimi płytami nie pojawia się już znów początek strefy."]}, {"v": "v0.109.0 · 2026-12-13", "items": ["Planeta (BETA): nowe tło Przedpola – ostrzejsze (2× większa rozdzielczość), widziane lekko z ukosa: widać boki płyt i konstrukcji.", "Część płyt jest podniesiona albo obniżona; na płytach stoją kominy, estakady rur, maszty i anteny z długimi cieniami. Płyty mają śruby, kratki, włazy serwisowe i kanały kablowe, a w szczelinach brud i zacieki.", "Głębia w ruchu: grunt w prześwitach przesuwa się wolniej niż płyty, a nad terenem szybciej snuje się dym.", "Numery płyt są wreszcie ciemniejsze niż płyta."]}, {"v": "v0.108.0 · 2026-12-13", "items": ["Nowa gra → Planeta (BETA, dawniej Statek matka): przelot nad pierwszą strefą planety – Przedpolem. Tło z Blendera: płyty, drogi z połączeniami na zakładkę, lądowiska ze statkami, place kontenerów z lampami, składy paliwa, pojazdy na drogach.", "4 sekcje po 54 s z eskadrami z sekcji 1–4 dawnego Statku matki; na końcu strefy – „Przedpole zaliczone!”.", "Na razie bez wieżyczek i włazów; obiekty na ziemi jeszcze nie są do zniszczenia."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.111.0 · 2026-12-13", "items": ["Planeta (BETA): cienie statku i myśliwców liczone z tego samego słońca, co cienie budynków w tle – statki lecą wyżej niż kominy i maszty, więc ich cień pada daleko w prawo-dół, jak długie cienie konstrukcji. Cień nadal dzieli się na poziomy terenu (6 poziomów)."]}, {"v": "v0.110.1 · 2026-12-13", "items": ["Planeta (BETA): cień statku i myśliwców dzieli się na poziomy terenu – część padająca na grunt w prześwicie jest przesunięta dalej, na płyty – jak dotąd, na kontenery i podniesione płyty – bliżej, na kominy i piętrowe kontenery – najbliżej."]}, {"v": "v0.110.0 · 2026-12-13", "items": ["Planeta (BETA): cień statku i myśliwców zależy od tego, nad czym lecą – na kontenerach, kominach i podniesionych płytach jest bliżej, na gruncie w prześwitach dalej.", "Przedpole z nowego renderu (Cycles): łagodniejsze światło i cienie."]}, {"v": "v0.109.1 · 2026-12-13", "items": ["Planeta (BETA): płyty rzucają cień na grunt w prześwitach – teren ma głębię.", "Grunt w prześwitach przesuwa się prawie tak samo jak płyty (nie „ucieka” już spod nich).", "Pod koniec Przedpola nad ostatnimi płytami nie pojawia się już znów początek strefy."]}, {"v": "v0.109.0 · 2026-12-13", "items": ["Planeta (BETA): nowe tło Przedpola – ostrzejsze (2× większa rozdzielczość), widziane lekko z ukosa: widać boki płyt i konstrukcji.", "Część płyt jest podniesiona albo obniżona; na płytach stoją kominy, estakady rur, maszty i anteny z długimi cieniami. Płyty mają śruby, kratki, włazy serwisowe i kanały kablowe, a w szczelinach brud i zacieki.", "Głębia w ruchu: grunt w prześwitach przesuwa się wolniej niż płyty, a nad terenem szybciej snuje się dym.", "Numery płyt są wreszcie ciemniejsze niż płyta."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -8086,10 +8086,15 @@ const groundImg = new Image(); groundImg.src = 'sm/ppg.webp';
 //           przesuwają się zależnie od tego, nad czym lecą: na kontenerach / podniesionych płytach bliżej, na gruncie w prześwitach dalej
 const PP_HR = [-0.3, 3.5], PP_FLY = 1.6, PP_BASE_H = 0.2;
 // v0.110.1: cień „dzieli się” na poziomy terenu – każda część cienia przesunięta wg poziomu, na który pada (grunt dalej, wyżej bliżej)
-const PP_BANDS = [{ lo: -9, hi: 0.08, m: 1.5 },    // poziom -1: grunt w prześwitach
-                  { lo: 0.08, hi: 0.35, m: 1.0 },  // poziom 0: płyty
-                  { lo: 0.35, hi: 1.0, m: 0.55 },  // poziom +1: podniesione płyty, kontenery, pojazdy, statki
-                  { lo: 1.0, hi: 99, m: 0.25 }];   // poziom +2: piętrowe kontenery, kominy, maszty          // zakres mapy (m); umowna wysokość lotu nad terenem (m); wysokość płyt (m)
+// v0.111.0: cień fizycznie – to samo słońce co w renderze (kierunek 0,6 / −0,5 / −0,62), statki lecą PP_ALT m nad gruntem planety;
+//           przesunięcie cienia = (PP_ALT − wysokość terenu pod cieniem) × (96,8; 110) jednostek na metr (z pochyleniem kamery 20°)
+const PP_ALT = 3.5, PP_SUN = [96.8, 110];
+const PP_BANDS = [{ lo: -9, hi: 0.08, h: -0.12 },   // grunt w prześwitach
+                  { lo: 0.08, hi: 0.35, h: 0.2 },   // płyty
+                  { lo: 0.35, hi: 0.75, h: 0.55 },  // podniesione płyty, kontenery, pojazdy, statki
+                  { lo: 0.75, hi: 1.3, h: 1.0 },    // wysokie płyty z kontenerami, piętrowe kontenery
+                  { lo: 1.3, hi: 2.2, h: 1.7 },     // kominy, maszty, anteny
+                  { lo: 2.2, hi: 99, h: 2.7 }];     // szczyty kominów i masztów
 const HMAP = [...Array(8)].map((_, i) => { const im = new Image(), m = { w: 0, h: 0, d: null };
   im.onload = () => { try { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d');
     g.drawImage(im, 0, 0); m.d = g.getImageData(0, 0, c.width, c.height).data; m.w = c.width; m.h = c.height;
@@ -8449,25 +8454,26 @@ function shOff(o, x, y, k) {                                         // przesuni
 }
 const SHC = document.createElement('canvas'), shc = SHC.getContext('2d');   // warstwa cienia (pół rozdzielczości)
 const MKC = document.createElement('canvas'), mkc = MKC.getContext('2d');   // maska poziomu złożona z widocznych kafli
-function fighterShadow(c, f, mul) {
+function fighterShadow(c, f, dx, dy) {
   const h = f.h ?? Math.PI / 2, rc = Math.cos(f.roll || 0), cs = Math.cos(h), sn = Math.sin(h), k = 1.25, FS = SPR.f1, so = f.sc || 1;
-  if (FS) { const S0 = 94 * so; c.save(); c.translate(f.x + 26 * so * so * mul, f.y + 40 * so * so * mul); c.rotate(h - Math.PI / 2); c.scale(Math.max(0.08, Math.abs(rc)) * Math.sign(rc || 1), 1);
+  if (FS) { const S0 = 94 * so; c.save(); c.translate(f.x + dx, f.y + dy); c.rotate(h - Math.PI / 2); c.scale(Math.max(0.08, Math.abs(rc)) * Math.sign(rc || 1), 1);
     c.drawImage(FS.shadow, -S0 / 2, -S0 / 2, S0, S0); c.restore(); return; }
-  const pts = F_SHAPE.map(([u, v]) => { v *= rc; return [f.x + 26 * mul + (u * cs - v * sn) * k, f.y + 40 * mul + (u * sn + v * cs) * k]; });
+  const pts = F_SHAPE.map(([u, v]) => { v *= rc; return [f.x + dx + (u * cs - v * sn) * k, f.y + dy + (u * sn + v * cs) * k]; });
   c.fillStyle = 'rgba(0,0,0,0.38)'; c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill();
 }
-function shipShadow(c, mul) { const x = P.x + 26 * mul, y = P.y + 40 * mul, k = 0.9;
+function shipShadow(c, dx, dy) { const x = P.x + dx, y = P.y + dy, k = 0.9;
   c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.moveTo(x, y - 46 * k); c.lineTo(x + 38 * k, y + 30 * k); c.lineTo(x, y + 16 * k); c.lineTo(x - 38 * k, y + 30 * k); c.closePath(); c.fill(); }
 function drawObjShadows() {                                          // v0.110.1: cienie statku i myśliwców, każda część wg poziomu terenu pod nią
   const vis = TILES.map((t, i) => [i, H - (t.y0 - scroll)]).filter(([i, yb]) => yb > 0 && yb - 1800 < H);
   const ready = vis.length && vis.every(([i]) => HMAP[i] && HMAP[i].masks);
-  if (!ready) { for (const f of FL) if (f.t >= 0) fighterShadow(ctx, f, 1); if (P.alive) shipShadow(ctx, 1); return; }   // bez map (np. plik z dysku) – jak dawniej
+  const off = hh => [(PP_ALT - hh) * PP_SUN[0], (PP_ALT - hh) * PP_SUN[1]];
+  if (!ready) { const [dx, dy] = off(0.2); for (const f of FL) if (f.t >= 0) fighterShadow(ctx, f, dx, dy); if (P.alive) shipShadow(ctx, dx, dy); return; }   // bez map (np. plik z dysku) – cień na poziomie płyt
   const w = W / 2, h = Math.ceil(H / 2); if (SHC.width !== w || SHC.height !== h) { SHC.width = MKC.width = w; SHC.height = MKC.height = h; }
   for (let b = 0; b < PP_BANDS.length; b++) {
     shc.setTransform(1, 0, 0, 1, 0, 0); shc.globalCompositeOperation = 'source-over'; shc.clearRect(0, 0, w, h); shc.setTransform(0.5, 0, 0, 0.5, 0, 0);
-    const mul = PP_BANDS[b].m; let any = false;
-    for (const f of FL) if (f.t >= 0) { fighterShadow(shc, f, mul); any = true; }
-    if (P.alive) { shipShadow(shc, mul); any = true; }
+    const [dx, dy] = off(PP_BANDS[b].h); let any = false;
+    for (const f of FL) if (f.t >= 0) { fighterShadow(shc, f, dx, dy); any = true; }
+    if (P.alive) { shipShadow(shc, dx, dy); any = true; }
     if (!any) return;
     mkc.setTransform(1, 0, 0, 1, 0, 0); mkc.clearRect(0, 0, w, h); mkc.setTransform(0.5, 0, 0, 0.5, 0, 0); mkc.imageSmoothingEnabled = true;
     for (const [i, yb] of vis) mkc.drawImage(HMAP[i].masks[b], 0, yb - 1800, 900, 1800);   // najpierw cała maska, potem jedno „destination-in”
