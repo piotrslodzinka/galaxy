@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.108.0',
+  version: 'v0.109.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -5833,7 +5833,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.108.0 · 2026-12-13", "items": ["Nowa gra → Planeta (BETA, dawniej Statek matka): przelot nad pierwszą strefą planety – Przedpolem. Tło z Blendera: płyty, drogi z połączeniami na zakładkę, lądowiska ze statkami, place kontenerów z lampami, składy paliwa, pojazdy na drogach.", "4 sekcje po 54 s z eskadrami z sekcji 1–4 dawnego Statku matki; na końcu strefy – „Przedpole zaliczone!”.", "Na razie bez wieżyczek i włazów; obiekty na ziemi jeszcze nie są do zniszczenia."]}, {"v": "v0.107.0 · 2026-12-13", "items": ["Statek matka (BETA): nowa część statku – hangary z pokładami startowymi za pancerzem. Myśliwce wylatują z włazów na końcu pokładów.", "W hangarach pojawiają się wyrzutnie rakiet i ciężkie działa.", "Sekcje 10–16 z eskadrami trzeciego stopnia.", "Nowe nicki testerów na kadłubie: Katy Shape, MJisGOAT, Jerry Germaniec, Adam Krówka, Climat."]}, {"v": "v0.106.0 · 2026-12-13", "items": ["Statek matka (BETA): nowa część statku – pancerz z płyt heksagonalnych, za rufą. Gdzieniegdzie brakuje płyty i widać konstrukcję, rzadko pęknięcie z lawą.", "Każda wieżyczka stoi w całości na swojej płycie albo heksie, w ciemnym gnieździe. Obok ma dyskretne oznaczenie typu i numeru (np. W2-04) i symbol tego, czym strzela.", "Sekcje 5–9 z eskadrami: dłuższe i trudniejsze, od sekcji 8 pierwsze eskadry trzeciego stopnia.", "W pancerzu pojawiają się wieżyczki dwulufowe i wirujące.", "Wszystkie oznaczenia SECTION N mają jednakową, dużą wielkość."]}, {"v": "v0.105.3 · 2026-12-12", "items": ["Statek matka (BETA): tło rufy nie jest już spłaszczone – koła są okrągłe, a płyty mają właściwe proporcje.", "Wszystkie napisy na pokładzie mieszczą się na jednej płycie i są poziome.", "Farba napisów jest mniej zniszczona."]}, {"v": "v0.105.2 · 2026-12-12", "items": ["Statek matka (BETA): numer sekcji jest teraz wymalowany zieloną farbą na pokładzie – wielka strzałka i SECTION N – zamiast napisu na ekranie.", "Napisy z nickami testerów są 3–4 razy większe i czytelne. Są wymalowane na pokładzie, na zmianę po obu stronach, poziomo albo wzdłuż statku."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.109.0 · 2026-12-13", "items": ["Planeta (BETA): nowe tło Przedpola – ostrzejsze (2× większa rozdzielczość), widziane lekko z ukosa: widać boki płyt i konstrukcji.", "Część płyt jest podniesiona albo obniżona; na płytach stoją kominy, estakady rur, maszty i anteny z długimi cieniami. Płyty mają śruby, kratki, włazy serwisowe i kanały kablowe, a w szczelinach brud i zacieki.", "Głębia w ruchu: grunt w prześwitach przesuwa się wolniej niż płyty, a nad terenem szybciej snuje się dym.", "Numery płyt są wreszcie ciemniejsze niż płyta."]}, {"v": "v0.108.0 · 2026-12-13", "items": ["Nowa gra → Planeta (BETA, dawniej Statek matka): przelot nad pierwszą strefą planety – Przedpolem. Tło z Blendera: płyty, drogi z połączeniami na zakładkę, lądowiska ze statkami, place kontenerów z lampami, składy paliwa, pojazdy na drogach.", "4 sekcje po 54 s z eskadrami z sekcji 1–4 dawnego Statku matki; na końcu strefy – „Przedpole zaliczone!”.", "Na razie bez wieżyczek i włazów; obiekty na ziemi jeszcze nie są do zniszczenia."]}, {"v": "v0.107.0 · 2026-12-13", "items": ["Statek matka (BETA): nowa część statku – hangary z pokładami startowymi za pancerzem. Myśliwce wylatują z włazów na końcu pokładów.", "W hangarach pojawiają się wyrzutnie rakiet i ciężkie działa.", "Sekcje 10–16 z eskadrami trzeciego stopnia.", "Nowe nicki testerów na kadłubie: Katy Shape, MJisGOAT, Jerry Germaniec, Adam Krówka, Climat."]}, {"v": "v0.106.0 · 2026-12-13", "items": ["Statek matka (BETA): nowa część statku – pancerz z płyt heksagonalnych, za rufą. Gdzieniegdzie brakuje płyty i widać konstrukcję, rzadko pęknięcie z lawą.", "Każda wieżyczka stoi w całości na swojej płycie albo heksie, w ciemnym gnieździe. Obok ma dyskretne oznaczenie typu i numeru (np. W2-04) i symbol tego, czym strzela.", "Sekcje 5–9 z eskadrami: dłuższe i trudniejsze, od sekcji 8 pierwsze eskadry trzeciego stopnia.", "W pancerzu pojawiają się wieżyczki dwulufowe i wirujące.", "Wszystkie oznaczenia SECTION N mają jednakową, dużą wielkość."]}, {"v": "v0.105.3 · 2026-12-12", "items": ["Statek matka (BETA): tło rufy nie jest już spłaszczone – koła są okrągłe, a płyty mają właściwe proporcje.", "Wszystkie napisy na pokładzie mieszczą się na jednej płycie i są poziome.", "Farba napisów jest mniej zniszczona."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -8075,15 +8075,20 @@ function SM_make(H0) {
 
 const COL = { ship: '#3fd0ff', fighter: '#ff3b47', diveA: '#ab5aff', text: '#e8eefc', muted: '#8590a8', ember: '#ff8a1f', enemyShot: '#ffe11a' };
 // strefa 1 (rufa, A1: kafle 16:9), strefa 2 (pancerz, A2: kafle 1:1), strefa 3 (hangary, A3: 9:16); kolejność od rufy
+// v0.109.0: Przedpole z renderu planeta_przedpole_v13: 8 kafli 1800 × 3600 px (w grze 900 × 1800), kamera pochylona 20° – kafel = 19,16 m gruntu;
+//           prześwity przezroczyste – pod spodem grunt (ppg.webp) przesuwany wolniej, nad terenem dym/mgła szybciej (paralaksa)
 // v0.108.0: planeta – strefa 1 Przedpole (render Blendera planeta_przedpole_v12: 9 kafli 900 × 1800 = 9 × 18 m, 1 m = 100 px); dawny statek (rufa/pancerz/hangary) wyłączony
-const TILES = [...Array(9)].map((_, i) => ['pp' + String(i + 1).padStart(2, '0') + '.webp', 1800 / 900, 1])
+const PP_TILT = 20 * Math.PI / 180, PP_COS = Math.cos(PP_TILT);   // pochylenie kamery w renderze – grunt w obrazie skrócony o cos
+const PP_GROUND_K = 0.8, PP_HAZE_K = 1.55, PP_HAZE_A = 0.7;        // paralaksa: grunt 0,8 × prędkości płyt, dym 1,55 ×; krycie dymu (0–1)
+const groundImg = new Image(); groundImg.src = 'sm/ppg.webp';
+const TILES = [...Array(8)].map((_, i) => ['pp' + String(i + 1).padStart(2, '0') + '.webp', 1800 / 900, 1])
   .map(([n, r, noSeam, wf]) => { const i = new Image(); i.src = 'sm/' + n; return { img: i, r, noSeam, wf: wf || 1, name: n }; });
-const PP_END = 4 * 3780;                        // v0.108.0: koniec strefy Przedpole – 4 sekcje po 37,8 m (54 s przy 70 px/s)
+const PP_END = Math.round(4 * 3780 * PP_COS);   // v0.109.0: 4 sekcje po 37,8 m gruntu, w obrazie skrócone o cos(20°); v0.108.0: 4 × 3780
 const HULL_W = 900;   // v0.105.3: kafle r01–r11 900 × 1800 – proporcja 2 (w v0.105.1–2 zostało 1800/1100 i tło było spłaszczone)
                         // v0.105.1: kadłub = szerokość ekranu (9 m, 1 m = 100 px – render Blendera v3.8); v0.103.0: rufa r01–r11 z Blendera zamiast kafli s0/k1–k4
 let acc = 0; for (const t of TILES) { t.h = HULL_W * t.r; t.y0 = acc; acc += t.h; }
 const LOOP_H = acc;                          // długość całego zestawu (w makiecie zapętlony)
-const SCROLL = 70;                          // px/s – tempo przelotu
+const SCROLL = 70 * PP_COS;                 // px/s – tempo przelotu (v0.109.0: × cos pochylenia – sekcja nadal 54 s)
 let scroll = 0;                                 // ile kadłuba już przeleciało (w px); v0.105.1: start od razu nad kadłubem (bez dysz i kosmosu)
 
 // ---------- wieżyczki: pozycja w układzie kadłuba (x względem ekranu, y = odległość od startu) ----------
@@ -8343,7 +8348,7 @@ function filt(a, f) { let j = 0; for (const x of a) if (f(x)) a[j++] = x; a.leng
 // ---------- rysowanie ----------
 function draw() {
   ctx.fillStyle = '#070b18'; ctx.fillRect(0, 0, W, H);
-  drawHull(); drawDecals(); drawHatches(); drawTurrets();
+  drawGround(); drawHull(); drawHaze(); drawDecals(); drawHatches(); drawTurrets();   // v0.109.0: grunt i dym – paralaksa
   drawFlames();   // v0.108.0: bez drugiego przyciemnienia – Przedpole jest ciemne samo w sobie   // v2: cały statek (kadłub + wieżyczki) przyciemniony mocniej – gra na pierwszym planie
   for (const e of eshots) { ctx.fillStyle = e.big ? COL.ember : COL.enemyShot; ctx.beginPath(); ctx.arc(e.x, e.y, e.big ? 11 : 7, 0, 7); ctx.fill(); }
   for (const m of smoke) { ctx.globalAlpha = m.t * 0.45; ctx.fillStyle = '#b9a9ad'; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
@@ -8381,6 +8386,29 @@ function drawHatches() {
   if (!hatchImg.complete) return;
   for (const hh of HATCH) { if (!hh.open || hh.sy < -120 || hh.sy > H + 120) continue; const w = 280 * (0.6 + 0.4 * hh.open), h2 = w * 781 / 747;   // v0.107.0: właz pokładu startowego ok. 3 m
     ctx.globalAlpha = hh.open; ctx.drawImage(hatchImg, hh.x - w / 2, hh.sy - h2 / 2, w, h2); ctx.globalAlpha = 1; }
+}
+// v0.109.0: paralaksa – grunt pod płytami (wolniej, lustrzane odbicia co drugi kafel = bez szwu) i dym nad terenem (szybciej)
+const HAZE = (() => { const c = document.createElement('canvas'); c.width = 450; c.height = 900; const g = c.getContext('2d'); let sd = 7;
+  const R = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+  for (let k = 0; k < 46; k++) { const x = R() * 450, y = R() * 900, r = 40 + R() * 130, a = 0.05 + R() * 0.13, d = R() < 0.6;
+    for (const ox of [-450, 0, 450]) for (const oy of [-900, 0, 900]) { const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+      gr.addColorStop(0, d ? `rgba(40,34,36,${a * 1.6})` : `rgba(200,195,190,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x + ox - r, y + oy - r, 2 * r, 2 * r); } }
+  return c; })();
+function drawGround() {
+  const th = 1800, g = scroll * PP_GROUND_K;
+  if (!(groundImg.complete && groundImg.naturalWidth)) { ctx.fillStyle = '#3a0f17'; ctx.fillRect(0, 0, W, H); return; }
+  for (let j = Math.floor(g / th); j <= Math.floor((g + H) / th); j++) {
+    const y0 = H - ((j + 1) * th - g);                              // górna krawędź kafla gruntu na ekranie
+    if (j & 1) { ctx.save(); ctx.translate(0, y0 + th); ctx.scale(1, -1); ctx.drawImage(groundImg, 0, 0, W, th + 1); ctx.restore(); }
+    else ctx.drawImage(groundImg, 0, y0, W, th + 1);
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(0, 0, W, H);       // grunt jest niżej niż płyty – ciemniejszy
+}
+function drawHaze() {
+  const th = 1800, off = (scroll * PP_HAZE_K) % th, dx = (performance.now() / 1000 * 6) % W;
+  ctx.globalAlpha = PP_HAZE_A;
+  for (let k = 0; k <= Math.ceil(H / th) + 1; k++) { const yb = H + off - k * th; if (yb < 0) break; for (const ox of [-W, 0]) ctx.drawImage(HAZE, ox + dx, yb - th, W, th); }
+  ctx.globalAlpha = 1;
 }
 function drawHull() {
   const x0 = (W - HULL_W) / 2;
