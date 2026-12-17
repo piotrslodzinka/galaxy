@@ -120,7 +120,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0}
 <div class="wrap">
 <nav class="side" aria-label="Spis treści">
   <a class="logo" href="#start">GALAXY</a>
-  <div class="ver-tag">wiki · stan gry v0.110.1</div>
+  <div class="ver-tag">wiki · stan gry v0.112.0</div>
   <input class="search" id="q" type="search" placeholder="Szukaj w wiki…" aria-label="Szukaj w wiki">
   <ul>
     <li><a href="#start">Start</a></li>
@@ -136,7 +136,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0}
     <li><a href="#osiagniecia">Osiągnięcia i rangi</a></li>
     <li><a href="#punkty-specjalne">Punkty specjalne</a></li>
     <li><a href="#muzyka">Muzyka</a></li>
-    <li><a href="#planeta">Planeta (BETA)</a></li>
+    
     <li><a href="#liczby">Liczby w skrócie</a></li>
     <li><a href="#zmiany">Historia zmian</a></li>
     <li><a href="#pomysly">Pomysły rozwoju</a></li>
@@ -397,18 +397,6 @@ footer{color:var(--mut);font-size:13px;padding:24px 0}
   </ul>
 </section>
 
-<section id="planeta">
-  <h2>Planeta – BETA (od v0.108.0, wcześniej „Statek matka”)</h2>
-  <p class="s">Nowa kampania w przygotowaniu: przelot nad powierzchnią nieznanej, militarnie uprzemysłowionej planety. Na razie pierwsza strefa – Przedpole. Wejście: Graj → Nowa gra → Planeta.</p>
-  <ul class="list s">
-    <li>Przedpole: 4 sekcje po 54 s (ok. 3,5 min). Na początku każdej sekcji na płycie wymalowany jest zielony napis SECTION z nickiem testera i nazwą obszaru (lądowisko, transport, magazyn, paliwo).</li>
-    <li>Na ziemi: płyty z numerami, kręte drogi z połączeniami „na zakładkę”, lądowiska ze statkami, place kontenerów z lampą i ogrodzeniem, składy paliwa ze zbiornikami i cysternami, pojazdy na drogach, kominy, estakady rur, maszty i anteny.</li>
-    <li>Teren ma głębię: część płyt jest podniesiona, w prześwitach widać grunt planety, który przesuwa się wolniej; nad terenem snuje się dym. Cień statku i myśliwców dzieli się i przesuwa zależnie od poziomu, na który pada.</li>
-    <li>Statek lata po całej planszy (telefon – przeciąganie palcem, komputer – za kursorem myszy, także strzałki/WASD) i strzela sam. Eskadry wlatują z boków i z góry; ostrzega je migający żółty trójkąt. Zestrzelenie całej eskadry = bonus.</li>
-    <li>Obiektów na ziemi jeszcze nie da się zniszczyć (w planach: punkty, a z kontenerów – ulepszenia). 3 statki, pauza przyciskiem albo Esc / P. Wynik nie trafia do rankingów ani osiągnięć.</li>
-  </ul>
-</section>
-
 <section id="liczby">
   <h2>Liczby w skrócie</h2>
   <div class="scroll"><table class="stack"><thead><tr><th>Co</th><th>Wartość</th></tr></thead><tbody>
@@ -429,7 +417,8 @@ footer{color:var(--mut);font-size:13px;padding:24px 0}
 <section id="zmiany">
   <h2>Historia zmian</h2>
   <p class="muted s">Najnowsze na górze. Numer wersji widać w grze w prawym dolnym rogu pod planszą.</p>
-  <details class="ver s" open><summary><b>v0.110.1</b> <span class="muted">2026-12-13, uwagi użytkownika</span></summary><ul><li>Planeta (BETA): cień statku i myśliwców dzieli się na poziomy terenu – część padająca na grunt w prześwicie jest przesunięta dalej, na płyty – jak dotąd, na kontenery i podniesione płyty – bliżej, na kominy i piętrowe kontenery – najbliżej.</li></ul></details>
+  <details class="ver s" open><summary><b>v0.112.0</b> <span class="muted">2026-12-17</span></summary><ul><li>Wycofana kampania Planeta (BETA, dawniej Statek matka) – w menu Nowa gra zostają kampania i Nieskończoność. Prace nad nią nie będą kontynuowane.</li></ul></details>
+  <details class="ver s"><summary><b>v0.110.1</b> <span class="muted">2026-12-13, uwagi użytkownika</span></summary><ul><li>Planeta (BETA): cień statku i myśliwców dzieli się na poziomy terenu – część padająca na grunt w prześwicie jest przesunięta dalej, na płyty – jak dotąd, na kontenery i podniesione płyty – bliżej, na kominy i piętrowe kontenery – najbliżej.</li></ul></details>
   <details class="ver s"><summary><b>v0.110.0</b> <span class="muted">2026-12-13, BETA Planety</span></summary><ul><li>Planeta (BETA): cień statku i myśliwców zależy od tego, nad czym lecą – na kontenerach, kominach i podniesionych płytach jest bliżej, na gruncie w prześwitach dalej.</li><li>Przedpole z nowego renderu (Cycles): łagodniejsze światło i cienie.</li></ul></details>
   <details class="ver s"><summary><b>v0.109.1</b> <span class="muted">2026-12-13, uwagi użytkownika</span></summary><ul><li>Planeta (BETA): płyty rzucają cień na grunt w prześwitach – teren ma głębię.</li><li>Grunt w prześwitach przesuwa się prawie tak samo jak płyty (nie „ucieka” już spod nich).</li><li>Pod koniec Przedpola nad ostatnimi płytami nie pojawia się już znów początek strefy.</li></ul></details>
   <details class="ver s"><summary><b>v0.109.0</b> <span class="muted">2026-12-13, BETA Planety</span></summary><ul><li>Planeta (BETA): nowe tło Przedpola – ostrzejsze (2× większa rozdzielczość), widziane lekko z ukosa: widać boki płyt i konstrukcji.</li><li>Część płyt jest podniesiona albo obniżona; na płytach stoją kominy, estakady rur, maszty i anteny z długimi cieniami. Płyty mają śruby, kratki, włazy serwisowe i kanały kablowe, a w szczelinach brud i zacieki.</li><li>Głębia w ruchu: grunt w prześwitach przesuwa się wolniej niż płyty, a nad terenem szybciej snuje się dym.</li><li>Numery płyt są wreszcie ciemniejsze niż płyta.</li></ul></details>
