@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.112.0',
+  version: 'v0.113.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   LW: 1000,
   // Ramka, pasek, wersja
@@ -294,6 +294,9 @@ const CFG = {
   skin3dAmbient: 0.10,
   skin3dFill: 0.22,                 // v0.53.3: Skin 3D – słabe światło z przeciwnej strony (bryła w cieniu nie znika na ciemnym tle)              // v0.53.2: Skin 3D – jasność strony w cieniu (v0.53.0: 0,45, v0.53.1: 0,22)
   skin3dDiffuse: 1.15,              // v0.53.2: Skin 3D – siła światła głównego (v0.53.0: 0,7, v0.53.1: 0,95)
+  skin3dSprites: true,              // v0.113.0: Skin 3D z gotowych obrazków także dla brył w ruchu (przechył, obrót) – 3D liczone tylko raz na kąt; false = jak dawniej
+  skin3dShatterK: 0.5,              // v0.113.0: rozdzielczość kawałków przy rozsypaniu (0.5 = połowa – 4× mniej pikseli; kawałki są małe i w ruchu)
+  skin3dSpriteCap: 400,             // v0.113.0: najwięcej zapamiętanych obrazków (najdawniej użyte są usuwane)
   skin3dMaxK: 2,                    // v0.63.0: najwyżej 2 piksele bryły na punkt ekranu (telefony mają 3)
   skin3dMinQ: 0.5,                  // v0.63.0: najniższa rozdzielczość 3D przy dopasowaniu do płynności (× limit)
   skin3dFpsLow: 50,                 // v0.63.0: [kl./s] poniżej – rozdzielczość 3D maleje o 15%
@@ -3098,15 +3101,23 @@ const R3 = (() => {
   function render(items, bx, by, bw, bh, into) {
     if (ok === null) init(); if (ok && gl && gl.isContextLost()) { ok = false; SPR.clear(); }   // v0.101.1
     if (!ok || !items.length) return false;
+    if (!into && CFG.skin3dSprites && !items.some(it => it.shatter != null)) {   // v0.113.0: bryły z gotowych obrazków (bez liczenia 3D w każdej klatce)
+      for (const it of [...items].sort((a, b) => (a.lift || 0) - (b.lift || 0))) if (!spriteOne(it)) return renderGL(items, bx, by, bw, bh, into);
+      return true;
+    }
+    return renderGL(items, bx, by, bw, bh, into);
+  }
+  function renderGL(items, bx, by, bw, bh, into) {
+    STAT.gl++;
     const X2 = into || ctx, zd = 4 * (bw + bh);            // v0.63.1: głębia liczona z całego pola (nie z przyciętego obszaru) – inaczej lecący „znikali”
-    if (!into && !items.some(it => it.shatter != null)) {      // v0.63.0: tylko obszar zajęty przez bryły (mniej pikseli)
+    if (!into) {      // v0.63.0: tylko obszar zajęty przez bryły (mniej pikseli); v0.113.0: także rozsypanie (zasięg lotu kawałków)
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-      for (const it of items) { const r = Math.max(it.w, it.h) * 0.9 + (it.off ? Math.abs(it.off[1]) + Math.abs(it.off[2]) : 0), ox = it.off ? it.off[0] : 0; x0 = Math.min(x0, it.x + ox - r); x1 = Math.max(x1, it.x + ox + r); y0 = Math.min(y0, it.y - r - Math.abs(ox) * 0.6); y1 = Math.max(y1, it.y + r + Math.abs(ox) * 0.6); }   // v0.65.2: skrzydłowi (przesunięcie off) – nie przycinać
+      for (const it of items) { const r = Math.max(it.w, it.h) * 0.9 + (it.off ? Math.abs(it.off[1]) + Math.abs(it.off[2]) : 0) + (it.shatter == null ? 0 : (it.w * CFG.shatterSpeed * 2.1 + Math.abs(it.push || 0) * it.w * CFG.shatterSide * 1.3 + it.h * CFG.shatterBack * 1.3) * (1 - Math.exp(-CFG.shatterDrag * it.shatter)) / CFG.shatterDrag), ox = it.off ? it.off[0] : 0; x0 = Math.min(x0, it.x + ox - r); x1 = Math.max(x1, it.x + ox + r); y0 = Math.min(y0, it.y - r - Math.abs(ox) * 0.6); y1 = Math.max(y1, it.y + r + Math.abs(ox) * 0.6); }   // v0.65.2: skrzydłowi (przesunięcie off) – nie przycinać
       x0 = Math.max(bx, x0); y0 = Math.max(by, y0); x1 = Math.min(bx + bw, x1); y1 = Math.min(by + bh, y1);
       if (x1 <= x0 || y1 <= y0) return true;
       bx = x0; by = y0; bw = x1 - x0; bh = y1 - y0;
     }
-    const k = into ? Math.abs(X2.getTransform().a) || 1 : Math.min(CFG.skin3dMaxK, Math.abs(ctx.getTransform().a) || 1) * R3Q.q;   // v0.63.0: rozdzielczość 3D – limit i dopasowanie do płynności
+    const k = into ? Math.abs(X2.getTransform().a) || 1 : Math.min(CFG.skin3dMaxK, Math.abs(ctx.getTransform().a) || 1) * R3Q.q * (items.some(it => it.shatter != null) ? CFG.skin3dShatterK : 1);   // v0.63.0; v0.113.0: rozsypanie w niższej rozdzielczości: rozdzielczość 3D – limit i dopasowanie do płynności
     const pw = Math.max(1, Math.ceil(bw * k)), ph = Math.max(1, Math.ceil(bh * k));
     if (cv.width < pw + 2 || cv.height < ph + 2) { cv.width = Math.max(cv.width, pw + 2); cv.height = Math.max(cv.height, ph + 2); }
     // v0.67.2: czyszczenie z marginesem 2 px – przy skalowaniu drawImage nie „przecieka” pasek pikseli z poprzedniego rysowania (cienka kreska na myśliwcach)
@@ -3165,17 +3176,41 @@ const R3 = (() => {
   // v0.63.0: gotowe obrazki brył stojących w szyku – render 3D raz, potem tylko kopiowanie (światło stałe, rzut prostokątny)
   const SPR = new Map();
   let SHADE_C = null;
+  const STAT = { gl: 0, glF: 0, frames: 0, t: 0 };                 // v0.113.0: ile razy na klatkę liczone jest 3D (licznik w pasku)
+  const sget = key => { const S = SPR.get(key); if (S) { SPR.delete(key); SPR.set(key, S); } return S; };   // najdawniej użyte – na początku
+  const sput = (key, S) => { SPR.set(key, S); if (SPR.size > CFG.skin3dSpriteCap) { let n = 40; for (const k0 of SPR.keys()) { SPR.delete(k0); if (--n <= 0) break; } } };
+  // v0.113.0: jedna bryła z obrazka; kąty zaokrąglone (przechył: co 2° przy małych, co 6° przy dużych; obrót co 5°; pochylenie co ~1,7°)
+  const RQ = (v, st) => Math.round(v / st) * st;
+  function spriteOne(it) {
+    const k = Math.min(CFG.skin3dMaxK, Math.abs(ctx.getTransform().a) || 1) * R3Q.q, D = Math.PI / 180;
+    const r0 = it.roll || 0, rw = ((r0 % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+    const roll = Math.abs(rw) < 0.6 ? RQ(rw, 2 * D) : RQ(rw, 6 * D), rot = RQ(it.rot || 0, 5 * D), pitch = RQ(it.pitch || 0, 0.03);
+    const w = RQ(it.w, 2 / k), h = RQ(it.h, 2 / k), off = it.off ? it.off.map(v => Math.round(v)) : null;
+    const key = ['o', it.m, it.col, Math.round(w * k), Math.round(h * k), it.cl, it.parts, Math.round(k * 20), roll.toFixed(3), rot.toFixed(3), pitch.toFixed(3), it.down ? 1 : 0, off ? off.join(',') : ''].join('|');
+    let S = sget(key);
+    if (!S) {
+      const om = off ? Math.max(Math.abs(off[0]), Math.abs(off[1]) + Math.abs(off[2])) : 0, m = Math.max(w, h);
+      const W = 2 * (m * 0.9 + om), H = W, c = document.createElement('canvas');
+      c.width = Math.max(1, Math.ceil(W * k)); c.height = Math.max(1, Math.ceil(H * k));
+      const x2 = c.getContext('2d'); x2.setTransform(c.width / W, 0, 0, c.height / H, 0, 0);
+      if (!renderGL([{ ...it, roll, rot, pitch, w, h, off, x: W / 2, y: H / 2, a: 1, lift: 0 }], 0, 0, W, H, x2)) return false;
+      S = { c, W, H }; sput(key, S);
+    }
+    const a = it.a ?? 1; if (a < 1) { ctx.save(); ctx.globalAlpha *= a; }
+    ctx.drawImage(S.c, it.x - S.W / 2, it.y - S.H / 2, S.W, S.H);
+    if (a < 1) ctx.restore();
+    return true;
+  }
   function sprite(it, list, sc = 1) {
     const k = Math.min(CFG.skin3dMaxK, Math.abs(ctx.getTransform().a) || 1) * R3Q.q;
     const key = [it.m, it.col, Math.round(it.w * k), Math.round(it.h * k), it.cl, it.parts, Math.round(k * 20), it.pitch || 0].join('|');
-    let S = SPR.get(key);
+    let S = sget(key);
     if (!S) {
-      if (SPR.size > 300) SPR.clear();
       const pad = 1.0, W = it.w * (1 + 2 * pad), H = it.h * (1 + 2 * pad), c = document.createElement('canvas');
       c.width = Math.max(1, Math.ceil(W * k)); c.height = Math.max(1, Math.ceil(H * k));
       const x2 = c.getContext('2d'); x2.setTransform(c.width / W, 0, 0, c.height / H, 0, 0);
       if (!render(list.map(q => ({ ...q, x: q.x - it.x + W / 2, y: q.y - it.y + H / 2, a: 1, lift: 0 })), 0, 0, W, H, x2)) return;   // v0.101.1: bez 3D – nie zapamiętuj pustego obrazka
-      S = { c, W, H }; SPR.set(key, S);
+      S = { c, W, H }; sput(key, S);
     }
     const a = it.a ?? 1; if (a < 1) { ctx.save(); ctx.globalAlpha *= a; }
     let img = S.c;
@@ -3188,7 +3223,8 @@ const R3 = (() => {
     ctx.drawImage(img, it.x - S.W * sc / 2, it.y - S.H * sc / 2, S.W * sc, S.H * sc);   // v0.64.3: sc – skala (okrąg w menu)
     if (a < 1) ctx.restore();
   }
-  return { render, sprite, proj, clear: () => SPR.clear(), ok: () => { if (ok === null) init(); return ok; } };
+  return { render, sprite, proj, clear: () => SPR.clear(), ok: () => { if (ok === null) init(); return ok; },
+    get stat() { return { gl: STAT.glF, spr: SPR.size }; }, tick(dt) { STAT.frames++; STAT.t += dt; if (STAT.t >= 1) { STAT.glF = STAT.gl / STAT.frames; STAT.gl = 0; STAT.frames = 0; STAT.t = 0; } } };   // v0.113.0
 })();
 // v0.63.0: płynność – średni czas klatki; przy spóźnieniach rozdzielczość 3D maleje, przy płynnej grze wraca
 const R3Q = { q: 1, acc: 0, n: 0, t: 0, fps: 60, upT: 0,
@@ -4116,7 +4152,7 @@ function drawFrame() {
   }
   if (state === 'start') { if (!(trainOpen || premiumOpen || boardOpen || statsOpen || settingsOpen || achOpen || menu.page || consentOpen)) text(CFG.version, L.fx + L.fw - 12, L.fy + L.fh - L.verFont, L.verFont, CFG.colors.muted, '600', 'right'); }   // v0.70.1: w menu wyżej, nad dolną krawędzią ekranu
   else text(CFG.version, L.fx + L.fw - 4, L.fy + L.fh + L.bottom / 2, L.bottom * 0.72, CFG.colors.bar, '500', 'right');   // v0.70.2: w grze – tyle, ile mieści pas pod ramką
-  if (state === 'playing') text(Tx('hud.fps', { n: Math.round(R3Q.fps) }) + (skin3d() ? ` · 3D ${Math.round(R3Q.q * 100)}%` : ''), L.fx + 4, L.fy + L.fh + L.bottom / 2, L.bottom * 0.72, CFG.colors.bar, '500', 'left');   // v0.63.0: licznik płynności (wersja testowa)
+  if (state === 'playing') text(Tx('hud.fps', { n: Math.round(R3Q.fps) }) + (skin3d() ? ` · 3D ${Math.round(R3Q.q * 100)}% · ${R3.stat.gl.toFixed(1)}/kl. · ${R3.stat.spr}` : ''), L.fx + 4, L.fy + L.fh + L.bottom / 2, L.bottom * 0.72, CFG.colors.bar, '500', 'left');   // v0.63.0: licznik płynności (wersja testowa)
 }
 function clipField() {
   roundRectPath(L.fx, L.fy, L.fw, L.fh, CFG.frameRadiusDp / scale);
@@ -5831,7 +5867,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.112.0 · 2026-12-17", "items": ["Wycofana kampania Planeta (BETA, dawniej Statek matka) – w menu Nowa gra zostają kampania i Nieskończoność. Prace nad nią nie będą kontynuowane."]}, {"v": "v0.101.2 · 2026-12-11", "items": ["„Osiągnięcia w tej grze” po końcu gry: jeden awans (najwyższa zdobyta ranga) i jedna karta na każde osiągnięcie – kolor ramki według najwyższego progu, punkty zsumowane."]}, {"v": "v0.101.1 · 2026-12-11", "items": ["Skin 3D: gdy telefon odbierze grafikę 3D (np. po przełączeniu aplikacji), myśliwce w szyku znikały – zostawały same kropki pancerza. Teraz gra przechodzi wtedy na widok 2D, a gdy grafika wróci – znowu na 3D."]}, {"v": "v0.101.0 · 2026-12-11", "items": ["Nowa muzyka: na ekranie startowym i w menu – „Deep Space Pads”; w grze 5 utworów: „Space Adventure”, „Engaging the Target”, „Void Assault”, „Neon Pursuit”, „Galaxy Groove”.", "Utwory w grze wybierane losowo, ale każdy zagra, zanim któryś się powtórzy (także między grami); nigdy ten sam dwa razy z rzędu.", "Kampania: utwór zmienia się po każdym bossie – cichnie w czasie podsumowania poziomu bossa, nowy zaczyna się zaraz po zniknięciu napisów nowego poziomu; po bossie na L50 (przed ostatnią falą) bez zmiany.", "Nieskończoność: utwory jeden po drugim, niezależnie od poziomów."]}, {"v": "v0.100.1 · 2026-12-11", "items": ["Ranking świata: kolejna paczka wyników doładowuje się, gdy do końca listy zostaje 50 wierszy.", "Twoje miejsce przypięte na dole listy (podświetlone), gdy Twojego wiersza nie widać – także gdy jesteś dalej niż wczytana część rankingu."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.113.0 · 2026-12-18", "items": ["Skin 3D działa dużo płynniej na telefonach i komputerach bez karty graficznej – myśliwce w przechyle, statek i skrzydłowi nie są już liczeni w 3D w każdej klatce, a wybuchy są lżejsze.", "Pod ramką w czasie gry widać, ile razy na klatkę gra liczy 3D – pomaga ocenić płynność na słabszych urządzeniach."]}, {"v": "v0.112.0 · 2026-12-17", "items": ["Wycofana kampania Planeta (BETA, dawniej Statek matka) – w menu Nowa gra zostają kampania i Nieskończoność. Prace nad nią nie będą kontynuowane."]}, {"v": "v0.101.2 · 2026-12-11", "items": ["„Osiągnięcia w tej grze” po końcu gry: jeden awans (najwyższa zdobyta ranga) i jedna karta na każde osiągnięcie – kolor ramki według najwyższego progu, punkty zsumowane."]}, {"v": "v0.101.1 · 2026-12-11", "items": ["Skin 3D: gdy telefon odbierze grafikę 3D (np. po przełączeniu aplikacji), myśliwce w szyku znikały – zostawały same kropki pancerza. Teraz gra przechodzi wtedy na widok 2D, a gdy grafika wróci – znowu na 3D."]}, {"v": "v0.101.0 · 2026-12-11", "items": ["Nowa muzyka: na ekranie startowym i w menu – „Deep Space Pads”; w grze 5 utworów: „Space Adventure”, „Engaging the Target”, „Void Assault”, „Neon Pursuit”, „Galaxy Groove”.", "Utwory w grze wybierane losowo, ale każdy zagra, zanim któryś się powtórzy (także między grami); nigdy ten sam dwa razy z rzędu.", "Kampania: utwór zmienia się po każdym bossie – cichnie w czasie podsumowania poziomu bossa, nowy zaczyna się zaraz po zniknięciu napisów nowego poziomu; po bossie na L50 (przed ostatnią falą) bez zmiany.", "Nieskończoność: utwory jeden po drugim, niezależnie od poziomów."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -8061,7 +8097,7 @@ function frame(now) {
   last = now;
   if (state === 'playing' && !paused && !hint) g.startT = (g.startT || 0) + dt;
   if (g) g.realDt = dt;
-  R3Q.tick((now - last0) / 1000);                         // v0.63.0
+  R3Q.tick((now - last0) / 1000); R3.tick((now - last0) / 1000);   // v0.63.0; v0.113.0: licznik 3D
   flingStep((now - last0) / 1000);                        // v0.68.2: rozpęd list
   if (state === 'playing' && !paused && !hint && g && g.tl && !g.tl.sent) { g.tl.frames++; g.tl.rt += (now - last0) / 1000; }   // v0.45.1: średnie FPS poziomu
   if (state === 'loading') { loadT += dt; if (loadProgress(loadT) >= 1) { state = 'start'; startFadeT = 0; introStart(); INTRO.after = () => { if (TELE.undecided || !TELE.nick) openConsent(false); else nickCheckStart(); }; } }
@@ -8173,7 +8209,7 @@ buildDevPanel();
 
 // Hak testowy
 achInit();                                                    // v0.72.0
-window.__galaxy = { introLead,  pauseItems, bombLaunch, spawnMinis, get CFG() { return CFG; }, get menu() { return menu; }, get INTRO() { return INTRO; }, set achOpen(v) { achOpen = v; }, get achOpen() { return achOpen; }, set achMock(v) { ACH_MOCK = v; }, get ACHV() { return ACHV; }, set ACHV(v) { ACHV = v; }, get achToasts() { return achToasts; }, achCheck, achPoints, rankOf, achVal: id => achVal(ACH.find(a => a.id === id)), menuItems, menuGo, INTRO, FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
+window.__galaxy = { get R3() { return R3; }, get R3Q() { return R3Q; }, skin3d, introLead,  pauseItems, bombLaunch, spawnMinis, get CFG() { return CFG; }, get menu() { return menu; }, get INTRO() { return INTRO; }, set achOpen(v) { achOpen = v; }, get achOpen() { return achOpen; }, set achMock(v) { ACH_MOCK = v; }, get ACHV() { return ACHV; }, set ACHV(v) { ACHV = v; }, get achToasts() { return achToasts; }, achCheck, achPoints, rankOf, achVal: id => achVal(ACH.find(a => a.id === id)), menuItems, menuGo, INTRO, FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
   setDiffMode(m) { DIFF_MODE = 'campaign'; },   // v0.91.0: tylko kampania
  infGenerate, infComp, infCount, infDiff, infLayoutFor, get INF() { return INF; }, INF_ENTRY, INF_CAT, setInfLayout(N, L) { if (L) INF_OVR[N] = L; else delete INF_OVR[N]; }, clearInfLayouts() { for (const k in INF_OVR) delete INF_OVR[k]; }, infMode: false, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, ring, ringPoints, ringTap, ringBand, ringGo, ringUpdate, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
   trainStart, openTrain, trainTap: p => trainTap(p), trainOpt, trainEff, trainMaxLv, get trainOpen() { return trainOpen; }, set trainOpen(v) { trainOpen = v; }, get trainRec() { return trainRec; }, get endInfo() { return endInfo; }, trainSetupLayout, trainList, trainGridTap: p => trainGridTap(p), get trainScroll() { return trainScroll; }, set trainScroll(v) { trainScroll = v; }, trainShrinkOk, trainPrepare, trainEndTap: p => trainEndTap(p),
