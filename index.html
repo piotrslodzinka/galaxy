@@ -69,9 +69,12 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.114.0',
+  version: 'v0.114.2',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
+  logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
+  logoKern: 0.10,                   // v0.114.2: logo – zbliżenie liter w parach z logoKernPairs (ułamek wysokości napisu)
+  logoKernPairs: ['LT', 'TA'],       // v0.114.2: w słowie DELTA litery L, T, A bliżej siebie
   logoUnitDiv: 40,                  // v0.114.0: logo – rozmiar 150 → jednostka makiety 3,75 px (napis ok. 620 px szerokości)
   LW: 1000,
   // Ramka, pasek, wersja
@@ -3972,12 +3975,16 @@ function drawLogo(cx, cy, size, sub = false) {
   for (const [x, y] of [[46, 14], [68, 8], [90, 4], [110, 4], [132, 8], [154, 14]]) drawPoly([P(x - 6, y), P(x + 6, y), P(x, y + 10)], CFG.colors.fighter);
   drawPoly([P(100, 30), P(122, 68), P(78, 68)], CFG.colors.ship);
   drawPoly([P(100, 30), P(100, 68), P(78, 68)], CFG.colors.logoShipDark);
-  const spaced = (str, fs, wt, ls, y, col) => {
-    ctx.font = `${wt} ${fs}px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = col;
-    const cw = [...str].map(c => ctx.measureText(c).width), sw = cw.reduce((a, b) => a + b, 0) + ls * (str.length - 1);
-    let sx = cx - sw / 2; [...str].forEach((c, i) => { ctx.fillText(c, sx, y); sx += cw[i] + ls; });
+  const spaced = (str, fs, wt, ls, y, col, big = [], pairs = []) => {   // big – indeksy liter powiększonych (v0.114.1: D i S – dwa człony nazwy); pairs – pary liter zbliżone o CFG.logoKern (v0.114.2)
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = col;
+    const ch = [...str], sz = ch.map((c, i) => big.includes(i) ? fs * CFG.logoCapScale : fs);
+    const cw = ch.map((c, i) => { ctx.font = `${wt} ${sz[i]}px ${FONT}`; return ctx.measureText(c).width; });
+    const gap = ch.map((c, i) => i < ch.length - 1 ? ls - (pairs.includes(c + ch[i + 1]) ? CFG.logoKern * fs : 0) : 0);
+    const sw = cw.reduce((a, b) => a + b, 0) + gap.reduce((a, b) => a + b, 0);
+    let sx = cx - sw / 2; ch.forEach((c, i) => { ctx.font = `${wt} ${sz[i]}px ${FONT}`; ctx.fillText(c, sx, y); sx += cw[i] + gap[i]; });
   };
-  spaced(CFG.gameName.toUpperCase(), 24 * u, 800, 2 * u, y0 + 98 * u, CFG.colors.text);
+  const nm = CFG.gameName, caps = [...nm].map((c, i) => c !== c.toLowerCase() ? i : -1).filter(i => i >= 0);
+  spaced(nm.toUpperCase(), 24 * u, 800, 2 * u, y0 + 98 * u, CFG.colors.text, caps, CFG.logoKernPairs);
   if (sub) spaced(Tx('logo.sub'), 11 * u, 500, 3 * u, y0 + 114 * u, CFG.colors.muted);
 }
 // v0.69.0: prawdziwy postęp ładowania – font, modele 3D (z kompilacją grafiki), połączenie z serwerem gry; wagi = udział w pasku
@@ -5863,7 +5870,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.114.0 · 2026-12-18", "items": ["Gra nazywa się teraz DeltaSwarm (dawniej GALAXY) – nowe logo na ekranie ładowania: eskadra czerwonych trójkątów nad niebieskim statkiem, napis DELTASWARM i podpis SPACE SHOOTER.", "Nowa ikona gry (na karcie przeglądarki i na ekranie telefonu po dodaniu skrótu)."]}, {"v": "v0.113.0 · 2026-12-18", "items": ["Skin 3D działa dużo płynniej na telefonach i komputerach bez karty graficznej – myśliwce w przechyle, statek i skrzydłowi nie są już liczeni w 3D w każdej klatce, a wybuchy są lżejsze.", "Pod ramką w czasie gry widać, ile razy na klatkę gra liczy 3D – pomaga ocenić płynność na słabszych urządzeniach."]}, {"v": "v0.112.0 · 2026-12-17", "items": ["Wycofana kampania Planeta (BETA, dawniej Statek matka) – w menu Nowa gra zostają kampania i Nieskończoność. Prace nad nią nie będą kontynuowane."]}, {"v": "v0.101.2 · 2026-12-11", "items": ["„Osiągnięcia w tej grze” po końcu gry: jeden awans (najwyższa zdobyta ranga) i jedna karta na każde osiągnięcie – kolor ramki według najwyższego progu, punkty zsumowane."]}, {"v": "v0.101.1 · 2026-12-11", "items": ["Skin 3D: gdy telefon odbierze grafikę 3D (np. po przełączeniu aplikacji), myśliwce w szyku znikały – zostawały same kropki pancerza. Teraz gra przechodzi wtedy na widok 2D, a gdy grafika wróci – znowu na 3D."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.114.2 · 2026-12-18", "items": ["W logo litery L, T i A w słowie DELTA stoją bliżej siebie – napis wygląda równiej."]}, {"v": "v0.114.1 · 2026-12-18", "items": ["W logo litery D i S są większe – od razu widać dwa człony nazwy: Delta i Swarm."]}, {"v": "v0.114.0 · 2026-12-18", "items": ["Gra nazywa się teraz DeltaSwarm (dawniej GALAXY) – nowe logo na ekranie ładowania: eskadra czerwonych trójkątów nad niebieskim statkiem, napis DELTASWARM i podpis SPACE SHOOTER.", "Nowa ikona gry (na karcie przeglądarki i na ekranie telefonu po dodaniu skrótu)."]}, {"v": "v0.113.0 · 2026-12-18", "items": ["Skin 3D działa dużo płynniej na telefonach i komputerach bez karty graficznej – myśliwce w przechyle, statek i skrzydłowi nie są już liczeni w 3D w każdej klatce, a wybuchy są lżejsze.", "Pod ramką w czasie gry widać, ile razy na klatkę gra liczy 3D – pomaga ocenić płynność na słabszych urządzeniach."]}, {"v": "v0.112.0 · 2026-12-17", "items": ["Wycofana kampania Planeta (BETA, dawniej Statek matka) – w menu Nowa gra zostają kampania i Nieskończoność. Prace nad nią nie będą kontynuowane."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
