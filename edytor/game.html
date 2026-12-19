@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.117.9',
+  version: 'v0.117.10',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -1147,6 +1147,7 @@ const K2_DATA = {"1":{"s":15.7,"g":[["C",[-1,3,6,0,0],"fL fL fL fL fL fL fL fL f
 const K2 = {
   rowCross: [8, 6.5, 5.2, 4.2, 3.4],    // rząd: czas przelotu przez szerokość pola [s] wg stopnia prędkości 1–5; kolejne rzędy jadą na zmianę w drugą stronę i ruszają co 0,8 s
   colDelay: 1.8,                        // [s] kolejne kolumny ruszają z opóźnieniem
+  colMax: 2,                            // v0.117.10: naraz lecą najwyżej 2 kolumny (żeby dało się wymanewrować), reszta czeka w kolejce
   colCross: [10, 8, 6.5, 5.3, 4.3],     // kolumna: czas opadania przez wysokość pola [s]
   rotDeg: [15, 30, 45, 60, 75],         // koło: obrót [°/s]
   stdSalvo: [4.5, 4, 3.5, 3, 2.5, 2],   // eskadra standard: salwa co [s] wg stopnia utrudnień 0–5 (v0.117.4: częściej, było 6 → 3,5)
@@ -1279,7 +1280,7 @@ function setupK2() {
       G.ph = G.hi > G.lo ? Math.acos(clamp(1 - 2 * (G.cx - G.lo) / (G.hi - G.lo), -1, 1)) * (Math.random() < 0.5 ? 1 : -1) : 0; }
     if (G.k === 'R') { const ri = rows.indexOf(G); G.dir = p[0] * (ri % 2 ? -1 : 1); G.t = -ri * 0.8; G.v = FW / K2.rowCross[p[1] - 1]; G.px = (1 + [0.05, 0.3, 1, 2][p[2]]) * ms * fw; G.ret = p[3]; G.fire = p[4];
       G.span = Math.max(FW + 3 * ms * fw, G.units.length * G.px); }
-    if (G.k === 'K') { G.t = -cols.indexOf(G) * K2.colDelay; G.v = FH / K2.colCross[p[0] - 1]; G.ret = p[1]; G.fire = p[2]; G.px = (1 + gp) * ms * fw; G.py = (fh1 + 0.6) * ms * fw;
+    if (G.k === 'K') { G.t = 0; G.run = false; G.v = FH / K2.colCross[p[0] - 1]; G.ret = p[1]; G.fire = p[2]; G.px = (1 + gp) * ms * fw; G.py = (fh1 + 0.6) * ms * fw;
       G.span = Math.max(FH + 3 * ms * fh, Math.max(...G.cols.map(c => c.length)) * G.py); }
     G.flow = G.k === 'R' || G.k === 'K';
     G.salvoT = !G.fire ? 0 : G.flow ? rnd(0.3, 1) : G.fire / 2 * rnd(0.3, 1.7);
@@ -1290,7 +1291,7 @@ function setupK2() {
       if (G.k === 'C' || G.k === 'S') enter.push(f);
     }));
   }
-  g.k2 = { groups, score: D.s, flowOnly: groups.every(G => G.k === 'R' || G.k === 'K') };
+  g.k2 = { groups, score: D.s, flowOnly: groups.every(G => G.k === 'R' || G.k === 'K'), cq: cols.slice() };
   g.fighters = fighters; g.N0 = fighters.length;
   for (const f of fighters) { [f.x, f.y] = k2Pos(f); f.sx = f.x; f.sy = f.y; }
   g.dir = 1; g.wavePhase = 0; g.step = 0; g.salvoT = 1e9; g.shotQueue = []; g.shotGapT = 0; g.diveT = 0;
@@ -1311,10 +1312,11 @@ function k2Pos(f) {
   let u = G.v * t - along * (G.k === 'R' ? G.px : G.py);
   const edge = (G.k === 'R' ? g.fw : g.fh) * 1.5 * G.ms;
   if (u < 0) f.k2out = 1;
-  else if (G.ret) u %= G.span;
-  else if (u > (G.k === 'R' ? g.FW : g.FH) + 2 * edge) f.k2out = 2;
+  else if (G.ret && G.k === 'R') u %= G.span;            // v0.117.10: kolumna po przelocie wraca przez kolejkę (bez zawijania)
+  else if (!G.ret && u > (G.k === 'R' ? g.FW : g.FH) + 2 * edge) f.k2out = 2;
+  f.k2u = u;
   const Ls = G.k === 'R' ? g.FW : g.FH;                 // v0.117.9: droga do wlotu na planszę (0 = na planszy) – dla znacznika wlotu
-  f.k2d = u < edge ? edge - u : u <= Ls + edge ? 0 : G.ret ? G.span - u + edge : Infinity;
+  f.k2d = u < edge ? edge - u : u <= Ls + edge ? 0 : G.ret && G.k === 'R' ? G.span - u + edge : Infinity;
   if (G.k === 'R') { const x = u - edge; return [G.dir > 0 ? x : g.FW - x, G.cy]; }
   return [G.cx + (f.gi - (G.cols.length - 1) / 2) * G.px, u - edge];
 }
@@ -1330,7 +1332,8 @@ function drawK2Warn() {
     for (const lane of lanes) {
       const L = G.list.filter(f => f.state === 'formation' && (lane < 0 || f.gi === lane));
       if (!L.length || L.some(f => f.k2d === 0)) continue;                     // ktoś z pasa już jest na planszy
-      if (G.started && !L.some(f => f.k2d <= G.v * K2.warnLead)) continue;   // wleci dopiero za jakiś czas
+      if (G.k === 'K' && !G.run) { if (!G.soonT && G.started) continue; }      // kolumna w kolejce: tylko ta, która zaraz ruszy (i wszystkie przed startem)
+      else if (G.started && !L.some(f => f.k2d <= G.v * K2.warnLead)) continue;   // wleci dopiero za jakiś czas
       ctx.beginPath();
       if (G.k === 'R') { const x0 = G.dir > 0 ? 0 : g.FW, s = G.dir > 0 ? 1 : -1; ctx.moveTo(x0, G.cy - w / 2); ctx.lineTo(x0, G.cy + w / 2); ctx.lineTo(x0 + s * h, G.cy); }
       else { const x = G.cx + (lane - (G.cols.length - 1) / 2) * G.px; ctx.moveTo(x - w / 2, 0); ctx.lineTo(x + w / 2, 0); ctx.lineTo(x, h); }
@@ -1343,10 +1346,28 @@ function k2Update(dt) {
   const K = g.k2; if (!K) return;
   const live = g.player.state === 'alive' && !g.transition;
   const onScr = f => f.x > 0 && f.x < g.FW && f.y > 0 && f.y < g.FH * 0.85;
+  // v0.117.10: rzędy i kolumny ruszają dopiero, gdy statek może strzelać (także po przejściu z poprzedniego poziomu)
+  const ready = g.formationActive && !g.transition && !g.player.levelAura;
+  // v0.117.10: kolumny na zmianę – naraz najwyżej K2.colMax; następna rusza po przelocie jednej z lecących (zapowiedź K2.warnLead s)
+  if (ready) {
+    K.clock = (K.clock || 0) + dt;
+    const alive = G => G.list.some(f => f.state === 'formation' || f.state === 'diving' || f.state === 'entering');
+    for (const G of K.groups) {
+      if (G.k !== 'K' || !G.run) continue;
+      const edge = g.fh * 1.5 * G.ms;
+      if (G.list.every(f => f.state !== 'formation' || f.k2u > g.FH + 2 * edge)) { G.run = false; G.t = 0; K.cq.push(K.cq.splice(K.cq.indexOf(G), 1)[0]); }
+    }
+    const nRun = K.groups.filter(G => G.k === 'K' && G.run).length, next = K.cq.find(G => !G.run && alive(G));
+    for (const G of K.cq) if (G !== next) G.soonT = 0;
+    if (next && nRun < K2.colMax) {
+      next.soonT = (next.soonT || 0) + dt;
+      if (next.soonT >= Math.max(K2.warnLead, K2.colDelay - (K.clock - (K.lastStart ?? -1e9)))) { next.run = true; next.t = 0; next.soonT = 0; K.lastStart = K.clock; }
+    }
+  }
   for (const G of K.groups) {
-    if (G.flow && !K.flowOnly && !g.formationActive && !G.started) continue;   // v0.117.9: rzędy i kolumny wlatują dopiero, gdy statek może strzelać
+    if (G.flow && !ready && !G.started) continue;
     G.started = true;
-    G.t += dt;
+    if (G.k !== 'K' || G.run) G.t += dt;
     if ((G.k === 'S' || G.mv) && G.hi > G.lo) { G.ph += dt * Math.PI * G.v / (G.hi - G.lo); G.x = G.lo + (G.hi - G.lo) * (0.5 - 0.5 * Math.cos(G.ph)); }   // v0.117.1: od brzegu do brzegu (hamowanie przy brzegach)
     for (const f of G.list) {
       if (f.state === 'formation') {
@@ -6109,7 +6130,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.117.9 · 2026-12-19", "items": ["Kampania 2 (prototyp): na planszach z kołami lub eskadrą rzędy i kolumny wlatują dopiero wtedy, gdy statek może zacząć strzelać.", "Przed wlotem rzędu lub kolumny przy ramce miga mały czerwony trójkącik – pokazuje, skąd wleci (przy kolumnie z kilkoma paskami – po jednym na każdy pasek). Pojawia się też przed każdym powrotem rzędu."]}, {"v": "v0.117.8 · 2026-12-19", "items": ["Kampania 2 (prototyp): na planszach z samymi rzędami lub kolumnami statek strzela od razu – nie czeka, aż wrogowie „zajmą miejsca” (one nie mają swoich miejsc).", "Po wybraniu poziomu prototypu gra rusza od razu z pełną prędkością (bez kilkusekundowego rozpędzania na starcie)."]}, {"v": "v0.117.7 · 2026-12-19", "items": ["Kampania 2 (prototyp): rzędy i kolumny strzelają od razu, gdy tylko wlecą na planszę – nie czekają, aż koła i eskadry zajmą miejsca (one nie mają swoich miejsc)."]}, {"v": "v0.117.6 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 4: w środku koła eskadra 3 × 3 (przedni rząd – strzelcy), koło mniejsze (17 myśliwców), żeby trudność trzymała się planu.", "Strzały nie spadają już falami: każda grupa strzela pojedynczo, w nieregularnych odstępach – tyle samo pocisków, ale rozłożonych w czasie. Strzelcy i inne typy też strzelają mniej rytmicznie."]}, {"v": "v0.117.5 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 4: wielkie koło z 18 myśliwców, a w jego środku eskadra 4 × 4 z przednim rzędem strzelców. Koło obraca się, a całość jeździ od brzegu do brzegu i faluje."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.117.10 · 2026-12-19", "items": ["Kampania 2 (prototyp): po przejściu na kolejny poziom rzędy i kolumny czekają, aż statek będzie mógł strzelać – wcześniej na planszach z samymi kolumnami (np. poziom 14) wlatywały, zanim statek zaczął strzelać.", "Naraz lecą najwyżej dwie kolumny, reszta czeka w kolejce. Gdy jedna przeleci, rusza następna (zapowiedziana migającym trójkącikiem), a ta, która przeleciała, ustawia się na końcu kolejki."]}, {"v": "v0.117.9 · 2026-12-19", "items": ["Kampania 2 (prototyp): na planszach z kołami lub eskadrą rzędy i kolumny wlatują dopiero wtedy, gdy statek może zacząć strzelać.", "Przed wlotem rzędu lub kolumny przy ramce miga mały czerwony trójkącik – pokazuje, skąd wleci (przy kolumnie z kilkoma paskami – po jednym na każdy pasek). Pojawia się też przed każdym powrotem rzędu."]}, {"v": "v0.117.8 · 2026-12-19", "items": ["Kampania 2 (prototyp): na planszach z samymi rzędami lub kolumnami statek strzela od razu – nie czeka, aż wrogowie „zajmą miejsca” (one nie mają swoich miejsc).", "Po wybraniu poziomu prototypu gra rusza od razu z pełną prędkością (bez kilkusekundowego rozpędzania na starcie)."]}, {"v": "v0.117.7 · 2026-12-19", "items": ["Kampania 2 (prototyp): rzędy i kolumny strzelają od razu, gdy tylko wlecą na planszę – nie czekają, aż koła i eskadry zajmą miejsca (one nie mają swoich miejsc)."]}, {"v": "v0.117.6 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 4: w środku koła eskadra 3 × 3 (przedni rząd – strzelcy), koło mniejsze (17 myśliwców), żeby trudność trzymała się planu.", "Strzały nie spadają już falami: każda grupa strzela pojedynczo, w nieregularnych odstępach – tyle samo pocisków, ale rozłożonych w czasie. Strzelcy i inne typy też strzelają mniej rytmicznie."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
