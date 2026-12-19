@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.117.14',
+  version: 'v0.117.15',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -1165,6 +1165,7 @@ const K2 = {
   warnSize: 22,                         // wysokość nawiasu [px ekranu]
   warnLine: 5,                          // grubość linii nawiasu [px] (v0.117.12: grubiej, było 3)
   warnGap: 2,                           // odstęp między nawiasami [px]
+  diveGap: 1.5,                         // v0.117.15: [s] min. odstęp między startami nurkowań (nurkowie, kamikaze) na całej planszy
   diveLead: 0.6,                        // [s] zapowiedź nurkowania (nurkowie mają kolor od początku)
   sizes: { S: 0.7, M: 1, L: 1.4 },      // wielkości myśliwców jak w Nieskończoności
   fwMax: 0.8, fwMin: 0.28,              // wielkość myśliwca (× szerokość statku); v0.117.1: mniejsze, gdy inaczej układy by się nakładały
@@ -1400,6 +1401,7 @@ function k2ColStep(G, dt) {
 }
 function k2Update(dt) {
   const K = g.k2; if (!K) return;
+  K.diveCool = Math.max(0, (K.diveCool || 0) - dt);
   const live = g.player.state === 'alive' && !g.transition;
   const onScr = f => f.x > 0 && f.x < g.FW && f.y > 0 && f.y < g.FH * 0.85;
   // v0.117.10: rzędy i kolumny ruszają dopiero, gdy statek może strzelać (także po przejściu z poprzedniego poziomu)
@@ -1431,7 +1433,7 @@ function k2Update(dt) {
         k2Pos(f);
         if (f.k2out === 2) { f.state = 'dead'; f.hidden = true; f.warn = null; f.k2esc = true; continue; }
         f.sx = f.x; f.sy = f.y;
-        if (f.k2dv && live && (g.formationActive || G.flow) && !f.warn && onScr(f)) { f.k2dT -= dt; if (f.k2dT <= 0) { f.k2dT = rnd(...K2.diveEvery); f.warn = { t: CFG.diveWarnTime - K2.diveLead, variant: f.k2dv }; } }
+        if (f.k2dv && live && (g.formationActive || G.flow) && !f.warn && onScr(f)) { f.k2dT -= dt; if (f.k2dT <= 0) { if (K.diveCool > 0) f.k2dT = rnd(0.3, 1); else { f.k2dT = rnd(...K2.diveEvery); K.diveCool = K2.diveGap; f.warn = { t: CFG.diveWarnTime - K2.diveLead, variant: f.k2dv }; } } }
       }
     }
     // v0.117.7: rzędy i kolumny nie zajmują miejsc – strzelają od razu, bez czekania, aż reszta eskadry wleci
@@ -6192,7 +6194,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.117.14 · 2026-12-19", "items": ["Kampania 2 (prototyp): kolumna nie wjeżdża już w rząd – zatrzymuje się nad nim i przepuszcza myśliwce w dół pojedynczo, tylko przez wyrwę w rzędzie (np. po zestrzeleniu myśliwca z rzędu).", "Ukośnik nie stoi w rzędach w dolnych 60% planszy (zamiast niego jest rozdzielacz), a w kolumnie nie rusza do ataku poniżej 40% wysokości planszy.", "Poprawka: myśliwiec z rzędu lub kolumny po ataku nie goni już swojej grupy przez całą planszę – czeka za górną krawędzią i dołącza niewidocznie, gdy jego miejsce zniknie z planszy."]}, {"v": "v0.117.13 · 2026-12-19", "items": ["Kampania 2 (prototyp): medyk w rzędzie i w kolumnie nigdy nie jest pierwszy ani ostatni i nie stoi obok drugiego medyka (w sąsiednich paskach kolumny obok siebie może)."]}, {"v": "v0.117.12 · 2026-12-19", "items": ["Kampania 2 (prototyp): znacznik wlotu pokazuje się tylko przed wlotem rzędu lub kolumny – nie mruga już w trakcie przelotu ani po zestrzeleniu myśliwca.", "Nawiasy są grubsze i mrugają wszystkie razem (zamiast biegnącego światła).", "Rząd na starcie poziomu najpierw pokazuje znacznik, a dopiero potem wlatuje."]}, {"v": "v0.117.11 · 2026-12-19", "items": ["Kampania 2 (prototyp): znacznik wlotu rzędu i kolumny jest wyraźniejszy – trzy większe czerwone nawiasy „>” obok siebie, po których przebiega światło w stronę planszy. Nad kolumną, która wypada pod przyciskami pauzy i dźwięku, znacznik pokazuje się tuż pod nimi."]}, {"v": "v0.117.10 · 2026-12-19", "items": ["Kampania 2 (prototyp): po przejściu na kolejny poziom rzędy i kolumny czekają, aż statek będzie mógł strzelać – wcześniej na planszach z samymi kolumnami (np. poziom 14) wlatywały, zanim statek zaczął strzelać.", "Naraz lecą najwyżej dwie kolumny, reszta czeka w kolejce. Gdy jedna przeleci, rusza następna (zapowiedziana migającym trójkącikiem), a ta, która przeleciała, ustawia się na końcu kolejki."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.117.15 · 2026-12-19", "items": ["Kampania 2 (prototyp): nurkowie i kamikaze nie ruszają do ataku jednocześnie – między kolejnymi atakami na planszy jest co najmniej 1,5 s."]}, {"v": "v0.117.14 · 2026-12-19", "items": ["Kampania 2 (prototyp): kolumna nie wjeżdża już w rząd – zatrzymuje się nad nim i przepuszcza myśliwce w dół pojedynczo, tylko przez wyrwę w rzędzie (np. po zestrzeleniu myśliwca z rzędu).", "Ukośnik nie stoi w rzędach w dolnych 60% planszy (zamiast niego jest rozdzielacz), a w kolumnie nie rusza do ataku poniżej 40% wysokości planszy.", "Poprawka: myśliwiec z rzędu lub kolumny po ataku nie goni już swojej grupy przez całą planszę – czeka za górną krawędzią i dołącza niewidocznie, gdy jego miejsce zniknie z planszy."]}, {"v": "v0.117.13 · 2026-12-19", "items": ["Kampania 2 (prototyp): medyk w rzędzie i w kolumnie nigdy nie jest pierwszy ani ostatni i nie stoi obok drugiego medyka (w sąsiednich paskach kolumny obok siebie może)."]}, {"v": "v0.117.12 · 2026-12-19", "items": ["Kampania 2 (prototyp): znacznik wlotu pokazuje się tylko przed wlotem rzędu lub kolumny – nie mruga już w trakcie przelotu ani po zestrzeleniu myśliwca.", "Nawiasy są grubsze i mrugają wszystkie razem (zamiast biegnącego światła).", "Rząd na starcie poziomu najpierw pokazuje znacznik, a dopiero potem wlatuje."]}, {"v": "v0.117.11 · 2026-12-19", "items": ["Kampania 2 (prototyp): znacznik wlotu rzędu i kolumny jest wyraźniejszy – trzy większe czerwone nawiasy „>” obok siebie, po których przebiega światło w stronę planszy. Nad kolumną, która wypada pod przyciskami pauzy i dźwięku, znacznik pokazuje się tuż pod nimi."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
