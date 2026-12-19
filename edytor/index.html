@@ -22,8 +22,10 @@ button:disabled { opacity:.45; cursor:default; }
 button.pri { background:#0f3a4d; border-color:var(--acc); }
 button.danger:hover { border-color:var(--red); }
 input[type=number] { width:58px; }
-main { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:14px; padding:14px; }
-@media (max-width: 900px) { main { grid-template-columns:1fr; } }
+main { display:grid; grid-template-columns:232px minmax(0,1fr) 340px; gap:14px; padding:14px; align-items:start; }
+#prevCol { position:sticky; top:64px; }
+@media (max-width: 1100px) { main { grid-template-columns:232px minmax(0,1fr); } main > aside:last-child { grid-column:1 / -1; } }
+@media (max-width: 760px) { main { grid-template-columns:1fr; } #prevCol { position:static; } }
 .card { background:var(--panel); border:1px solid #1f2843; border-radius:10px; padding:12px; margin-bottom:14px; }
 .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .sp { flex:1; }
@@ -99,6 +101,12 @@ th { color:var(--muted); font-weight:500; }
   <span id="saveState" class="muted small"></span>
 </header>
 <main>
+  <aside id="prevCol">
+    <div class="card">
+      <h2>Podgląd</h2>
+      <div id="gameWrap"><iframe id="game" src="game.html?editor" title="GALAXY – gra do testów bota"></iframe></div>
+    </div>
+  </aside>
   <section>
     <div class="card">
       <div class="row">
@@ -144,7 +152,7 @@ th { color:var(--muted); font-weight:500; }
         <h2 style="margin:0">Plansza · Kampania 2</h2><span class="sp"></span><span id="k2Score" class="muted"></span>
       </div>
       <div class="row" style="margin-bottom:6px">
-        <button id="k2Prev" title="Pokaż planszę w okienku podglądu (z prawej)">Podgląd</button>
+        <button id="k2Prev" title="Pokaż planszę w okienku podglądu (z lewej)">Podgląd</button>
         <button id="k2Play" class="pri" title="Otwórz grę w nowej karcie na tym poziomie (z Twoimi zmianami)">Zagraj</button>
         <span class="sp"></span>
         <button id="k2Restore" title="Usuń zmiany – plansza z planu kampanii">Przywróć z planu</button>
@@ -188,10 +196,6 @@ th { color:var(--muted); font-weight:500; }
       <div class="row" style="margin-bottom:8px"><h2 style="margin:0" id="mapTitle">Mapa trudności kampanii</h2><span class="sp"></span><button id="bTestAll" title="Szybki test wszystkich poziomów po kolei">Testuj wszystkie</button></div>
       <div id="map"></div>
       <div class="muted small" style="margin-top:6px">Szare – bez wyniku albo wynik przy innych ulepszeniach (zmiana układu kasuje wynik). „Testuj wszystkie” sprawdza tylko poziomy bez wyniku.</div>
-    </div>
-    <div class="card">
-      <h2>Podgląd testu</h2>
-      <div id="gameWrap"><iframe id="game" src="game.html?editor" title="GALAXY – gra do testów bota"></iframe></div>
     </div>
   </aside>
 </main>
@@ -964,7 +968,7 @@ $('k2Add').onclick = () => {
   L.g.push([k, p, u]); k2Changed();
 };
 $('k2Restore').onclick = async () => { if (!k2Data.levels[N]) return; if (!await ask(`Usunąć zmiany poziomu ${N} i wrócić do planu?`)) return; delete k2Data.levels[N]; k2Save(); renderLvSel(); renderK2(); k2RenderMap(); };
-$('k2Prev').onclick = () => { if (!GW) return; try { GW.localStorage.setItem(K2_LS, JSON.stringify(k2Data)); } catch (e) { } GW.__galaxy.k2Start(N);   /* ramka gry ma osobną pamięć – przekazujemy zmiany */ toast('Podgląd w okienku z prawej (bez sterowania).'); };
+$('k2Prev').onclick = () => { if (!GW) return; try { GW.localStorage.setItem(K2_LS, JSON.stringify(k2Data)); } catch (e) { } GW.__galaxy.k2Start(N);   /* ramka gry ma osobną pamięć – przekazujemy zmiany */ toast('Podgląd w okienku z lewej (bez sterowania).'); };
 $('k2Play').onclick = () => window.open('game.html?k2=' + N, '_blank');
 // --- eksport, import, wysyłka ---
 $('bExportK').onclick = async () => {
