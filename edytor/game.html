@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.117.8',
+  version: 'v0.117.9',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -1156,6 +1156,8 @@ const K2 = {
   stdWave: [0.2, 0.06],                 // eskadra standard: falowanie zawsze – amplituda (0,2 + 0,06 × stopień utrudnień) × wysokość myśliwca
   stdSpeed: 0.1,                        // eskadra standard: ruch od brzegu do brzegu – prędkość jak w kampanii × (1 + 0,1 × stopień utrudnień)
   diveEvery: [4, 9],                    // nurkowie i kamikaze: nurkowanie losowo co 4–9 s
+  warnLead: 1.5,                        // v0.117.9: [s] znacznik wlotu rzędu/kolumny pojawia się tyle przed wlotem (i przez cały czas czekania na start)
+  warnHz: 2.5,                          // miganie znacznika [Hz]
   diveLead: 0.6,                        // [s] zapowiedź nurkowania (nurkowie mają kolor od początku)
   sizes: { S: 0.7, M: 1, L: 1.4 },      // wielkości myśliwców jak w Nieskończoności
   fwMax: 0.8, fwMin: 0.28,              // wielkość myśliwca (× szerokość statku); v0.117.1: mniejsze, gdy inaczej układy by się nakładały
@@ -1311,14 +1313,39 @@ function k2Pos(f) {
   if (u < 0) f.k2out = 1;
   else if (G.ret) u %= G.span;
   else if (u > (G.k === 'R' ? g.FW : g.FH) + 2 * edge) f.k2out = 2;
+  const Ls = G.k === 'R' ? g.FW : g.FH;                 // v0.117.9: droga do wlotu na planszę (0 = na planszy) – dla znacznika wlotu
+  f.k2d = u < edge ? edge - u : u <= Ls + edge ? 0 : G.ret ? G.span - u + edge : Infinity;
   if (G.k === 'R') { const x = u - edge; return [G.dir > 0 ? x : g.FW - x, G.cy]; }
   return [G.cx + (f.gi - (G.cols.length - 1) / 2) * G.px, u - edge];
+}
+// v0.117.9: migający czerwony trójkącik przy ramce (wielkości jak przy osi statku) – skąd wleci rząd lub każda podkolumna kolumny
+function drawK2Warn() {
+  if (!g || !g.k2 || g.transition || state !== 'playing') return;
+  const px = 1 / scale, w = 10 * px, h = 7 * px;
+  ctx.save(); ctx.fillStyle = CFG.colors.fighter;
+  ctx.globalAlpha = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(performance.now() / 1000 * 2 * Math.PI * K2.warnHz));
+  for (const G of g.k2.groups) {
+    if (!G.flow) continue;
+    const lanes = G.k === 'R' ? [-1] : G.cols.map((_, i) => i);
+    for (const lane of lanes) {
+      const L = G.list.filter(f => f.state === 'formation' && (lane < 0 || f.gi === lane));
+      if (!L.length || L.some(f => f.k2d === 0)) continue;                     // ktoś z pasa już jest na planszy
+      if (G.started && !L.some(f => f.k2d <= G.v * K2.warnLead)) continue;   // wleci dopiero za jakiś czas
+      ctx.beginPath();
+      if (G.k === 'R') { const x0 = G.dir > 0 ? 0 : g.FW, s = G.dir > 0 ? 1 : -1; ctx.moveTo(x0, G.cy - w / 2); ctx.lineTo(x0, G.cy + w / 2); ctx.lineTo(x0 + s * h, G.cy); }
+      else { const x = G.cx + (lane - (G.cols.length - 1) / 2) * G.px; ctx.moveTo(x - w / 2, 0); ctx.lineTo(x + w / 2, 0); ctx.lineTo(x, h); }
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  ctx.restore();
 }
 function k2Update(dt) {
   const K = g.k2; if (!K) return;
   const live = g.player.state === 'alive' && !g.transition;
   const onScr = f => f.x > 0 && f.x < g.FW && f.y > 0 && f.y < g.FH * 0.85;
   for (const G of K.groups) {
+    if (G.flow && !K.flowOnly && !g.formationActive && !G.started) continue;   // v0.117.9: rzędy i kolumny wlatują dopiero, gdy statek może strzelać
+    G.started = true;
     G.t += dt;
     if ((G.k === 'S' || G.mv) && G.hi > G.lo) { G.ph += dt * Math.PI * G.v / (G.hi - G.lo); G.x = G.lo + (G.hi - G.lo) * (0.5 - 0.5 * Math.cos(G.ph)); }   // v0.117.1: od brzegu do brzegu (hamowanie przy brzegach)
     for (const f of G.list) {
@@ -4588,6 +4615,7 @@ function drawGame() {
   clipField();
   BG.draw();
   drawShipAxis();                                             // v0.24.0: opcja „Pokaż oś statku”
+  drawK2Warn();                                               // v0.117.9: Kampania 2 – znacznik wlotu rzędu/kolumny
   if (g.boss) drawBoss();
   const sk = skin3d(), f3 = [], fl3 = [];                    // v0.52.0: Skin 3D – zwykłe myśliwce rysowane razem jednym przebiegiem
   if (sk) {                                                  // v0.54.1: odłamki rysowane najpierw – zawsze pod żywymi jednostkami (2D i 3D)
@@ -6081,7 +6109,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.117.8 · 2026-12-19", "items": ["Kampania 2 (prototyp): na planszach z samymi rzędami lub kolumnami statek strzela od razu – nie czeka, aż wrogowie „zajmą miejsca” (one nie mają swoich miejsc).", "Po wybraniu poziomu prototypu gra rusza od razu z pełną prędkością (bez kilkusekundowego rozpędzania na starcie)."]}, {"v": "v0.117.7 · 2026-12-19", "items": ["Kampania 2 (prototyp): rzędy i kolumny strzelają od razu, gdy tylko wlecą na planszę – nie czekają, aż koła i eskadry zajmą miejsca (one nie mają swoich miejsc)."]}, {"v": "v0.117.6 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 4: w środku koła eskadra 3 × 3 (przedni rząd – strzelcy), koło mniejsze (17 myśliwców), żeby trudność trzymała się planu.", "Strzały nie spadają już falami: każda grupa strzela pojedynczo, w nieregularnych odstępach – tyle samo pocisków, ale rozłożonych w czasie. Strzelcy i inne typy też strzelają mniej rytmicznie."]}, {"v": "v0.117.5 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 4: wielkie koło z 18 myśliwców, a w jego środku eskadra 4 × 4 z przednim rzędem strzelców. Koło obraca się, a całość jeździ od brzegu do brzegu i faluje."]}, {"v": "v0.117.4 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 1: koła kręcą się szybciej.", "Eskadra standard zawsze w pełnych rzędach – bez pojedynczych myśliwców wystających u góry (poziom 2: 5 × 3).", "Myśliwce strzelają częściej: każda grupa strzela od pierwszego poziomu, salwy są częstsze, a większa grupa wystrzeliwuje w salwie kilka pocisków (do 4)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.117.9 · 2026-12-19", "items": ["Kampania 2 (prototyp): na planszach z kołami lub eskadrą rzędy i kolumny wlatują dopiero wtedy, gdy statek może zacząć strzelać.", "Przed wlotem rzędu lub kolumny przy ramce miga mały czerwony trójkącik – pokazuje, skąd wleci (przy kolumnie z kilkoma paskami – po jednym na każdy pasek). Pojawia się też przed każdym powrotem rzędu."]}, {"v": "v0.117.8 · 2026-12-19", "items": ["Kampania 2 (prototyp): na planszach z samymi rzędami lub kolumnami statek strzela od razu – nie czeka, aż wrogowie „zajmą miejsca” (one nie mają swoich miejsc).", "Po wybraniu poziomu prototypu gra rusza od razu z pełną prędkością (bez kilkusekundowego rozpędzania na starcie)."]}, {"v": "v0.117.7 · 2026-12-19", "items": ["Kampania 2 (prototyp): rzędy i kolumny strzelają od razu, gdy tylko wlecą na planszę – nie czekają, aż koła i eskadry zajmą miejsca (one nie mają swoich miejsc)."]}, {"v": "v0.117.6 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 4: w środku koła eskadra 3 × 3 (przedni rząd – strzelcy), koło mniejsze (17 myśliwców), żeby trudność trzymała się planu.", "Strzały nie spadają już falami: każda grupa strzela pojedynczo, w nieregularnych odstępach – tyle samo pocisków, ale rozłożonych w czasie. Strzelcy i inne typy też strzelają mniej rytmicznie."]}, {"v": "v0.117.5 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 4: wielkie koło z 18 myśliwców, a w jego środku eskadra 4 × 4 z przednim rzędem strzelców. Koło obraca się, a całość jeździ od brzegu do brzegu i faluje."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
