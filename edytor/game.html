@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.117.6',
+  version: 'v0.117.7',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -1278,7 +1278,8 @@ function setupK2() {
       G.span = Math.max(FW + 3 * ms * fw, G.units.length * G.px); }
     if (G.k === 'K') { G.t = -cols.indexOf(G) * K2.colDelay; G.v = FH / K2.colCross[p[0] - 1]; G.ret = p[1]; G.fire = p[2]; G.px = (1 + gp) * ms * fw; G.py = (fh1 + 0.6) * ms * fw;
       G.span = Math.max(FH + 3 * ms * fh, Math.max(...G.cols.map(c => c.length)) * G.py); }
-    G.salvoT = G.fire ? G.fire / 2 * rnd(0.3, 1.7) : 0;
+    G.flow = G.k === 'R' || G.k === 'K';
+    G.salvoT = !G.fire ? 0 : G.flow ? rnd(0.3, 1) : G.fire / 2 * rnd(0.3, 1.7);
     G.cols.forEach((c, i) => c.forEach((code, j) => {
       const f = k2Fighter(code, G, G.k === 'S' || G.k === 'K' ? i : j, G.k === 'S' || G.k === 'K' ? j : 0);
       if (G.k === 'C' || G.k === 'R') f.gi = G.list.length;
@@ -1324,16 +1325,18 @@ function k2Update(dt) {
         k2Pos(f);
         if (f.k2out === 2) { f.state = 'dead'; f.hidden = true; f.warn = null; f.k2esc = true; continue; }
         f.sx = f.x; f.sy = f.y;
-        if (f.k2dv && live && g.formationActive && !f.warn && onScr(f)) { f.k2dT -= dt; if (f.k2dT <= 0) { f.k2dT = rnd(...K2.diveEvery); f.warn = { t: CFG.diveWarnTime - K2.diveLead, variant: f.k2dv }; } }
+        if (f.k2dv && live && (g.formationActive || G.flow) && !f.warn && onScr(f)) { f.k2dT -= dt; if (f.k2dT <= 0) { f.k2dT = rnd(...K2.diveEvery); f.warn = { t: CFG.diveWarnTime - K2.diveLead, variant: f.k2dv }; } }
       }
     }
-    if (!G.fire || !live || !g.formationActive) continue;
+    // v0.117.7: rzędy i kolumny nie zajmują miejsc – strzelają od razu, bez czekania, aż reszta eskadry wleci
+    if (G.flow && live && !g.formationActive) for (const f of G.list) if (f.state === 'formation' && onScr(f)) updateTypeBehaviour(f, dt);
+    if (!G.fire || !live || !(g.formationActive || G.flow)) continue;
     G.salvoT -= dt;
     if (G.salvoT <= 0) {   // v0.117.6: zamiast salw – pojedyncze strzały w losowych odstępach (ta sama średnia liczba strzałów), bez „ulewy”
       const pool = G.list.filter(f => f.state === 'formation' && !f.warn && onScr(f) && ['normal', 'slash', 'split'].includes(f.type));
       const per = Math.min(K2.salvoMax, 1 + Math.floor(pool.length / K2.salvoPer));
-      G.salvoT = Math.max(0.3, G.salvoT + G.fire / per * rnd(...K2.shotJitter));
-      if (pool.length) queueShot(pool[Math.floor(Math.random() * pool.length)]);
+      if (!pool.length) G.salvoT = 0.2;              // nikogo na planszy – strzał, gdy tylko ktoś wleci
+      else { G.salvoT = Math.max(0.3, G.salvoT + G.fire / per * rnd(...K2.shotJitter)); queueShot(pool[Math.floor(Math.random() * pool.length)]); }
     }
   }
 }
@@ -6077,7 +6080,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.117.6 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 4: w środku koła eskadra 3 × 3 (przedni rząd – strzelcy), koło mniejsze (17 myśliwców), żeby trudność trzymała się planu.", "Strzały nie spadają już falami: każda grupa strzela pojedynczo, w nieregularnych odstępach – tyle samo pocisków, ale rozłożonych w czasie. Strzelcy i inne typy też strzelają mniej rytmicznie."]}, {"v": "v0.117.5 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 4: wielkie koło z 18 myśliwców, a w jego środku eskadra 4 × 4 z przednim rzędem strzelców. Koło obraca się, a całość jeździ od brzegu do brzegu i faluje."]}, {"v": "v0.117.4 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 1: koła kręcą się szybciej.", "Eskadra standard zawsze w pełnych rzędach – bez pojedynczych myśliwców wystających u góry (poziom 2: 5 × 3).", "Myśliwce strzelają częściej: każda grupa strzela od pierwszego poziomu, salwy są częstsze, a większa grupa wystrzeliwuje w salwie kilka pocisków (do 4)."]}, {"v": "v0.117.3 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 1: w środku koła z 9 myśliwców kręci się mniejsze koło z 5, w przeciwną stronę.", "Rzędy na wszystkich poziomach krążą – wylatują za planszę i wracają z tej samej strony, aż zestrzelisz wszystkie myśliwce."]}, {"v": "v0.117.2 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 1: jedno obracające się koło z 9 myśliwców.", "Poziom 2: gęstsza eskadra, a rząd gęstszy i szybszy – wylatuje za planszę i wraca z tej samej strony w pętli, aż zestrzelisz wszystkie myśliwce.", "Eskadra standard jest gęstsza na wszystkich poziomach. W jednej grupie wszystkie myśliwce mają teraz tę samą wielkość."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.117.7 · 2026-12-19", "items": ["Kampania 2 (prototyp): rzędy i kolumny strzelają od razu, gdy tylko wlecą na planszę – nie czekają, aż koła i eskadry zajmą miejsca (one nie mają swoich miejsc)."]}, {"v": "v0.117.6 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 4: w środku koła eskadra 3 × 3 (przedni rząd – strzelcy), koło mniejsze (17 myśliwców), żeby trudność trzymała się planu.", "Strzały nie spadają już falami: każda grupa strzela pojedynczo, w nieregularnych odstępach – tyle samo pocisków, ale rozłożonych w czasie. Strzelcy i inne typy też strzelają mniej rytmicznie."]}, {"v": "v0.117.5 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 4: wielkie koło z 18 myśliwców, a w jego środku eskadra 4 × 4 z przednim rzędem strzelców. Koło obraca się, a całość jeździ od brzegu do brzegu i faluje."]}, {"v": "v0.117.4 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 1: koła kręcą się szybciej.", "Eskadra standard zawsze w pełnych rzędach – bez pojedynczych myśliwców wystających u góry (poziom 2: 5 × 3).", "Myśliwce strzelają częściej: każda grupa strzela od pierwszego poziomu, salwy są częstsze, a większa grupa wystrzeliwuje w salwie kilka pocisków (do 4)."]}, {"v": "v0.117.3 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 1: w środku koła z 9 myśliwców kręci się mniejsze koło z 5, w przeciwną stronę.", "Rzędy na wszystkich poziomach krążą – wylatują za planszę i wracają z tej samej strony, aż zestrzelisz wszystkie myśliwce."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
