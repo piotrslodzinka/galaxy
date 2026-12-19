@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.117.0',
+  version: 'v0.117.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -1150,11 +1150,14 @@ const K2 = {
   colCross: [10, 8, 6.5, 5.3, 4.3],     // kolumna: czas opadania przez wysokość pola [s]
   rotDeg: [15, 30, 45, 60, 75],         // koło: obrót [°/s]
   stdSalvo: [6, 5.5, 5, 4.5, 4, 3.5],   // eskadra standard: salwa co [s] wg stopnia utrudnień 0–5
-  stdWave: 0.12,                        // eskadra standard: falowanie od stopnia 2 (× wysokość myśliwca × stopień)
+  stdWave: [0.2, 0.06],                 // eskadra standard: falowanie zawsze – amplituda (0,2 + 0,06 × stopień utrudnień) × wysokość myśliwca
+  stdSpeed: 0.1,                        // eskadra standard: ruch od brzegu do brzegu – prędkość jak w kampanii × (1 + 0,1 × stopień utrudnień)
   diveEvery: [4, 9],                    // nurkowie i kamikaze: nurkowanie losowo co 4–9 s
   diveLead: 0.6,                        // [s] zapowiedź nurkowania (nurkowie mają kolor od początku)
   sizes: { S: 0.7, M: 1, L: 1.4 },      // wielkości myśliwców jak w Nieskończoności
-  fwMax: 0.8, fwMin: 0.4,               // wielkość myśliwca (× szerokość statku)
+  fwMax: 0.8, fwMin: 0.28,              // wielkość myśliwca (× szerokość statku); v0.117.1: mniejsze, gdy inaczej układy by się nakładały
+  stdRoom: 1.0,                         // eskadra standard: zapas miejsca na ruch z każdej strony (× szerokość myśliwca)
+  circlePitch: 1.15,                    // koło: odstęp myśliwców po obwodzie (× szerokość z odstępem)
   zoneBottom: 0.62,                     // dół strefy kół, eskadr i rzędów (× wysokość pola)
   twoShootersFrom: 35                   // od tego poziomu salwa grupy = 2 strzały
 };
@@ -1196,15 +1199,27 @@ function setupK2() {
   // wymiary w jednostkach szerokości myśliwca (fw = 1)
   for (const G of groups) {
     const ms = G.ms;
-    if (G.k === 'C') { G.n = G.units.length; G.r1 = Math.max(1.1 * ms, G.n * 1.3 * ms * (1 + gp) / (2 * Math.PI)); G.W = G.H = 2 * G.r1 + ms; }
-    if (G.k === 'S') { G.w = G.cols.length; G.h = Math.max(...G.cols.map(c => c.length)); G.px1 = (1 + gp) * ms; G.py1 = (fh1 + gp) * ms; G.W = G.w * G.px1; G.H = G.h * G.py1; }
+    if (G.k === 'C') { G.n = G.units.length; G.r1 = Math.max(1.1 * ms, G.n * K2.circlePitch * ms * (1 + gp) / (2 * Math.PI)); G.W = G.H = 2 * G.r1 + ms; }
+    if (G.k === 'S') { const n = G.units.length, w = clamp(Math.ceil(Math.sqrt(n * 1.2)), 3, 8);   // v0.117.1: eskadra bliżej kwadratu – węższa
+      G.cols = Array.from({ length: w }, (_, c) => G.units.filter((_, i) => i % w === c));
+      G.w = G.cols.length; G.h = Math.max(...G.cols.map(c => c.length)); G.px1 = (1 + gp) * ms; G.py1 = (fh1 + gp) * ms; G.W = G.w * G.px1; G.amp1 = (K2.stdWave[0] + K2.stdWave[1] * G.p[0]) * fh1 * ms; G.H = G.h * G.py1 + 2 * G.amp1; }
     if (G.k === 'R') { G.H = ms * (fh1 + 0.8); }
   }
   const tops = groups.filter(G => G.k === 'C' || G.k === 'S'), rows = groups.filter(G => G.k === 'R'), cols = groups.filter(G => G.k === 'K');
   const per = tops.length <= 3 ? 3 : tops.length === 4 ? 2 : 3, lines = [];
   for (let i = 0; i < tops.length; i += per) lines.push(tops.slice(i, i + per));
-  const lineW = ln => ln.reduce((a, G) => a + G.W, 0) + (ln.length + 1) * 0.6, lineH = ln => Math.max(...ln.map(G => G.H));
-  const colsW = cols.reduce((a, G) => a + G.cols.length * (1 + gp) * G.ms, 0) + (cols.length + 1) * 1.0;   // kolumny obok siebie na całej wysokości
+  const colW = G => G.cols.length * (1 + gp) * G.ms, tokW = G => G.k === 'K' ? colW(G) : G.k === 'S' ? G.W + 2 * K2.stdRoom : G.W;
+  // v0.117.1: kolumny w lukach między kołami i eskadrami (najpierw wewnętrzne luki) – tory się nie przecinają
+  if (cols.length && lines.length === 1) {
+    const ln = lines[0], k = ln.length, order = [], gaps = Array.from({ length: k + 1 }, () => []);
+    for (let i = 1; i < k; i++) order.push(i);
+    order.push(0, k);
+    cols.forEach((G, i) => gaps[order[i % order.length]].push(G));
+    lines[0] = [];
+    for (let i = 0; i <= k; i++) { lines[0].push(...gaps[i]); if (i < k) lines[0].push(ln[i]); }
+  }
+  const lineW = ln => ln.reduce((a, G) => a + tokW(G), 0) + (ln.length + 1) * 0.4, lineH = ln => Math.max(0, ...ln.filter(G => G.k !== 'K').map(G => G.H));
+  const colsW = cols.reduce((a, G) => a + colW(G), 0) + (cols.length + 1) * 1.0;   // kolumny obok siebie na całej wysokości
   const needW = Math.max(1, colsW, ...lines.map(lineW)), needH = lines.reduce((a, ln) => a + lineH(ln) + 0.5, 0) + rows.reduce((a, G) => a + G.H, 0) + 0.5;
   const topGap = (BTN.size + 2 * BTN.inset) / scale + g.sw * 0.15, availH = FH * K2.zoneBottom - topGap;
   const fw = clamp(Math.min(FW * 0.98 / needW, availH / needH), K2.fwMin * g.sw, K2.fwMax * g.sw), fh = fw * fh1;
@@ -1212,18 +1227,28 @@ function setupK2() {
   g.enemyShotSpeed = FH / CFG.shotCrossTime * CFG.enemyShotSpeedFactor;
   let y = topGap;
   for (const ln of lines) {
-    const hh = lineH(ln) * fw, free = FW - ln.reduce((a, G) => a + G.W * fw, 0), sp = free / (ln.length + 1);
+    const hh = lineH(ln) * fw, free = FW - ln.reduce((a, G) => a + tokW(G) * fw, 0), sp = free / (ln.length + 1);
     let x = sp;
-    for (const G of ln) { G.cx = x + G.W * fw / 2; G.cy = y + hh / 2; x += G.W * fw + sp; }
+    for (const G of ln) { G.cx = x + tokW(G) * fw / 2; G.cy = y + hh / 2; x += tokW(G) * fw + sp; }
+    // eskadra standard: korytarz ruchu między sąsiadami w linii (koło, kolumna – ich krawędź; druga eskadra – połowa luki)
+    const L0 = G => G.cx - tokW(G) * fw / 2, R0 = G => G.cx + tokW(G) * fw / 2;
+    ln.forEach((G, i) => {
+      if (G.k !== 'S') return;
+      const a = ln[i - 1], b = ln[i + 1], m = 0.3 * fw, hw = G.W * fw / 2;
+      const left = !a ? 0 : a.k === 'S' ? (R0(a) + L0(G)) / 2 : R0(a) + m, right = !b ? FW : b.k === 'S' ? (R0(G) + L0(b)) / 2 : L0(b) - m;
+      G.lo = Math.min(G.cx, left + hw); G.hi = Math.max(G.cx, right - hw);
+    });
     y += hh + 0.5 * fw;
   }
   for (const G of rows) { G.cy = y + G.H * fw / 2; y += G.H * fw; }
-  cols.forEach((G, i) => { G.cx = FW * (i + 1) / (cols.length + 1); });
+  if (!lines.length) cols.forEach((G, i) => { G.cx = FW * (i + 1) / (cols.length + 1); });
   const fighters = [], enter = [];
   for (const G of groups) {
     const ms = G.ms, p = G.p;
     if (G.k === 'C') { G.r = G.r1 * fw; G.dir = p[0]; G.w = K2.rotDeg[p[1] - 1] * Math.PI / 180; G.a0 = Math.random() * 2 * Math.PI; G.fire = p[2]; }
-    if (G.k === 'S') { G.px = G.px1 * fw; G.py = G.py1 * fw; G.wa = p[0] >= 2 ? K2.stdWave * fh * p[0] : 0; G.fire = K2.stdSalvo[p[0]]; }
+    if (G.k === 'S') { G.px = G.px1 * fw; G.py = G.py1 * fw; G.wa = G.amp1 * fw; G.fire = K2.stdSalvo[p[0]]; G.x = G.cx;
+      G.v = g.baseSpeed * (1 + K2.stdSpeed * p[0]) * Math.min(1, fw / g.sw);
+      G.ph = G.hi > G.lo ? Math.acos(clamp(1 - 2 * (G.cx - G.lo) / (G.hi - G.lo), -1, 1)) * (Math.random() < 0.5 ? 1 : -1) : 0; }
     if (G.k === 'R') { const ri = rows.indexOf(G); G.dir = p[0] * (ri % 2 ? -1 : 1); G.t = -ri * 0.8; G.v = FW / K2.rowCross[p[1] - 1]; G.px = (1 + [0.05, 0.3, 1, 2][p[2]]) * ms * fw; G.ret = p[3]; G.fire = p[4];
       G.span = Math.max(FW + 3 * ms * fw, G.units.length * G.px); }
     if (G.k === 'K') { G.t = -cols.indexOf(G) * K2.colDelay; G.v = FH / K2.colCross[p[0] - 1]; G.ret = p[1]; G.fire = p[2]; G.px = (1 + gp) * ms * fw; G.py = (fh1 + 0.6) * ms * fw;
@@ -1250,7 +1275,7 @@ function k2Pos(f) {
   const G = f.grp, t = G.t;
   f.k2out = 0;
   if (G.k === 'C') { const a = G.a0 + f.gi * 2 * Math.PI / G.n + G.dir * G.w * t; return [G.cx + G.r * Math.cos(a), G.cy + G.r * Math.sin(a)]; }
-  if (G.k === 'S') return [G.cx + (f.gi - (G.w - 1) / 2) * G.px, G.cy + ((G.h - 1) / 2 - f.gj) * G.py + G.wa * Math.sin(t * 2 * Math.PI / CFG.wavePeriod)];
+  if (G.k === 'S') return [G.x + (f.gi - (G.w - 1) / 2) * G.px, G.cy + ((G.h - 1) / 2 - f.gj) * G.py + G.wa * Math.sin(t * 2 * Math.PI / CFG.wavePeriod - f.gi / Math.max(1, G.w) * CFG.waveSpread)];
   const along = G.k === 'R' ? f.gi : f.gj;
   let u = G.v * t - along * (G.k === 'R' ? G.px : G.py);
   const edge = (G.k === 'R' ? g.fw : g.fh) * 1.5 * G.ms;
@@ -1266,6 +1291,7 @@ function k2Update(dt) {
   const onScr = f => f.x > 0 && f.x < g.FW && f.y > 0 && f.y < g.FH * 0.85;
   for (const G of K.groups) {
     G.t += dt;
+    if (G.k === 'S' && G.hi > G.lo) { G.ph += dt * Math.PI * G.v / (G.hi - G.lo); G.x = G.lo + (G.hi - G.lo) * (0.5 - 0.5 * Math.cos(G.ph)); }   // v0.117.1: od brzegu do brzegu (hamowanie przy brzegach)
     for (const f of G.list) {
       if (f.state === 'formation') {
         k2Pos(f);
@@ -6023,7 +6049,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.117.0 · 2026-12-19", "items": ["Wersja robocza: w menu Graj nowa pozycja „Kampania 2 · prototyp” – 50 poziomów z planu nowej kampanii do wypróbowania (wybierasz poziom, po jego ukończeniu wchodzi następny).", "Nowe układy wrogów: koła, które się obracają; rzędy przepływające w lewo i w prawo (kolejne na zmianę w drugą stronę); kolumny opadające z góry na dół (w kilku paskach obok siebie); do tego zwykła eskadra.", "Rzędy i kolumny „bez powrotu” wylatują za planszę – kto ucieknie, ten nie daje punktów. Te „z powrotem” krążą, aż je zestrzelisz. Opadająca kolumna może staranować statek.", "Każda grupa strzela w swoim rytmie. Nurkowie A i B oraz kamikaze są od razu w swoich kolorach i ruszają do ataku co kilka sekund.", "W nagłówku prototypu: numer poziomu i jego wycena trudności. Bossy (poziomy 10, 20 … 50) dojdą w kolejnym kroku – na razie te poziomy mają zwykłe układy.", "Wersja dla testerów bez zmian (prototyp jest tylko w wersji roboczej)."]}, {"v": "v0.116.0 · 2026-12-18", "items": ["Samouczek przebudowany – teraz się w nim gra: 33 etapy na prawdziwej planszy, a u góry pasek z opisem i przyciskiem „Dalej” (gra pod nim toczy się dalej; dotknięcie tytułu zwija opis).", "Każdego wroga wypróbujesz osobno: na planszy jest jedna jednostka, a po zestrzeleniu nadlatuje następna. Boss też, z eskortą.", "Ekran gry, utrata statku, niebieska i zielona aura oraz podsumowanie poziomu – sprawdzasz w grze; licznik, zapas statków i BONUS są podświetlone na planszy.", "Kapsuły skrzydłowych i przyspieszenia spadają do złapania; bombę, aurę i działka rakietowe wypróbujesz także bez premium.", "W samouczku statki się nie kończą."]}, {"v": "v0.115.0 · 2026-12-18", "items": ["Nowość: Samouczek w menu Graj (na końcu listy). 36 stron z symulacjami: ekran gry (licznik punktów, statki w zapasie, licznik BONUS, statek, pauza), utrata statku i osłony (niebieska i zielona aura), podsumowanie poziomu i bonusy, osiągnięcia, strzelanie i wzmocnienia (skrzydłowi, przyspieszenie, a z premium bomba, aura i działka rakietowe), wszyscy wrogowie w kolejności pojawiania się, utrudnienia (ikony, opis, liczba poziomów) i zakończenie z przyciskami „Graj” i „Wróć do menu”.", "Przed pierwszą grą gra pyta, czy pokazać samouczek.", "Samouczek nie zmienia wyników, statystyk, osiągnięć ani zapisu „Kontynuuj”."]}, {"v": "v0.114.2 · 2026-12-18", "items": ["W logo litery L, T i A w słowie DELTA stoją bliżej siebie – napis wygląda równiej."]}, {"v": "v0.114.1 · 2026-12-18", "items": ["W logo litery D i S są większe – od razu widać dwa człony nazwy: Delta i Swarm."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.117.1 · 2026-12-19", "items": ["Kampania 2 (prototyp): eskadra standard się rusza – faluje i jeździ od brzegu do brzegu, na ile pozwala miejsce między sąsiednimi kołami i kolumnami (przy brzegach hamuje).", "Układy już na siebie nie nachodzą: kolumny opadają w lukach między kołami i eskadrami, a eskadra jeździ tylko w swoim korytarzu. Gdy na planszy jest ciasno, myśliwce są mniejsze.", "Eskadra standard ma kształt bliższy kwadratowi (węższa, więcej rzędów), żeby zostało jej miejsce na ruch."]}, {"v": "v0.117.0 · 2026-12-19", "items": ["Wersja robocza: w menu Graj nowa pozycja „Kampania 2 · prototyp” – 50 poziomów z planu nowej kampanii do wypróbowania (wybierasz poziom, po jego ukończeniu wchodzi następny).", "Nowe układy wrogów: koła, które się obracają; rzędy przepływające w lewo i w prawo (kolejne na zmianę w drugą stronę); kolumny opadające z góry na dół (w kilku paskach obok siebie); do tego zwykła eskadra.", "Rzędy i kolumny „bez powrotu” wylatują za planszę – kto ucieknie, ten nie daje punktów. Te „z powrotem” krążą, aż je zestrzelisz. Opadająca kolumna może staranować statek.", "Każda grupa strzela w swoim rytmie. Nurkowie A i B oraz kamikaze są od razu w swoich kolorach i ruszają do ataku co kilka sekund.", "W nagłówku prototypu: numer poziomu i jego wycena trudności. Bossy (poziomy 10, 20 … 50) dojdą w kolejnym kroku – na razie te poziomy mają zwykłe układy.", "Wersja dla testerów bez zmian (prototyp jest tylko w wersji roboczej)."]}, {"v": "v0.116.0 · 2026-12-18", "items": ["Samouczek przebudowany – teraz się w nim gra: 33 etapy na prawdziwej planszy, a u góry pasek z opisem i przyciskiem „Dalej” (gra pod nim toczy się dalej; dotknięcie tytułu zwija opis).", "Każdego wroga wypróbujesz osobno: na planszy jest jedna jednostka, a po zestrzeleniu nadlatuje następna. Boss też, z eskortą.", "Ekran gry, utrata statku, niebieska i zielona aura oraz podsumowanie poziomu – sprawdzasz w grze; licznik, zapas statków i BONUS są podświetlone na planszy.", "Kapsuły skrzydłowych i przyspieszenia spadają do złapania; bombę, aurę i działka rakietowe wypróbujesz także bez premium.", "W samouczku statki się nie kończą."]}, {"v": "v0.115.0 · 2026-12-18", "items": ["Nowość: Samouczek w menu Graj (na końcu listy). 36 stron z symulacjami: ekran gry (licznik punktów, statki w zapasie, licznik BONUS, statek, pauza), utrata statku i osłony (niebieska i zielona aura), podsumowanie poziomu i bonusy, osiągnięcia, strzelanie i wzmocnienia (skrzydłowi, przyspieszenie, a z premium bomba, aura i działka rakietowe), wszyscy wrogowie w kolejności pojawiania się, utrudnienia (ikony, opis, liczba poziomów) i zakończenie z przyciskami „Graj” i „Wróć do menu”.", "Przed pierwszą grą gra pyta, czy pokazać samouczek.", "Samouczek nie zmienia wyników, statystyk, osiągnięć ani zapisu „Kontynuuj”."]}, {"v": "v0.114.2 · 2026-12-18", "items": ["W logo litery L, T i A w słowie DELTA stoją bliżej siebie – napis wygląda równiej."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
