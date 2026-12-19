@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GALAXY – edytor poziomów</title>
+<title>DeltaSwarm – edytor poziomów</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23070b18%22%2F%3E%3Cpolygon%20points%3D%2232%2C10%2056%2C52%208%2C52%22%20fill%3D%22%234cd97b%22%2F%3E%3Cpolygon%20points%3D%2232%2C10%2056%2C52%2032%2C52%22%20fill%3D%22%238ef0ae%22%2F%3E%3C%2Fsvg%3E">
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADuElEQVR4XsVXy24URxQ9t7rHbblHODw8NsTxAycxDph3JINEIseEh5GIEpTAKrCJQCxYYAQbBBs2sOAH+AuWCP4BiU2yiRBZIFgYLLun33XRrZk2HjP2VAckjmRLo7HrnFt1z30QGlAAtO/X+jOoqwBOAxgHQM3vPxYM4B8AD13o+0Hw+lXBKQSG3OvZeoyJHxDRkPnzxq9PCDLhMPMLYvorrr98JNwmQs+vzYCcx03ivCnqU0VfQCLSADnmZM6PxsHrJ4TqQF8X4ymBtgKsATjWYRcSy11WDpBi8MuEsFd5jGtEtK00uSBn6EyCspYscIRLOIVbMfA72MRgfQw5hKQe4auj3+DHuROIlwIoV1LJGiScwi1JMApwkYx2YEC5DoYuTOKnuVlsGuxHFqcgso5BCadwi+xSL0iuQrIYYfDXCWyc2obqhipmb/2GNApBTqlbMFaT/7CWbWyU5Oje7GPs0n5wqhEu1HHw3GGMTk0gCUKociKolGSJMAljjJzfjd5dfcjDVHwNz+/GqdtnkGfafC4DewGKDGHvt30YubAbydvICJKI628DTMxM4vtzhxEt1qEceydbC5AEy5MMYxf3w+v3wanUqwYkm7TWOHbjF3MbOs+tE9JKgNguXYxROzKML8+MI50PTTIuC1AK0VKEwb3DmL5yEnEQWCeklQBju4rC2OUDxu/tXlmeIg5i/HD5Z2waElsmVrfQUcB72+1AbXoY6UIMarSQFsgTZVGCjYNbcPKmvS3XF9C0nbe5B9sv7kMeZm3JC0hxChcCHDx7CNunvrOy5boCCtuNnt/TsF09LRromtC5hlftxqylLdcWsNp2cvUWRaaw5Y6ZXVa2XFNAi+1qPaYCWtdMeTrNVrZsK2C17ZI3UYvtOkEphXgptLJl+xtYZbty7apZnCxt+YGAtrZz7PvV++poZ8tWASVt1wk2tmwR8H9s1wk6y9e15fJAItUtD1Js+HoLhv+cNIknXUay+WN+pE8E80sYn96JA38cQrQo49tyt2R35UAiHW18bgr+aC+S+Ua7XSsDZYx0qWKiq5DbHCvbQ87t8jycvnMWfz95hrSemnrBzERd/sC/BBoxnxxSX+zrN6o7pb40JAVCb6XabDrrDSJkBhXHdfDf0+eovwm0ch1i5ufk+QN3QXQdbBYSJwvSTs+6Aoxcdg1rMCrdnkQvVU3G83sfLCakis3F7tQSk7CBznXLYvLZVzN5bCU7GjSOM/gFSK7GfsC3B5GcbTg0jhvOFb31s63n7wC0W+5OL4jKQwAAAABJRU5ErkJggg==">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -75,7 +75,7 @@ th { color:var(--muted); font-weight:500; }
 </head>
 <body>
 <header>
-  <h1>GALAXY <b>· edytor poziomów</b></h1>
+  <h1>DeltaSwarm <b>· edytor poziomów</b></h1>
   <select id="modeSel" title="Tryb gry"><option value="camp">Kampania</option><option value="inf">Nieskończoność</option></select>
   <label class="muted cOnly">Kampania</label>
   <select id="campSel" class="cOnly"></select>
@@ -87,7 +87,11 @@ th { color:var(--muted); font-weight:500; }
   <button id="bSend" class="pri cOnly" title="Wyślij kampanię autorowi gry" style="display:none">Wyślij</button>
   <button id="bExport" class="cOnly" title="Pobierz kampanię jako plik JSON">Eksport</button>
   <button id="bImport" class="cOnly" title="Wczytaj kampanię z pliku JSON">Import</button>
+  <button id="bSendI" class="pri iOnly" title="Wyślij układy Nieskończoności autorowi gry" style="display:none">Wyślij</button>
+  <button id="bExportI" class="iOnly" title="Pobierz układy Nieskończoności jako plik JSON" style="display:none">Eksport</button>
+  <button id="bImportI" class="iOnly" title="Wczytaj układy Nieskończoności z pliku JSON" style="display:none">Import</button>
   <input type="file" id="fImport" accept=".json,application/json" hidden>
+  <input type="file" id="fImportI" accept=".json,application/json" hidden>
   <span id="saveState" class="muted small"></span>
 </header>
 <main>
@@ -723,12 +727,53 @@ function pushInf() { const G = IG(); G.clearInfLayouts(); G.setUpgrades(UPGSEL);
 function setMode(m) {
   MODE = m; closePick(); closeIPick(); N = Math.min(N, curLast());
   document.querySelectorAll('.cOnly').forEach(el => el.style.display = isInf() ? 'none' : '');
+  document.querySelectorAll('.iOnly').forEach(el => el.style.display = isInf() ? '' : 'none');   // v0.116.1: zapis Nieskończoności
+  if (isInf() && db) $('bSendI').style.display = 'none';
   if (!isInf() && !db) $('bSend').style.display = ''; else if (!isInf()) $('bSend').style.display = 'none';
   $('mapTitle').textContent = isInf() ? 'Mapa trudności · Nieskończoność 1–200' : 'Mapa trudności kampanii';
   if (GW) GW.__galaxy.infMode = isInf();
   renderAll();
 }
 $('modeSel').onchange = e => setMode(e.target.value);
+
+// ---------------- v0.116.1: Nieskończoność – eksport, import i wysyłka do autora (jak w kampanii) ----------------
+const plPoz = n => n === 1 ? '1 poziom' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? n + ' poziomy' : n + ' poziomów';
+const infCompact = L => ({ r: L.rows.map(row => row.map(q => infTok(q) + (q.s !== 1 ? SZ_NAME(q.s) : '') + (q.g ? '+' + q.g : '')).join(' ')) });
+$('bExportI').onclick = async () => {
+  const n = Object.keys(infData.levels).length; if (!n) { toast('Brak ręcznych zmian – wszystkie poziomy są z generatora.'); return; }
+  const out = { mode: 'infinity', v: IG().CFG.version, exported: new Date().toISOString(), levels: infData.levels, scores: infData.scores };
+  const data = JSON.stringify(out, null, 1), filename = 'nieskonczonosc_' + new Date().toISOString().slice(0, 10) + '.json';
+  let dl = null; try { dl = window.claude && claude.use ? await claude.use('downloads') : null; } catch (e) { }
+  if (dl) { try { await dl.save({ filename, data }); } catch (e) { toast('Nie zapisano pliku.'); } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = filename; a.click();
+};
+$('bImportI').onclick = () => $('fImportI').click();
+$('fImportI').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); if (d.mode !== 'infinity' || !d.levels) throw 0;
+    const n = Object.keys(d.levels).length;
+    if (Object.keys(infData.levels).length && !await ask(`Wczytać ${plPoz(n)} z pliku? Zastąpią one Twoje obecne ręczne układy Nieskończoności.`)) { e.target.value = ''; return; }
+    infData = { levels: d.levels, scores: d.scores || {} }; for (const k in infData.scores) infData.scores[k].stale = true;
+    infSave(); N = Math.min(N, INF_LAST); renderAll(); toast(`Wczytano ${plPoz(n)} Nieskończoności.`);
+  } catch (err) { toast('To nie jest plik Nieskończoności.'); }
+  e.target.value = '';
+};
+$('bSendI').onclick = async () => {
+  const ids = Object.keys(infData.levels).map(Number).sort((a, b) => a - b); if (!ids.length) { toast('Brak ręcznych zmian – nie ma czego wysłać.'); return; }
+  let nick = ''; try { nick = localStorage.getItem('galaxy_editor_nick') || ''; } catch (e) { }
+  nick = await ask('Twój nick (tak autor rozpozna, od kogo są układy):', { input: nick, ok: 'Dalej' }); if (!nick) return;
+  try { localStorage.setItem('galaxy_editor_nick', nick); } catch (e) { }
+  const note = await ask(`Nieskończoność – zmienione: ${plPoz(ids.length)}. Krótki komentarz do autora (opcjonalnie):`, { input: '', ok: 'Wyślij', allowEmpty: true });
+  if (note === undefined) return;
+  const levels = {}, scores = {};
+  for (const n of ids) levels[n] = infCompact(infData.levels[n]);
+  for (const n in infData.scores) { const sc = infData.scores[n]; if (sc && !sc.stale) scores[n] = sc.value; }
+  const G = IG(), url = G.CFG.teleUrl;
+  const rec = { app: 'galaxy-editor', mode: 'inf', nick: nick.slice(0, 16), name: 'Nieskończoność', note: note || '', v: G.CFG.version, changed: ids, scores, levels, full: infData.levels, ts: Date.now() };
+  try { await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(rec) }); toast('Wysłano. Dziękujemy!'); }
+  catch (e) { toast('Nie udało się wysłać – sprawdź internet albo użyj „Eksport”.'); }
+};
 
 // ---------------- start ----------------
 (async () => {
