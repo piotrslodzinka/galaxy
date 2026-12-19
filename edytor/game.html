@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.117.13',
+  version: 'v0.117.14',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -1147,6 +1147,8 @@ const K2_DATA = {"1":{"s":15.7,"g":[["C",[-1,3,6,0,0],"fL fL fL fL fL fL fL fL f
 const K2 = {
   rowCross: [8, 6.5, 5.2, 4.2, 3.4],    // rząd: czas przelotu przez szerokość pola [s] wg stopnia prędkości 1–5; kolejne rzędy jadą na zmianę w drugą stronę i ruszają co 0,8 s
   colDelay: 1.8,                        // [s] kolejne kolumny ruszają z opóźnieniem
+  slashMaxY: 0.4,                       // v0.117.14: ukośnik – nie w rzędach poniżej 40% wysokości pola, w kolumnach nie odpala się poniżej 40%
+  crossGap: 0.25,                       // v0.117.14: zapas przy przejeździe kolumny przez rząd (× szer./wys. myśliwca)
   colMax: 2,                            // v0.117.10: naraz lecą najwyżej 2 kolumny (żeby dało się wymanewrować), reszta czeka w kolejce
   colCross: [10, 8, 6.5, 5.3, 4.3],     // kolumna: czas opadania przez wysokość pola [s]
   rotDeg: [15, 30, 45, 60, 75],         // koło: obrót [°/s]
@@ -1288,6 +1290,7 @@ function setupK2() {
       G.span = Math.max(FH + 3 * ms * fh, Math.max(...G.cols.map(c => c.length)) * G.py); }
     G.flow = G.k === 'R' || G.k === 'K';
     G.salvoT = !G.fire ? 0 : G.flow ? rnd(0.3, 1) : G.fire / 2 * rnd(0.3, 1.7);
+    if (G.k === 'R' && G.cy > K2.slashMaxY * FH) G.cols = G.cols.map(c => c.map(code => code.replace(/^u/, 's')));   // v0.117.14: ukośnik nie w rzędzie poniżej 40% – rozdzielacz (podobna wycena)
     G.cols.forEach((c, i) => c.forEach((code, j) => {
       const f = k2Fighter(code, G, G.k === 'S' || G.k === 'K' ? i : j, G.k === 'S' || G.k === 'K' ? j : 0);
       if (G.k === 'C' || G.k === 'R') f.gi = G.list.length;
@@ -1296,6 +1299,7 @@ function setupK2() {
     }));
   }
   g.k2 = { groups, score: D.s, flowOnly: groups.every(G => G.k === 'R' || G.k === 'K'), cq: cols.slice() };
+  for (const G of groups) if (G.k === 'K') for (const f of G.list) f.ku = -f.gj * G.py;
   g.fighters = fighters; g.N0 = fighters.length;
   for (const f of fighters) { [f.x, f.y] = k2Pos(f); f.sx = f.x; f.sy = f.y; }
   g.dir = 1; g.wavePhase = 0; g.step = 0; g.salvoT = 1e9; g.shotQueue = []; g.shotGapT = 0; g.diveT = 0;
@@ -1313,7 +1317,7 @@ function k2Pos(f) {
   if (G.k === 'C') { const a = G.a0 + f.gi * 2 * Math.PI / G.n + G.dir * G.w * t, [cx, cy] = k2Cen(G); return [cx + G.r * Math.cos(a), cy + G.r * Math.sin(a)]; }
   if (G.k === 'S') { const [cx, cy] = k2Cen(G); return [cx + (f.gi - (G.w - 1) / 2) * G.px, cy + ((G.h - 1) / 2 - f.gj) * G.py + G.wa * Math.sin(t * 2 * Math.PI / CFG.wavePeriod - f.gi / Math.max(1, G.w) * CFG.waveSpread)]; }
   const along = G.k === 'R' ? f.gi : f.gj;
-  let u = G.v * t - along * (G.k === 'R' ? G.px : G.py);
+  let u = G.k === 'K' ? (f.ku ?? -along * G.py) : G.v * t - along * G.px;   // v0.117.14: w kolumnie każdy myśliwiec ma własny postęp (może czekać przed rzędem)
   const edge = (G.k === 'R' ? g.fw : g.fh) * 1.5 * G.ms;
   if (u < 0) f.k2out = 1;
   else if (G.ret && G.k === 'R') u %= G.span;            // v0.117.10: kolumna po przelocie wraca przez kolejkę (bez zawijania)
@@ -1367,6 +1371,33 @@ function drawK2Warn() {
   }
   ctx.restore();
 }
+// v0.117.14: kolumna nie wjeżdża w rząd – myśliwiec czeka nad pasem rzędu i przejeżdża tylko przez wyrwę (cały przejazd bez kolizji);
+// myśliwce za nim w tym samym pasku zatrzymują się w odstępie (kolumna się zatrzymuje)
+function k2RowGap(R, x, G, zoneH) {
+  const T = zoneH / G.v, c = (R.ms + G.ms) * g.fw / 2 + K2.crossGap * g.fw;
+  return !R.list.some(rf => rf.state === 'formation' && (R.dir > 0 ? rf.x > x - c - R.v * T && rf.x < x + c : rf.x > x - c && rf.x < x + c + R.v * T));
+}
+function k2ColStep(G, dt) {
+  const edge = g.fh * 1.5 * G.ms, zones = [];
+  // strefy przejazdu przez rzędy (środek myśliwca kolumny); rzędy zbyt blisko siebie – jedna wspólna strefa (bez czekania pomiędzy)
+  for (const R of g.k2.groups.filter(R => R.k === 'R' && R.started).sort((a, b) => a.cy - b.cy)) {
+    const half = (R.ms + G.ms) * g.fh / 2 + K2.crossGap * g.fh, z = zones[zones.length - 1];
+    if (z && R.cy - half < z.bot + G.py) { z.bot = Math.max(z.bot, R.cy + half); z.rows.push(R); }
+    else zones.push({ top: R.cy - half, bot: R.cy + half, rows: [R] });
+  }
+  for (let c = 0; c < G.cols.length; c++) {
+    const x = G.cx + (c - (G.cols.length - 1) / 2) * G.px;
+    let lim = Infinity;
+    for (const f of G.list.filter(o => o.gi === c && o.state === 'formation').sort((a, b) => b.ku - a.ku)) {
+      let nu = Math.min(f.ku + G.v * dt, lim);
+      for (const z of zones) {                               // wjazd w strefę tylko przez wyrwę i tylko, jeśli za strefą jest miejsce (nie utknie w rzędzie)
+        if (f.ku - edge <= z.top && nu - edge > z.top && (lim < z.bot + edge || !z.rows.every(R => k2RowGap(R, x, G, z.bot - z.top)))) nu = Math.min(nu, z.top + edge);
+      }
+      f.ku = Math.max(f.ku, nu);
+      lim = f.ku - G.py;
+    }
+  }
+}
 function k2Update(dt) {
   const K = g.k2; if (!K) return;
   const live = g.player.state === 'alive' && !g.transition;
@@ -1380,7 +1411,7 @@ function k2Update(dt) {
     for (const G of K.groups) {
       if (G.k !== 'K' || !G.run) continue;
       const edge = g.fh * 1.5 * G.ms;
-      if (G.list.every(f => f.state !== 'formation' || f.k2u > g.FH + 2 * edge)) { G.run = false; G.t = 0; K.cq.push(K.cq.splice(K.cq.indexOf(G), 1)[0]); }
+      if (G.list.every(f => f.state !== 'formation' || f.k2u > g.FH + 2 * edge)) { G.run = false; G.t = 0; for (const f of G.list) f.ku = -f.gj * G.py; K.cq.push(K.cq.splice(K.cq.indexOf(G), 1)[0]); }
     }
     const nRun = K.groups.filter(G => G.k === 'K' && G.run).length, next = K.cq.find(G => !G.run && alive(G));
     for (const G of K.cq) if (G !== next) G.soonT = 0;
@@ -1393,6 +1424,7 @@ function k2Update(dt) {
     if (G.flow && !ready && !G.started) continue;
     G.started = true;
     if (G.k !== 'K' || G.run) G.t += dt;
+    if (G.k === 'K' && G.run) k2ColStep(G, dt);
     if ((G.k === 'S' || G.mv) && G.hi > G.lo) { G.ph += dt * Math.PI * G.v / (G.hi - G.lo); G.x = G.lo + (G.hi - G.lo) * (0.5 - 0.5 * Math.cos(G.ph)); }   // v0.117.1: od brzegu do brzegu (hamowanie przy brzegach)
     for (const f of G.list) {
       if (f.state === 'formation') {
@@ -1403,7 +1435,7 @@ function k2Update(dt) {
       }
     }
     // v0.117.7: rzędy i kolumny nie zajmują miejsc – strzelają od razu, bez czekania, aż reszta eskadry wleci
-    if (G.flow && live && !g.formationActive) for (const f of G.list) if (f.state === 'formation' && onScr(f)) updateTypeBehaviour(f, dt);
+    if (G.flow && live && !g.formationActive) for (const f of G.list) if (f.state === 'formation' && onScr(f) && !(f.type === 'slash' && f.y > K2.slashMaxY * g.FH)) updateTypeBehaviour(f, dt);
     if (!G.fire || !live || !(g.formationActive || G.flow)) continue;
     G.salvoT -= dt;
     if (G.salvoT <= 0) {   // v0.117.6: zamiast salw – pojedyncze strzały w losowych odstępach (ta sama średnia liczba strzałów), bez „ulewy”
@@ -2600,6 +2632,10 @@ function updateDive(f, dt) {
       D.phase = 'return'; D.t = 0;
       D.path = [[f.x, f.y], [f.x, f.y - g.FH * 0.2]];
     }
+  } else if (D.phase === 'return' && f.grp && f.grp.flow) {   // v0.117.14: Kampania 2 – rząd/kolumna: bez pościgu za uciekającym miejscem
+    const t = slotPos(f), off = t[0] < -g.fw || t[0] > g.FW + g.fw || t[1] < -g.fh || t[1] > g.FH + g.fh;
+    if (off) { f.state = 'formation'; f.dive = null; [f.x, f.y] = t; }   // miejsce za planszą – dołącza niewidocznie
+    else { f.x = t[0]; f.y = -3 * g.fh; }                     // czeka za górną krawędzią, aż miejsce zniknie z planszy
   } else if (D.phase === 'return') {
     const u = Math.min(1, D.t / CFG.diveReturnTime);
     const target = slotPos(f);
@@ -2991,6 +3027,7 @@ function update(dt) {
     // Strzelcy i nowe typy: własny rytm (od v0.15.0 wspólna obsługa)
     for (const f of g.fighters) {
       if (!(f.state === 'formation' || (f.state === 'entering' && !f.hidden))) continue;
+      if (f.grp && f.type === 'slash' && f.y > K2.slashMaxY * g.FH) continue;   // v0.117.14: ukośnik poniżej 40% wysokości się nie odpala
       if (f.grp && (f.x < 0 || f.x > g.FW || f.y < 0)) continue;   // v0.117.0: Kampania 2 – poza planszą (przed wlotem / po zawinięciu) nie działa
       updateTypeBehaviour(f, dt);
     }
@@ -6155,7 +6192,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.117.13 · 2026-12-19", "items": ["Kampania 2 (prototyp): medyk w rzędzie i w kolumnie nigdy nie jest pierwszy ani ostatni i nie stoi obok drugiego medyka (w sąsiednich paskach kolumny obok siebie może)."]}, {"v": "v0.117.12 · 2026-12-19", "items": ["Kampania 2 (prototyp): znacznik wlotu pokazuje się tylko przed wlotem rzędu lub kolumny – nie mruga już w trakcie przelotu ani po zestrzeleniu myśliwca.", "Nawiasy są grubsze i mrugają wszystkie razem (zamiast biegnącego światła).", "Rząd na starcie poziomu najpierw pokazuje znacznik, a dopiero potem wlatuje."]}, {"v": "v0.117.11 · 2026-12-19", "items": ["Kampania 2 (prototyp): znacznik wlotu rzędu i kolumny jest wyraźniejszy – trzy większe czerwone nawiasy „>” obok siebie, po których przebiega światło w stronę planszy. Nad kolumną, która wypada pod przyciskami pauzy i dźwięku, znacznik pokazuje się tuż pod nimi."]}, {"v": "v0.117.10 · 2026-12-19", "items": ["Kampania 2 (prototyp): po przejściu na kolejny poziom rzędy i kolumny czekają, aż statek będzie mógł strzelać – wcześniej na planszach z samymi kolumnami (np. poziom 14) wlatywały, zanim statek zaczął strzelać.", "Naraz lecą najwyżej dwie kolumny, reszta czeka w kolejce. Gdy jedna przeleci, rusza następna (zapowiedziana migającym trójkącikiem), a ta, która przeleciała, ustawia się na końcu kolejki."]}, {"v": "v0.117.9 · 2026-12-19", "items": ["Kampania 2 (prototyp): na planszach z kołami lub eskadrą rzędy i kolumny wlatują dopiero wtedy, gdy statek może zacząć strzelać.", "Przed wlotem rzędu lub kolumny przy ramce miga mały czerwony trójkącik – pokazuje, skąd wleci (przy kolumnie z kilkoma paskami – po jednym na każdy pasek). Pojawia się też przed każdym powrotem rzędu."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.117.14 · 2026-12-19", "items": ["Kampania 2 (prototyp): kolumna nie wjeżdża już w rząd – zatrzymuje się nad nim i przepuszcza myśliwce w dół pojedynczo, tylko przez wyrwę w rzędzie (np. po zestrzeleniu myśliwca z rzędu).", "Ukośnik nie stoi w rzędach w dolnych 60% planszy (zamiast niego jest rozdzielacz), a w kolumnie nie rusza do ataku poniżej 40% wysokości planszy.", "Poprawka: myśliwiec z rzędu lub kolumny po ataku nie goni już swojej grupy przez całą planszę – czeka za górną krawędzią i dołącza niewidocznie, gdy jego miejsce zniknie z planszy."]}, {"v": "v0.117.13 · 2026-12-19", "items": ["Kampania 2 (prototyp): medyk w rzędzie i w kolumnie nigdy nie jest pierwszy ani ostatni i nie stoi obok drugiego medyka (w sąsiednich paskach kolumny obok siebie może)."]}, {"v": "v0.117.12 · 2026-12-19", "items": ["Kampania 2 (prototyp): znacznik wlotu pokazuje się tylko przed wlotem rzędu lub kolumny – nie mruga już w trakcie przelotu ani po zestrzeleniu myśliwca.", "Nawiasy są grubsze i mrugają wszystkie razem (zamiast biegnącego światła).", "Rząd na starcie poziomu najpierw pokazuje znacznik, a dopiero potem wlatuje."]}, {"v": "v0.117.11 · 2026-12-19", "items": ["Kampania 2 (prototyp): znacznik wlotu rzędu i kolumny jest wyraźniejszy – trzy większe czerwone nawiasy „>” obok siebie, po których przebiega światło w stronę planszy. Nad kolumną, która wypada pod przyciskami pauzy i dźwięku, znacznik pokazuje się tuż pod nimi."]}, {"v": "v0.117.10 · 2026-12-19", "items": ["Kampania 2 (prototyp): po przejściu na kolejny poziom rzędy i kolumny czekają, aż statek będzie mógł strzelać – wcześniej na planszach z samymi kolumnami (np. poziom 14) wlatywały, zanim statek zaczął strzelać.", "Naraz lecą najwyżej dwie kolumny, reszta czeka w kolejce. Gdy jedna przeleci, rusza następna (zapowiedziana migającym trójkącikiem), a ta, która przeleciała, ustawia się na końcu kolejki."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
