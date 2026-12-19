@@ -76,7 +76,7 @@ th { color:var(--muted); font-weight:500; }
 <body>
 <header>
   <h1>DeltaSwarm <b>· edytor poziomów</b></h1>
-  <select id="modeSel" title="Tryb gry"><option value="camp">Kampania</option><option value="inf">Nieskończoność</option></select>
+  <select id="modeSel" title="Tryb gry"><option value="camp">Kampania</option><option value="inf">Nieskończoność</option><option value="k2">Kampania 2 (prototyp)</option></select>
   <label class="muted cOnly">Kampania</label>
   <select id="campSel" class="cOnly"></select>
   <button class="cOnly" id="bNewCopy" title="Nowa kampania jako kopia wybranej">+ Kopia</button>
@@ -91,7 +91,11 @@ th { color:var(--muted); font-weight:500; }
   <button id="bExportI" class="iOnly" title="Pobierz układy Nieskończoności jako plik JSON" style="display:none">Eksport</button>
   <button id="bImportI" class="iOnly" title="Wczytaj układy Nieskończoności z pliku JSON" style="display:none">Import</button>
   <input type="file" id="fImport" accept=".json,application/json" hidden>
+  <button id="bSendK" class="pri kOnly" title="Wyślij plansze Kampanii 2 autorowi gry" style="display:none">Wyślij</button>
+  <button id="bExportK" class="kOnly" title="Pobierz plansze Kampanii 2 jako plik JSON" style="display:none">Eksport</button>
+  <button id="bImportK" class="kOnly" title="Wczytaj plansze Kampanii 2 z pliku JSON" style="display:none">Import</button>
   <input type="file" id="fImportI" accept=".json,application/json" hidden>
+  <input type="file" id="fImportK" accept=".json,application/json" hidden>
   <span id="saveState" class="muted small"></span>
 </header>
 <main>
@@ -134,6 +138,21 @@ th { color:var(--muted); font-weight:500; }
         <div style="flex:1;min-width:220px"><h2>Skład: plan / układ</h2><div id="icomp"></div></div>
         <div style="flex:1;min-width:220px"><h2>Utrudnienia poziomu</h2><div id="idiff"></div></div>
       </div>
+    </div>
+    <div class="card" id="k2Card" style="display:none">
+      <div class="row" style="margin-bottom:6px">
+        <h2 style="margin:0">Plansza · Kampania 2</h2><span class="sp"></span><span id="k2Score" class="muted"></span>
+      </div>
+      <div class="row" style="margin-bottom:6px">
+        <button id="k2Prev" title="Pokaż planszę w okienku podglądu (z prawej)">Podgląd</button>
+        <button id="k2Play" class="pri" title="Otwórz grę w nowej karcie na tym poziomie (z Twoimi zmianami)">Zagraj</button>
+        <span class="sp"></span>
+        <button id="k2Restore" title="Usuń zmiany – plansza z planu kampanii">Przywróć z planu</button>
+      </div>
+      <div class="muted small">Grupy w kolejności z planu: koła i eskadry stają u góry od lewej (do 3 w linii), pod nimi rzędy, kolumny w lukach. Kliknij myśliwiec, by zmienić typ i pancerność. Wycena liczy się na bieżąco wg modelu trudności (decyzje 382–395).</div>
+      <div id="k2Groups"></div>
+      <div class="row" style="margin-top:6px"><select id="k2AddKind"><option value="C">Koło</option><option value="R">Rząd</option><option value="K">Kolumna</option><option value="S">Eskadra standard</option></select><button id="k2Add">+ grupa</button></div>
+      <div id="k2warn"></div>
     </div>
     <div class="card" id="availCard">
       <div class="row" style="margin-bottom:8px"><h2 style="margin:0">Dostępne myśliwce na tym poziomie</h2><span class="sp"></span><span class="muted small">kliknij, by włączyć / wyłączyć</span></div>
@@ -296,6 +315,7 @@ function lvLabel(n) {
   return `Poziom ${n} · ${levelUnits(L)} myśl.${o && cur.original ? ' · ' + o.shape : ''}${sc}`;
 }
 function renderLvSel() {
+  if (isK2()) return k2RenderLvSel();
   if (isInf()) return infRenderLvSel();
   let h = '';
   for (let a = 0; a < 6; a++) {
@@ -323,6 +343,8 @@ const CS = 34, CG = 6;   // szerokość pola i odstęp (px)
 const blocked = (r, i) => (r[i - 1] || '.') !== '.' || (r[i + 1] || '.') !== '.';
 function renderLevel() {
   closePick();
+  $('k2Card').style.display = isK2() ? '' : 'none';
+  if (isK2()) { $('infCard').style.display = 'none'; $('editCard').style.display = 'none'; $('availCard').style.display = 'none'; $('bossCard').style.display = 'none'; renderK2(); return; }
   $('infCard').style.display = isInf() ? '' : 'none';
   if (isInf()) { $('editCard').style.display = 'none'; $('availCard').style.display = 'none'; $('bossCard').style.display = 'none'; renderInf(); return; }
   const edit = EDITABLE(N);
@@ -393,6 +415,7 @@ const heat = v => { const t = (v - 1) / 99; const c = t < 0.5 ? mix('#4cd97b', '
 function mix(a, b, t) { const p = x => [1, 3, 5].map(i => parseInt(x.substr(i, 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
 function scoreOf(n) { if (isInf()) return infData.scores[n]; return EDITABLE(n) ? cur.levels[n].score : (cur.bossScores || {})[n]; }
 function renderMap() {
+  if (isK2()) return k2RenderMap();
   let h = '';
   for (let n = 1; n <= curLast(); n++) {
     if (isInf()) { const s = scoreOf(n), ok = fresh(s); h += `<div data-n="${n}" class="${n === N ? 'cur' : ''}" style="${ok ? `background:${heat(s.value)};color:#111` : ''}" title="Poziom ${n}">${n}<small>${s ? s.value : '·'}</small></div>`; continue; }
@@ -615,7 +638,7 @@ $('bSend').onclick = async () => {
 let MODE = 'camp';
 const isInf = () => MODE === 'inf';
 const INF_LAST = 200;
-const curLast = () => isInf() ? INF_LAST : LAST;
+const curLast = () => isInf() ? INF_LAST : MODE === 'k2' ? 50 : LAST;
 const INF_LS = 'galaxy_editor_inf';
 let infData = { levels: {}, scores: {} };                       // levels: N -> układ ręczny; scores: N -> wynik testu
 try { Object.assign(infData, JSON.parse(localStorage.getItem(INF_LS) || '{}')); } catch (e) { }
@@ -726,12 +749,16 @@ $('iDelRow').onclick = () => { const L = infEdit(); if (L.rows.length <= 1) retu
 function pushInf() { const G = IG(); G.clearInfLayouts(); G.setUpgrades(UPGSEL); for (const n in infData.levels) G.setInfLayout(+n, JSON.parse(JSON.stringify(infData.levels[n]))); G.infMode = true; }
 function setMode(m) {
   MODE = m; closePick(); closeIPick(); N = Math.min(N, curLast());
-  document.querySelectorAll('.cOnly').forEach(el => el.style.display = isInf() ? 'none' : '');
+  document.querySelectorAll('.cOnly').forEach(el => el.style.display = MODE === 'camp' ? '' : 'none');
+  document.querySelectorAll('.kOnly').forEach(el => el.style.display = isK2() ? '' : 'none');
+  if (isK2() && db) $('bSendK').style.display = 'none';
+  $('bTest').disabled = $('bTestAll').disabled = isK2(); if (isK2()) $('testState').textContent = 'Test bota – na razie tylko dla Kampanii i Nieskończoności. Wycena Kampanii 2 – z modelu, na karcie planszy.';
   document.querySelectorAll('.iOnly').forEach(el => el.style.display = isInf() ? '' : 'none');   // v0.116.1: zapis Nieskończoności
   if (isInf() && db) $('bSendI').style.display = 'none';
-  if (!isInf() && !db) $('bSend').style.display = ''; else if (!isInf()) $('bSend').style.display = 'none';
-  $('mapTitle').textContent = isInf() ? 'Mapa trudności · Nieskończoność 1–200' : 'Mapa trudności kampanii';
+  if (MODE === 'camp' && !db) $('bSend').style.display = ''; else if (MODE !== 'camp') $('bSend').style.display = 'none';
+  $('mapTitle').textContent = isK2() ? 'Mapa trudności · Kampania 2 (wycena z modelu)' : isInf() ? 'Mapa trudności · Nieskończoność 1–200' : 'Mapa trudności kampanii';
   if (GW) GW.__galaxy.infMode = isInf();
+  if (!isK2() && GW && GW.__galaxy.g && GW.__galaxy.g.k2) GW.__galaxy.quitToMenu && GW.__galaxy.quitToMenu();
   renderAll();
 }
 $('modeSel').onchange = e => setMode(e.target.value);
@@ -775,12 +802,207 @@ $('bSendI').onclick = async () => {
   catch (e) { toast('Nie udało się wysłać – sprawdź internet albo użyj „Eksport”.'); }
 };
 
+// ---------------- v0.118.0: Kampania 2 (prototyp) – edycja plansz z układami (koło, rząd, kolumna, eskadra standard) ----------------
+// Dane poziomu jak w grze (K2_DATA): { s: wycena, g: [[typ, parametry, myśliwce]] }; myśliwce: kody „litera + cyfra pancerza + S/L”,
+// kolumny eskadry i podkolumny kolumny rozdzielone „|” (pierwszy w kolumnie = przód, najbliżej statku).
+const K2_LS = 'galaxy_editor_k2', K2_LAST = 50;
+const isK2 = () => MODE === 'k2';
+let k2Data = { levels: {} };
+try { Object.assign(k2Data, JSON.parse(localStorage.getItem(K2_LS) || '{}')); } catch (e) { }
+async function k2LoadDb() { if (!db) return; try { const d = await db.collection('kampania2').doc('A').get(); const v = d && (d.data ? d.data() : d); if (v && v.levels) { k2Data = JSON.parse(JSON.stringify(v)); localStorage.setItem(K2_LS, JSON.stringify(k2Data)); } } catch (e) { } }
+function k2Save() {
+  try { localStorage.setItem(K2_LS, JSON.stringify(k2Data)); } catch (e) { }
+  $('saveState').textContent = 'zapisywanie…'; clearTimeout(k2Save.t);
+  k2Save.t = setTimeout(async () => { if (!db) { $('saveState').textContent = 'zapisano w przeglądarce'; return; } try { await db.collection('kampania2').doc('A').set(JSON.parse(JSON.stringify(k2Data))); $('saveState').textContent = 'zapisano'; } catch (e) { $('saveState').textContent = 'zapisano tylko w przeglądarce'; } }, 700);
+}
+const K2_UNITS = [...UNITS, { ch: 'a', name: 'Nurek A', short: 'NurA', color: '#ab5aff' }, { ch: 'b', name: 'Nurek B', short: 'NurB', color: '#f618f6' }, { ch: 'z', name: 'Kamikaze', short: 'Kam', color: '#ff8a1f' }];
+for (const u of K2_UNITS) U[u.ch] ||= u;
+const K2_KIND = { C: 'Koło', R: 'Rząd', K: 'Kolumna', S: 'Eskadra standard' };
+const K2_FIRE = [0, 6, 4.5, 3, 2];
+const k2Base = n => GW && GW.__galaxy.K2_DATA ? GW.__galaxy.K2_DATA[n] : null;
+const k2Lv = n => k2Data.levels[n] || k2Base(n);
+function k2Edit() { if (!k2Data.levels[N]) k2Data.levels[N] = JSON.parse(JSON.stringify(k2Base(N))); return k2Data.levels[N]; }
+// --- wycena trudności (jak koncepcja/kampania2_gen.py; decyzje 382–395) ---
+const K2K = { f: 1, g: 1.05, t: 1.07, s: 1.07, u: 1.08, k: 1.15, r: 1.15, n: 1.2, o: 1, m: 1.1, i: 1.1, a: 1.1, b: 1.15, z: 1.2 };
+const K2SZ = { S: 1.05, M: 1, L: 0.95 }, K2SPD = [1, 1.05, 1.1, 1.16, 1.22], K2FALL = [1, 1.08, 1.16, 1.25, 1.35];
+const K2FIREM = { 0: 0.85, 6: 1, 4.5: 1.08, 3: 1.16, 2: 1.25 }, K2SUB = [1, 1.06, 1.12, 1.18], K2GAP = [1.05, 1, 0.97, 0.95], K2STD = [1, 1.04, 1.08, 1.12, 1.16, 1.2];
+const k2Parse = c => { const m = String(c).match(/^([a-z])(\d?)([SL]?)$/) || ['', 'f', '', '']; return { t: m[1], a: +m[2] || 0, z: m[3] || 'M' }; };
+const k2Code = q => q.t + (q.a ? q.a : '') + (q.z !== 'M' ? q.z : '');
+const k2Cols = u => String(u).split('|').map(c => c.split(' ').filter(Boolean));
+const k2kv = q => (K2K[q.t] + 0.04 * q.a) * K2SZ[q.z];
+function k2GroupScore([k, p, u]) {
+  const cols = k2Cols(u);
+  let sum = 0;
+  if (k === 'S' || k === 'K') for (const col of cols) col.forEach((c, i) => { let b = 0; for (let j = Math.max(0, i - 3); j < i; j++) if (k2Parse(col[j]).t === 'o') b += [0.05, 0.03, 0.01][i - j - 1]; sum += k2kv(k2Parse(c)) * (1 + b); });
+  else for (const c of cols.flat()) sum += k2kv(k2Parse(c));
+  const F = k === 'C' ? K2SPD[p[1] - 1] * K2FIREM[p[2]] * (p[4] ? 1.05 : 1)
+    : k === 'R' ? K2SPD[p[1] - 1] * K2GAP[p[2]] * (p[3] ? 1.05 : 0.9) * K2FIREM[p[4]]
+    : k === 'K' ? K2FALL[p[0] - 1] * (p[1] ? 1.1 : 0.9) * K2SUB[Math.min(4, cols.length) - 1] * K2FIREM[p[2]]
+    : K2STD[p[0]];
+  return sum * F;
+}
+const k2Score = L => L && L.g.length ? L.g.reduce((a, G) => a + k2GroupScore(G), 0) * (1 + 0.05 * (L.g.length - 1)) : 0;
+const k2Target = n => { const t = (n - 1) / 49, b = 20 + 200 * Math.pow(t, 1.08); return n === 1 || n === 50 ? b : b * [0.97, 0.99, 1, 1.01, 1.03][(n - 1) % 5]; };
+const k2Units = L => L ? L.g.reduce((a, G) => a + k2Cols(G[2]).flat().length, 0) : 0;
+// --- reguły z decyzji (ostrzeżenia, nie blokują) ---
+function k2Warnings(L) {
+  const w = [];
+  L.g.forEach(([k, p, u], gi) => {
+    const cols = k2Cols(u), nm = `${gi + 1}. ${K2_KIND[k]}`, T = c => k2Parse(c).t;
+    if (new Set(cols.flat().map(c => k2Parse(c).z)).size > 1) w.push(`${nm}: myśliwce różnej wielkości – w grupie ma być jedna wielkość.`);
+    const seqs = k === 'R' ? [cols.flat()] : k === 'K' ? cols : [];
+    for (const s of seqs) if (s.length && (T(s[0]) === 'm' || T(s[s.length - 1]) === 'm' || s.some((c, i) => i && T(c) === 'm' && T(s[i - 1]) === 'm'))) { w.push(`${nm}: medyk na początku/końcu albo obok medyka.`); break; }
+    if (k === 'S' && new Set(cols.map(c => c.length)).size > 1) w.push(`${nm}: niepełne rzędy.`);
+    if (k === 'S' && cols.some((c, ci) => c.some((x, j) => T(x) === 'o' && (j > 0 || ci % 2 === 0)))) w.push(`${nm}: tarczownik tylko w pierwszym rzędzie, na 2., 4., 6. … miejscu.`);
+    if (k === 'K') { const front = cols.map(c => c[0] && T(c[0]) === 'o'); if (cols.some(c => c.some((x, j) => j > 0 && T(x) === 'o')) || front.filter(Boolean).length > 1 || (cols.length === 3 && (front[0] || front[2]))) w.push(`${nm}: tarczownik tylko na pierwszej pozycji (przy 3 podkolumnach – w środkowej).`); }
+    if ((k === 'C' || k === 'R') && cols.flat().some(c => T(c) === 'o')) w.push(`${nm}: tarczownik w kole/rzędzie nie działa (osłona liczona tylko w eskadrze i kolumnie).`);
+    if (k === 'C' && p[3] && !(gi && L.g[gi - 1][0] === 'C')) w.push(`${nm}: „koło w kole” wymaga koła tuż przed nim.`);
+    if (k === 'S' && p[1] && !L.g.slice(0, gi).some(G => G[0] === 'C')) w.push(`${nm}: „w kole” wymaga koła wcześniej na liście.`);
+  });
+  return w;
+}
+// --- widok ---
+function k2Label(n) { const L = k2Lv(n); return `Poziom ${n} · ${k2Units(L)} myśl. · ${k2Score(L).toFixed(1).replace('.', ',')} pkt${k2Data.levels[n] ? ' · zmieniony' : ''}${n % 10 === 0 ? ' · boss później' : ''}`; }
+function k2RenderLvSel() { let h = ''; for (let n = 1; n <= K2_LAST; n++) h += `<option value="${n}"${n === N ? ' selected' : ''}>${esc(k2Label(n))}</option>`; $('lvSel').innerHTML = h; }
+function k2RenderMap() {
+  let h = '';
+  for (let n = 1; n <= K2_LAST; n++) { const v = k2Score(k2Lv(n)); h += `<div data-n="${n}" class="${n === N ? 'cur' : ''}" style="background:${heat(Math.max(1, Math.min(100, v / 2.2)))};color:#111" title="Poziom ${n} · ${v.toFixed(1)} pkt (cel ${k2Target(n).toFixed(1)})">${n}<small>${Math.round(v)}</small></div>`; }
+  $('map').innerHTML = h;
+  $('map').querySelectorAll('div').forEach(d => d.onclick = () => { N = +d.dataset.n; renderLvSel(); renderLevel(); renderMap(); });
+}
+const k2Sel = (key, val, opts) => `<select data-k="${key}">${opts.map(([v, t]) => `<option value="${v}"${String(v) === String(val) ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+const K2_SPEED_O = [1, 2, 3, 4, 5].map(v => [v, 'prędkość ' + v]), K2_FIRE_O = K2_FIRE.map(v => [v, v ? 'salwa co ' + String(v).replace('.', ',') + ' s' : 'bez ostrzału']);
+function k2Params(G, gi) {
+  const [k, p] = G;
+  if (k === 'C') return k2Sel('c0', p[0], [[-1, 'obrót w lewo'], [1, 'obrót w prawo']]) + k2Sel('c1', p[1], K2_SPEED_O) + k2Sel('c2', p[2], K2_FIRE_O)
+    + `<label class="small"><input type="checkbox" data-k="c3"${p[3] ? ' checked' : ''}> w poprzednim kole</label><label class="small"><input type="checkbox" data-k="c4"${p[4] ? ' checked' : ''}> jeździ lewo–prawo i faluje</label>`;
+  if (k === 'R') return k2Sel('r0', p[0], [[1, 'jedzie w prawo'], [-1, 'jedzie w lewo']]) + k2Sel('r1', p[1], K2_SPEED_O) + k2Sel('r2', p[2], [0, 1, 2, 3].map(v => [v, 'odstęp ' + v])) + k2Sel('r3', p[3], [[1, 'krąży (powrót)'], [0, 'ucieka']]) + k2Sel('r4', p[4], K2_FIRE_O);
+  if (k === 'K') return k2Sel('k0', p[0], [1, 2, 3, 4, 5].map(v => [v, 'opadanie ' + v])) + k2Sel('k1', p[1], [[1, 'wraca'], [0, 'ucieka']]) + k2Sel('k2', p[2], K2_FIRE_O) + k2Sel('k3', p[3] || 0, [[0, 'miejsce: w luce'], [1, 'przy lewej ramce'], [2, 'przy prawej ramce']]);
+  return k2Sel('s0', p[0], [0, 1, 2, 3, 4, 5].map(v => [v, 'utrudnienia ' + v])) + `<label class="small"><input type="checkbox" data-k="s1"${p[1] ? ' checked' : ''}> w środku koła</label>`;
+}
+const k2Icon = (c, s = 24) => { const q = k2Parse(c); return icon(q.t + q.a, s); };
+function renderK2() {
+  const L = k2Lv(N); if (!L) { $('k2Groups').innerHTML = '<div class="muted">Gra się ładuje…</div>'; return; }
+  const sc = k2Score(L), tg = k2Target(N);
+  $('k2Score').innerHTML = `wycena <b style="color:#fff">${sc.toFixed(1).replace('.', ',')}</b> pkt · cel ${tg.toFixed(1).replace('.', ',')} · ${k2Units(L)} myśliwców`;
+  $('lvInfo').textContent = k2Data.levels[N] ? 'zmieniony ręcznie' : 'z planu';
+  showScore(null);
+  $('k2Restore').disabled = !k2Data.levels[N];
+  let h = '';
+  L.g.forEach((G, gi) => {
+    const [k, p, u] = G, cols = k2Cols(u), z = k2Parse(cols.flat()[0] || 'f').z;
+    h += `<div class="card" data-gi="${gi}" style="background:#0b1122;margin:8px 0;padding:10px">`;
+    h += `<div class="row" style="margin-bottom:6px"><b>${gi + 1}. ${K2_KIND[k]}</b><span class="muted small">${cols.flat().length} myśl. · ${k2GroupScore(G).toFixed(1).replace('.', ',')} pkt</span><span class="sp"></span>`;
+    h += `${k2Sel('sz', z, [['S', 'wielkość S'], ['M', 'wielkość M'], ['L', 'wielkość L']])}<button data-a="up" title="Wyżej na liście"${gi ? '' : ' disabled'}>↑</button><button data-a="down" title="Niżej na liście"${gi < L.g.length - 1 ? '' : ' disabled'}>↓</button><button data-a="del" class="danger" title="Usuń grupę">✕</button></div>`;
+    h += `<div class="row" style="margin-bottom:8px">${k2Params(G, gi)}</div>`;
+    if (k === 'C' || k === 'R') {
+      h += `<div class="row" style="gap:2px">${cols.flat().map((c, i) => `<span class="iunit k2u" style="position:static" data-i="${i}" title="${esc(U[k2Parse(c).t].name)}">${k2Icon(c)}</span>`).join('')}<button data-a="addu" title="Dodaj myśliwiec">+</button><button data-a="delu" title="Usuń ostatni"${cols.flat().length > 1 ? '' : ' disabled'}>−</button></div>`;
+      if (k === 'R') h += '<div class="muted small">od lewej: pierwszy wjeżdżający … ostatni</div>';
+    } else {
+      const rows = Math.max(...cols.map(c => c.length));
+      h += '<div style="display:inline-block">';
+      for (let j = rows - 1; j >= 0; j--) h += `<div class="row" style="gap:2px;flex-wrap:nowrap"><span class="muted small" style="width:18px;text-align:right">${j + 1}</span>${cols.map((c, ci) => c[j] ? `<span class="iunit k2u" style="position:static" data-c="${ci}" data-j="${j}" title="${esc(U[k2Parse(c[j]).t].name)} · ${j + 1}.${ci + 1}">${k2Icon(c[j])}</span>` : '<span style="width:24px"></span>').join('')}</div>`;
+      h += `</div><div class="row small" style="margin-top:4px">${k === 'S' ? 'rząd 1 = przód (najbliżej statku)' : 'pozycja 1 = przód (spada pierwsza)'}<span class="sp"></span>`;
+      h += `<button data-a="addc">+ ${k === 'S' ? 'kolumna' : 'podkolumna'}</button><button data-a="delc"${cols.length > 1 ? '' : ' disabled'}>− ${k === 'S' ? 'kolumna' : 'podkolumna'}</button><button data-a="addr">+ ${k === 'S' ? 'rząd' : 'pozycja'}</button><button data-a="delr"${rows > 1 ? '' : ' disabled'}>− ${k === 'S' ? 'rząd' : 'pozycja'}</button></div>`;
+    }
+    h += '</div>';
+  });
+  $('k2Groups').innerHTML = h || '<div class="muted">Pusta plansza – dodaj grupę.</div>';
+  const w = k2Warnings(L); $('k2warn').innerHTML = w.map(t => `<div class="warn">⚠ ${esc(t)}</div>`).join('');
+  $('k2Groups').querySelectorAll('[data-gi]').forEach(card => {
+    const gi = +card.dataset.gi;
+    card.querySelectorAll('select[data-k], input[data-k]').forEach(el => el.onchange = () => k2SetParam(gi, el.dataset.k, el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.value));
+    card.querySelectorAll('button[data-a]').forEach(b => b.onclick = e => { e.stopPropagation(); k2Act(gi, b.dataset.a); });
+    card.querySelectorAll('.k2u').forEach(el => el.onclick = e => { e.stopPropagation(); k2Pick(el, gi, el.dataset.i != null ? { i: +el.dataset.i } : { c: +el.dataset.c, j: +el.dataset.j }); });
+  });
+}
+function k2Changed() { k2Data.levels[N].s = +k2Score(k2Data.levels[N]).toFixed(1); k2Save(); renderLvSel(); renderK2(); k2RenderMap(); }
+function k2SetParam(gi, key, v) {
+  const L = k2Edit(), G = L.g[gi], cols = k2Cols(G[2]);
+  if (key === 'sz') { G[2] = cols.map(c => c.map(x => { const q = k2Parse(x); q.z = v; return k2Code(q); }).join(' ')).join('|'); return k2Changed(); }
+  const idx = +key.slice(1); G[1][idx] = +v; k2Changed();
+}
+function k2Act(gi, a) {
+  const L = k2Edit(), G = L.g[gi], cols = k2Cols(G[2]), z = k2Parse(cols.flat()[0] || 'f').z, nf = k2Code({ t: 'f', a: 0, z });
+  const put = cs => { G[2] = cs.map(c => c.join(' ')).join('|'); };
+  if (a === 'up') [L.g[gi - 1], L.g[gi]] = [L.g[gi], L.g[gi - 1]];
+  else if (a === 'down') [L.g[gi + 1], L.g[gi]] = [L.g[gi], L.g[gi + 1]];
+  else if (a === 'del') { L.g.splice(gi, 1); }
+  else if (a === 'addu') put([[...cols.flat(), nf]]);
+  else if (a === 'delu') put([cols.flat().slice(0, -1)]);
+  else if (a === 'addc') { const n = Math.max(...cols.map(c => c.length)); cols.push(Array(n).fill(nf)); put(cols); }
+  else if (a === 'delc') { cols.pop(); put(cols); }
+  else if (a === 'addr') { cols.forEach(c => c.push(nf)); put(cols); }
+  else if (a === 'delr') { cols.forEach(c => c.pop()); put(cols); }
+  k2Changed();
+}
+function k2Pick(el, gi, at) {
+  const L = k2Lv(N), cols = k2Cols(L.g[gi][2]), cur0 = at.i != null ? cols.flat()[at.i] : cols[at.c][at.j], q0 = k2Parse(cur0), pk = $('ipick');
+  let h = '<div class="small muted">Typ i pancerność</div><div class="tg">';
+  for (const u of K2_UNITS) for (let a = 0; a <= 3; a++) h += `<button data-t="${u.ch}" data-ar="${a}" title="${esc(u.name)} · pancerność ${a}" class="${u.ch === q0.t && a === q0.a ? 'on' : ''}">${icon(u.ch + a, 22)}</button>`;
+  h += '</div>' + (at.i != null ? '<div class="row"><button data-x="ins">Wstaw przed</button><button data-x="dup">Wstaw za</button><span class="sp"></span><button data-x="del" class="danger">Usuń</button></div>' : '');
+  pk.innerHTML = h; pk.style.display = 'flex';
+  const b = el.getBoundingClientRect(); pk.style.left = Math.max(8, Math.min(b.left + window.scrollX - 8, window.scrollX + innerWidth - pk.offsetWidth - 8)) + 'px'; pk.style.top = (b.bottom + window.scrollY + 6) + 'px';
+  pk.onclick = e => e.stopPropagation();
+  pk.querySelectorAll('button').forEach(bt => bt.onclick = e => {
+    e.stopPropagation(); const LL = k2Edit(), G = LL.g[gi], cs = k2Cols(G[2]);
+    if (at.i != null) {
+      const row = cs.flat(), q = k2Parse(row[at.i]);
+      if (bt.dataset.t) { q.t = bt.dataset.t; q.a = +bt.dataset.ar; row[at.i] = k2Code(q); }
+      else if (bt.dataset.x === 'del') { if (row.length > 1) row.splice(at.i, 1); }
+      else if (bt.dataset.x === 'ins') row.splice(at.i, 0, row[at.i]);
+      else if (bt.dataset.x === 'dup') row.splice(at.i + 1, 0, row[at.i]);
+      G[2] = row.join(' ');
+    } else { const q = k2Parse(cs[at.c][at.j]); q.t = bt.dataset.t; q.a = +bt.dataset.ar; cs[at.c][at.j] = k2Code(q); G[2] = cs.map(c => c.join(' ')).join('|'); }
+    closeIPick(); k2Changed();
+  });
+}
+$('k2Add').onclick = () => {
+  const k = $('k2AddKind').value, L = k2Edit(), fire = N <= 2 ? 6 : N <= 15 ? 4.5 : N <= 34 ? 3 : 2;
+  const p = k === 'C' ? [1, 1, fire, 0, 0] : k === 'R' ? [1, 1, 1, 1, fire] : k === 'K' ? [1, 1, fire, 0] : [0, 0];
+  const u = k === 'C' ? Array(8).fill('f').join(' ') : k === 'R' ? Array(8).fill('f').join(' ') : k === 'K' ? Array(5).fill('f').join(' ') : [0, 1, 2, 3].map(() => 'f f f').join('|');
+  L.g.push([k, p, u]); k2Changed();
+};
+$('k2Restore').onclick = async () => { if (!k2Data.levels[N]) return; if (!await ask(`Usunąć zmiany poziomu ${N} i wrócić do planu?`)) return; delete k2Data.levels[N]; k2Save(); renderLvSel(); renderK2(); k2RenderMap(); };
+$('k2Prev').onclick = () => { if (!GW) return; try { GW.localStorage.setItem(K2_LS, JSON.stringify(k2Data)); } catch (e) { } GW.__galaxy.k2Start(N);   /* ramka gry ma osobną pamięć – przekazujemy zmiany */ toast('Podgląd w okienku z prawej (bez sterowania).'); };
+$('k2Play').onclick = () => window.open('game.html?k2=' + N, '_blank');
+// --- eksport, import, wysyłka ---
+$('bExportK').onclick = async () => {
+  const n = Object.keys(k2Data.levels).length; if (!n) { toast('Brak zmian – wszystkie poziomy są z planu.'); return; }
+  const out = { mode: 'k2', v: GW.__galaxy.CFG.version, exported: new Date().toISOString(), levels: k2Data.levels };
+  const data = JSON.stringify(out, null, 1), filename = 'kampania2_' + new Date().toISOString().slice(0, 10) + '.json';
+  let dl = null; try { dl = window.claude && claude.use ? await claude.use('downloads') : null; } catch (e) { }
+  if (dl) { try { await dl.save({ filename, data }); } catch (e) { toast('Nie zapisano pliku.'); } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = filename; a.click();
+};
+$('bImportK').onclick = () => $('fImportK').click();
+$('fImportK').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); if (d.mode !== 'k2' || !d.levels) throw 0;
+    const n = Object.keys(d.levels).length;
+    if (Object.keys(k2Data.levels).length && !await ask(`Wczytać ${plPoz(n)} z pliku? Zastąpią one Twoje obecne zmiany Kampanii 2.`)) { e.target.value = ''; return; }
+    k2Data = { levels: d.levels }; k2Save(); renderAll(); toast(`Wczytano ${plPoz(n)} Kampanii 2.`);
+  } catch (err) { toast('To nie jest plik Kampanii 2.'); }
+  e.target.value = '';
+};
+$('bSendK').onclick = async () => {
+  const ids = Object.keys(k2Data.levels).map(Number).sort((a, b) => a - b); if (!ids.length) { toast('Brak zmian do wysłania.'); return; }
+  const nick = (JSON.parse(localStorage.getItem('galaxy_tele') || '{}').nick || '').trim() || 'anonim';
+  const note = await ask(`Kampania 2 – zmienione: ${plPoz(ids.length)}. Krótki komentarz do autora (opcjonalnie):`, { input: '', ok: 'Wyślij' });
+  if (note === undefined || note === null) return;
+  const G = GW.__galaxy, levels = {}; for (const n of ids) levels[n] = k2Data.levels[n];
+  const rec = { app: 'galaxy-editor', mode: 'k2', nick: nick.slice(0, 16), name: 'Kampania 2', note: note || '', v: G.CFG.version, changed: ids, levels, ts: Date.now() };
+  try { await fetch(G.CFG.teleUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(rec) }); toast('Wysłano. Dziękujemy!'); }
+  catch (err) { toast('Nie udało się wysłać – sprawdź internet albo użyj „Eksport”.'); }
+};
+
 // ---------------- start ----------------
 (async () => {
   $('grid').innerHTML = '<div class="muted">Wczytywanie gry i kampanii…</div>';
   renderUpg();
   await initGame();
-  await loadCamps(); await infLoadDb();
+  await loadCamps(); await infLoadDb(); await k2LoadDb();
   gameReady = true; $('testState').textContent = 'Gotowy do testu.';
   if (!db) $('bSend').style.display = '';
   renderAll();
