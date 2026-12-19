@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.117.7',
+  version: 'v0.117.8',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -1175,6 +1175,7 @@ function k2Start(level) {
   fitCanvas(); computeLayout(); INF = false;
   TEST_NEXT = { unit: 'k2', level };
   newGame(level);
+  g.startT = CFG.startRampGame;                 // v0.117.8: prototyp – bez rozpędzania czasu na starcie (akcja od razu)
   state = 'playing';
 }
 function k2Fighter(code, grp, i, j) {
@@ -1287,7 +1288,7 @@ function setupK2() {
       if (G.k === 'C' || G.k === 'S') enter.push(f);
     }));
   }
-  g.k2 = { groups, score: D.s };
+  g.k2 = { groups, score: D.s, flowOnly: groups.every(G => G.k === 'R' || G.k === 'K') };
   g.fighters = fighters; g.N0 = fighters.length;
   for (const f of fighters) { [f.x, f.y] = k2Pos(f); f.sx = f.x; f.sy = f.y; }
   g.dir = 1; g.wavePhase = 0; g.step = 0; g.salvoT = 1e9; g.shotQueue = []; g.shotGapT = 0; g.diveT = 0;
@@ -2874,7 +2875,7 @@ function update(dt) {
 
   // Strzały gracza
   // Strzelanie tylko, gdy eskadra stoi na miejscach (nie w czasie wlotu ani aury końca poziomu)
-  const canFire = !P.levelAura && !g.transition && (g.formationActive || g.regrouping);
+  const canFire = !P.levelAura && !g.transition && (g.formationActive || g.regrouping || (g.k2 && g.k2.flowOnly));   // v0.117.8: Kampania 2 – same rzędy/kolumny: statek strzela od razu
   if ((g.fullArm || g.rockets) && P.state === 'alive' && canFire) {       // v0.44.0: działka rakietowe – na zmianę lewe i prawe; v0.48.0: także z kapsuły
     g.rocketT = (g.rocketT ?? 0.5) - dt;
     if (g.rocketT <= 0) {
@@ -6080,7 +6081,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.117.7 · 2026-12-19", "items": ["Kampania 2 (prototyp): rzędy i kolumny strzelają od razu, gdy tylko wlecą na planszę – nie czekają, aż koła i eskadry zajmą miejsca (one nie mają swoich miejsc)."]}, {"v": "v0.117.6 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 4: w środku koła eskadra 3 × 3 (przedni rząd – strzelcy), koło mniejsze (17 myśliwców), żeby trudność trzymała się planu.", "Strzały nie spadają już falami: każda grupa strzela pojedynczo, w nieregularnych odstępach – tyle samo pocisków, ale rozłożonych w czasie. Strzelcy i inne typy też strzelają mniej rytmicznie."]}, {"v": "v0.117.5 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 4: wielkie koło z 18 myśliwców, a w jego środku eskadra 4 × 4 z przednim rzędem strzelców. Koło obraca się, a całość jeździ od brzegu do brzegu i faluje."]}, {"v": "v0.117.4 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 1: koła kręcą się szybciej.", "Eskadra standard zawsze w pełnych rzędach – bez pojedynczych myśliwców wystających u góry (poziom 2: 5 × 3).", "Myśliwce strzelają częściej: każda grupa strzela od pierwszego poziomu, salwy są częstsze, a większa grupa wystrzeliwuje w salwie kilka pocisków (do 4)."]}, {"v": "v0.117.3 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 1: w środku koła z 9 myśliwców kręci się mniejsze koło z 5, w przeciwną stronę.", "Rzędy na wszystkich poziomach krążą – wylatują za planszę i wracają z tej samej strony, aż zestrzelisz wszystkie myśliwce."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.117.8 · 2026-12-19", "items": ["Kampania 2 (prototyp): na planszach z samymi rzędami lub kolumnami statek strzela od razu – nie czeka, aż wrogowie „zajmą miejsca” (one nie mają swoich miejsc).", "Po wybraniu poziomu prototypu gra rusza od razu z pełną prędkością (bez kilkusekundowego rozpędzania na starcie)."]}, {"v": "v0.117.7 · 2026-12-19", "items": ["Kampania 2 (prototyp): rzędy i kolumny strzelają od razu, gdy tylko wlecą na planszę – nie czekają, aż koła i eskadry zajmą miejsca (one nie mają swoich miejsc)."]}, {"v": "v0.117.6 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 4: w środku koła eskadra 3 × 3 (przedni rząd – strzelcy), koło mniejsze (17 myśliwców), żeby trudność trzymała się planu.", "Strzały nie spadają już falami: każda grupa strzela pojedynczo, w nieregularnych odstępach – tyle samo pocisków, ale rozłożonych w czasie. Strzelcy i inne typy też strzelają mniej rytmicznie."]}, {"v": "v0.117.5 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 4: wielkie koło z 18 myśliwców, a w jego środku eskadra 4 × 4 z przednim rzędem strzelców. Koło obraca się, a całość jeździ od brzegu do brzegu i faluje."]}, {"v": "v0.117.4 · 2026-12-19", "items": ["Kampania 2 (prototyp), poziom 1: koła kręcą się szybciej.", "Eskadra standard zawsze w pełnych rzędach – bez pojedynczych myśliwców wystających u góry (poziom 2: 5 × 3).", "Myśliwce strzelają częściej: każda grupa strzela od pierwszego poziomu, salwy są częstsze, a większa grupa wystrzeliwuje w salwie kilka pocisków (do 4)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
