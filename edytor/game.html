@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.119.0',
+  version: 'v0.119.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -910,6 +910,8 @@ if (checkpoint > 1 && cpScores[checkpoint] == null) { cpScores[checkpoint] = che
 const CP_LEVELS = [11, 21, 31, 41];
 // v0.93.0: Nieskończoność – osobny zapis „Kontynuuj” i punkty startu co 10 poziomów (11, 21, 31…; wynik z początku poziomu, ostatni raz)
 let infResume = loadJSON('galaxy_inf_resume', null), infCp = loadJSON('galaxy_inf_cp', {});
+let k2Resume = loadJSON('galaxy_k2_resume', null);                // v0.119.1: Kampania 2 – zapis do „Kontynuuj”
+let lastMode = loadJSON('galaxy_last_mode', null);               // v0.119.1: ostatnia gra – 'c' Kampania 1, 'i' Nieskończoność, 'k2' Kampania 2 („Kontynuuj” tylko dla niej)
 const INF_CP_EVERY = 10;
 const infCpLevels = () => Object.keys(infCp).map(Number).filter(l => l > 1).sort((a, b) => a - b);
 // v0.91.0: kampania ma tylko 50 poziomów i ostatnią falę (51) – zapisy spoza niej (dawny tryb „dotychczasowa”) są usuwane
@@ -1882,7 +1884,8 @@ function regroup() {
 function startGame(level, resume = null, inf = false, k2 = false) {   // v0.119.0: k2 – Kampania 2
   if (L) pageShiftSync();                                     // v0.98.3: ramka gry na swoim miejscu (po podstronie w ramce)
   SFX.newTrack(!inf);                                         // v0.101.0: losowy utwór na start gry (Nieskończoność – jeden po drugim)
-  INF = !!inf; CAMP2 = !!k2 && !inf;                          // v0.89.0: Nieskończoność – osobna gra; v0.93.0: z kontynuacją i punktami startu
+  INF = !!inf; CAMP2 = !!k2 && !inf;                          // v0.89.0
+  if (START_LEVEL === 1) { lastMode = INF ? 'i' : CAMP2 ? 'k2' : 'c'; saveJSON('galaxy_last_mode', lastMode); }   // v0.119.1: „Kontynuuj” – tylko ostatnia gra: Nieskończoność – osobna gra; v0.93.0: z kontynuacją i punktami startu
   achGame = []; achGroup = null; endSum = false;              // v0.97.0
   TRAIN_NOW = null; trainOpen = null;
   boardOpen = false; statsOpen = false; achOpen = false; hint = null; menuReset();
@@ -1893,7 +1896,7 @@ function startGame(level, resume = null, inf = false, k2 = false) {   // v0.119.
   g.gid = Date.now().toString(36); g.startLevel = g.level;   // v0.45.0: dane testowe – numer gry
   g.cpStart = START_LEVEL === 1 && level > 1 && (resume ? !!resume.cp : true);   // v0.71.0: gra od poziomu (punkt kontynuacji) – bez rankingu świata
   // kontynuacja po bossie: start z zapamiętanym wynikiem; progi dodatkowych statków przesunięte bez przyznawania statków
-  if (START_LEVEL === 1 && level > 1 && !k2 && (resume || (INF ? infCp[level] != null : level <= checkpoint))) {
+  if (START_LEVEL === 1 && level > 1 && (resume || (!k2 && (INF ? infCp[level] != null : level <= checkpoint)))) {   // v0.119.1: Kampania 2 – tylko z zapisu kontynuacji
     const sc = resume ? resume.score : INF ? infCp[level] : cpScore(level);       // v0.46.0: wynik dla wybranego poziomu (albo z zapisu kontynuacji)
     g.score = sc; ST().startScore = sc; ST().startLevel = level;   // v0.39.2: statystyki – wynik, z którym zaczęto
     if (resume && resume.ex) [g.extraLeft, g.extraNeed, g.extraGap] = resume.ex;   // v0.51.2: licznik nowego statku z zapisu (mógł stać przy pełnym zapasie)
@@ -1920,7 +1923,13 @@ function endGame() {
     let ib = 0; try { ib = +localStorage.getItem('galaxy_inf_best') || 0; } catch (e) { } const nr = g.score > ib && !g.test; if (nr) { ib = g.score; try { localStorage.setItem('galaxy_inf_best', String(ib)); } catch (e) { } }
     endInfo = { level: g.level, score: g.score, newRecord: nr, inf: true, best: ib }; if (!g.test) { saveGameStats(); FB.game(g.score, g.level, true, true); } achGameEnd(); endSteps(); state = 'end'; endShownAt = performance.now(); return; }   // v0.90.4: Nieskończoność – własny najlepszy wynik, bez kampanijnego „Od poziomu”   // v0.89.0: Nieskończoność – na razie bez rankingu i statystyk
   if (g && g.train) { trainEnd(!!g.trainDone); return; }
-  if (g && g.k2c) { flushPool(); endInfo = { level: g.level, score: g.score, newRecord: false, complete: !!g.campaignDone, k2: true }; saveGameStats(); endSteps(); state = 'end'; endShownAt = performance.now(); return; }   // v0.119.0: Kampania 2 – bez rekordów i rankingu Kampanii 1, bez czyszczenia jej „Kontynuuj”   // v0.55.0: trening – własny ekran wyniku                         // v0.30.0: tylko raz (wynik zapisuje się do „Twoich”)
+  if (g && g.k2c) {                                          // v0.119.0: Kampania 2 – osobne wyniki, ranking i „Kontynuuj”; v0.119.1
+    clearResume('k2'); teleLevelEnd('gameover'); flushPool();
+    let kb = 0; try { kb = +localStorage.getItem('galaxy_k2_best') || 0; } catch (e) { } const nr = g.score > kb; if (nr) try { localStorage.setItem('galaxy_k2_best', String(g.score)); } catch (e) { }
+    const lv = g.campaignDone ? 51 : Math.min(g.level, 50), gp = !!g.gamePrem || PREM_KEYS.some(k => k !== 'skin3d' && upgOn(k));
+    endInfo = { level: g.level, score: g.score, newRecord: nr, complete: !!g.campaignDone, k2: true };
+    recordScore(g.score, lv, 'k2'); saveGameStats(); if (!g.cpStart) FB.game(g.score, lv, gp, 'k2');
+    endSteps(); state = 'end'; endShownAt = performance.now(); return; }   // v0.55.0: trening – własny ekran wyniku                         // v0.30.0: tylko raz (wynik zapisuje się do „Twoich”)
   clearResume();                                             // v0.46.0: po końcu gry „Kontynuuj” znika
   teleLevelEnd('gameover');                                  // v0.45.0
   flushPool();                                              // niepodliczone bonusy poziomu wliczają się do wyniku
@@ -2655,13 +2664,13 @@ function updateDive(f, dt) {
 }
 
 function saveResume() {                                     // v0.46.0: zapis na starcie poziomu (do „Kontynuuj”)
-  if (!g || g.test || g.train || g.k2c || START_LEVEL > 1) return;   /* v0.119.0: K2 – bez „Kontynuuj” */
+  if (!g || g.test || g.train || START_LEVEL > 1) return;
   if (INF && g.level > 1 && (g.level - 1) % INF_CP_EVERY === 0) { infCp[g.level] = g.score; saveJSON('galaxy_inf_cp', infCp); }   // v0.93.0: punkt startu Nieskończoności
   const rs = { level: g.level, score: g.score, reserve: g.reserve, ex: [g.extraLeft, g.extraNeed, g.extraGap], pods: g.pods ? { ...g.pods } : null, rapid: g.rapid || 0,
     rapidSlots: g.rapidSlots || CFG.rapidSlotsBase, shrunk: !!g.shrunk, full: !!g.fullArm, rapidGuard: g.rapidGuard || 0, rockets: !!g.rockets, gp: !!g.gamePrem, cp: !!g.cpStart, bomb: g.bombCharge || 0, aura: g.pAuraCharge || 0, mode: DIFF_MODE, v: CFG.version, inf: INF };
-  if (INF) { infResume = rs; saveJSON('galaxy_inf_resume', rs); } else { resumeSave = rs; saveJSON('galaxy_resume', rs); }   // v0.93.0: osobny zapis dla Nieskończoności
+  if (INF) { infResume = rs; saveJSON('galaxy_inf_resume', rs); } else if (g.k2c) { k2Resume = rs; saveJSON('galaxy_k2_resume', rs); } else { resumeSave = rs; saveJSON('galaxy_resume', rs); }   // v0.119.1: Kampania 2 – osobny zapis   // v0.93.0: osobny zapis dla Nieskończoności
 }
-function clearResume(inf) { if (inf) { infResume = null; saveJSON('galaxy_inf_resume', null); } else { resumeSave = null; saveJSON('galaxy_resume', null); } }
+function clearResume(inf) { if (inf === 'k2') { k2Resume = null; saveJSON('galaxy_k2_resume', null); return; } if (inf) { infResume = null; saveJSON('galaxy_inf_resume', null); } else { resumeSave = null; saveJSON('galaxy_resume', null); } }
 function update(dt) {
   if (!g.test && g.resumeLv !== g.level && !g.complete) { g.resumeLv = g.level; saveResume(); }
   if (!g.transition) campCatSample();                      // v0.61.0: kategoria wyposażenia w tym poziomie (rekordy z kampanii)
@@ -5491,8 +5500,10 @@ function menuItemsFor(key, live) {                                // v0.76.0: po
   else if (key === 'wyniki') it.push({ key: 'go:wyniki', lvl: 1, label: Tx('menu.board') }, { key: 'go:ach', lvl: 1, label: Tx('menu.ach'), info: achInfo() });
   else if (key === 'graj') {
     const sub2 = live && sub === 'from' ? menu.sub2 : null, infOk = !infLock();   // v0.93.0: „Kontynuuj” mówi, czego to kontynuacja; „Start od poziomu” → Kampania / Nieskończoność → poziomy
-    if (resumeSave && START_LEVEL === 1) it.push({ key: 'cont', lvl: 1, label: Tx('menu.cont'), info: Tx('menu.contInfo', { m: Tx('bd.campaign'), n: resumeSave.level, s: fmtPts(resumeSave.score) }) });
-    if (infResume && infOk && START_LEVEL === 1) it.push({ key: 'contI', lvl: 1, label: Tx('menu.cont'), info: Tx('menu.contInfo', { m: Tx('bd.infinity'), n: infResume.level, s: fmtPts(infResume.score) }) });
+    const lm = m => lastMode == null || lastMode === m;          // v0.119.1: „Kontynuuj” tylko ostatniej gry (stare zapisy bez znacznika – jak dotąd)
+    if (resumeSave && lm('c') && START_LEVEL === 1) it.push({ key: 'cont', lvl: 1, label: Tx('menu.cont'), info: Tx('menu.contInfo', { m: Tx('camp.k1'), n: resumeSave.level, s: fmtPts(resumeSave.score) }) });
+    if (k2Resume && lm('k2') && START_LEVEL === 1) it.push({ key: 'contK2', lvl: 1, label: Tx('menu.cont'), info: Tx('menu.contInfo', { m: Tx('camp.k2'), n: k2Resume.level, s: fmtPts(k2Resume.score) }) });
+    if (infResume && infOk && lm('i') && START_LEVEL === 1) it.push({ key: 'contI', lvl: 1, label: Tx('menu.cont'), info: Tx('menu.contInfo', { m: Tx('bd.infinity'), n: infResume.level, s: fmtPts(infResume.score) }) });
     it.push({ key: 'newg', lvl: 1, label: Tx('end.newGame'), kids: true });   // v0.92.0: Nowa gra → Kampania / Nieskończoność
     if (sub === 'newg') { it.push({ key: 'new', lvl: 2, label: Tx('camp.k1'), info: Tx('camp.first'), par: 'newg' }, { key: 'newK2', lvl: 2, label: Tx('camp.k2'), par: 'newg' });   // v0.119.0: dwie kampanie
       const lk = infLock(), ib = infBest(); it.push({ key: 'inf', lvl: 2, label: Tx('bd.infinity'), par: 'newg', info: lk ? Tx(lk) : ib > 0 ? Tx('menu.infBest', { s: fmtPts(ib) }) : null }); }   // v0.94.0: rekord Nieskończoności
@@ -5736,6 +5747,7 @@ function menuTap(p) {
   if (m.key === 'settings') { settingsOpen = true; return; }
   if (m.key === 'cont') { startGame(resumeSave.level, resumeSave); return; }   // v0.96.4: Kontynuuj – bez zakupów (tylko Start od poziomu)
   if (m.key === 'contI') { startGame(infResume.level, infResume, true); return; }   // v0.93.0
+  if (m.key === 'contK2') { startGame(k2Resume.level, k2Resume, false, true); return; }   // v0.119.1
   if (m.key === 'new') { if (tutShouldAsk()) { tutAsk = { t0: performance.now() }; return; } startGame(1); return; }   // v0.115.0: przed pierwszą grą – pytanie o samouczek
   if (m.key === 'tut') { tutStart(); return; }   // v0.115.0
   if (m.key === 'newK2') { startGame(1, null, false, true); return; }   // v0.119.0: Kampania 2
@@ -6203,7 +6215,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.119.0 · 2026-12-20", "items": ["Nowa gra → Kampania 1 (Pierwsza Inwazja) albo Kampania 2. Kampania 2 to zwykła gra (statki, kapsuły, bonusy), na razie bez „Kontynuuj”, rekordów, rankingów i osiągnięć – nie rusza zapisów Kampanii 1. Bossy Kampanii 2 dojdą później.", "Wersja robocza: Start od poziomu → Kampania 2 → dowolny poziom 1–50. Dawne wejście „Kampania 2 · prototyp” zniknęło z menu.", "Trening ma zakładki Kampania 1 i Kampania 2. Widać wszystkie poziomy, a zagrać można w te, do których się doszło (w każdej kampanii osobno). Kampania 2 pokazuje miniatury swoich układów i Twoje rekordy (bez rekordów świata)."]}, {"v": "v0.118.3 · 2026-12-20", "items": ["Kampania 2 (prototyp), poziom 7: poprawiona plansza Piotra – dolny rząd dużych myśliwców bez pancerza."]}, {"v": "v0.118.2 · 2026-12-20", "items": ["Kampania 2 (prototyp): poziomy 3, 5, 6, 7, 8 i 9 ułożone przez Piotra w edytorze (m.in. eskadry ze strzelcami na przemian, duże myśliwce w rzędach, trzy koła na poziomie 9)."]}, {"v": "v0.118.1 · 2026-12-20", "items": ["Kampania 2 (prototyp), poziom 50: plansza ułożona przez Piotra w edytorze – dwa koła, eskadra 4 × 4 (snajperzy, nurkowie, kasetowi, medycy, ukośnicy), dwa rzędy (pancerne myśliwce oraz strzelcy z rakietowcami) i trzy kolumny (z 1, 2 i 3 paskami); wycena 220,9."]}, {"v": "v0.118.0 · 2026-12-20", "items": ["Edytor poziomów: nowy tryb „Kampania 2 (prototyp)” – edycja 50 plansz z układami: dodawanie, usuwanie i kolejność grup (koło, rząd, kolumna, eskadra standard), ich ustawienia (kierunek, prędkość, ostrzał, odstęp, powrót, koło w kole, eskadra w kole, ruch koła, kolumna przy ramce, utrudnienia), skład myśliwców (typ, pancerność, wielkość grupy, liczba, kolumny i rzędy).", "Wycena trudności liczy się na bieżąco (z celem z planu), mapa trudności pokazuje wszystkie 50 poziomów, a ostrzeżenia przypominają ustalone zasady (medyk, tarczownik, pełne rzędy, jedna wielkość w grupie).", "Zmiany zapisują się same; „Podgląd” pokazuje planszę w okienku edytora, „Zagraj” otwiera grę w nowej karcie od razu na tym poziomie – z Twoimi zmianami (także w menu Graj → Kampania 2 w wersji roboczej). Eksport, Import i Wyślij – jak w kampanii."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.119.1 · 2026-12-20", "items": ["„Kontynuuj” dotyczy tylko ostatniej gry – Kampanii 1, Kampanii 2 albo Nieskończoności (tej, w którą grałeś ostatnio), o ile nie skończyła się utratą ostatniego statku.", "Kampania 2 zapisuje „Kontynuuj”, ma własne „Twoje” wyniki i własny ranking świata (zakładki w Wynikach: Kampania 1, Kampania 2, Nieskończoność). Kampania 2 wysyła też dane testowe do kalibracji trudności."]}, {"v": "v0.119.0 · 2026-12-20", "items": ["Nowa gra → Kampania 1 (Pierwsza Inwazja) albo Kampania 2. Kampania 2 to zwykła gra (statki, kapsuły, bonusy), na razie bez „Kontynuuj”, rekordów, rankingów i osiągnięć – nie rusza zapisów Kampanii 1. Bossy Kampanii 2 dojdą później.", "Wersja robocza: Start od poziomu → Kampania 2 → dowolny poziom 1–50. Dawne wejście „Kampania 2 · prototyp” zniknęło z menu.", "Trening ma zakładki Kampania 1 i Kampania 2. Widać wszystkie poziomy, a zagrać można w te, do których się doszło (w każdej kampanii osobno). Kampania 2 pokazuje miniatury swoich układów i Twoje rekordy (bez rekordów świata)."]}, {"v": "v0.118.3 · 2026-12-20", "items": ["Kampania 2 (prototyp), poziom 7: poprawiona plansza Piotra – dolny rząd dużych myśliwców bez pancerza."]}, {"v": "v0.118.2 · 2026-12-20", "items": ["Kampania 2 (prototyp): poziomy 3, 5, 6, 7, 8 i 9 ułożone przez Piotra w edytorze (m.in. eskadry ze strzelcami na przemian, duże myśliwce w rzędach, trzy koła na poziomie 9)."]}, {"v": "v0.118.1 · 2026-12-20", "items": ["Kampania 2 (prototyp), poziom 50: plansza ułożona przez Piotra w edytorze – dwa koła, eskadra 4 × 4 (snajperzy, nurkowie, kasetowi, medycy, ukośnicy), dwa rzędy (pancerne myśliwce oraz strzelcy z rakietowcami) i trzy kolumny (z 1, 2 i 3 paskami); wycena 220,9."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -6348,7 +6360,7 @@ const TELE = (() => {
 const teleEquip = () => ({ pods: (hasPod('left') ? 1 : 0) + (hasPod('right') ? 1 : 0), podArmor: Math.max(0, podLv('left') - 1) + Math.max(0, podLv('right') - 1), rapid: Math.round((g.rapid || 0) * 100), guard: Math.round(rapidGuardNow() * 100), rockets: !!g.rockets, bomb: Math.round((g.bombCharge || 0) * 100), aura: Math.round((g.pAuraCharge || 0) * 100), auraOn: pAuraOn(), shrunk: !!g.shrunk, full: !!g.fullArm });
 function teleLevelStart() {
   if (g) { g.lvLost = false; g.firstN = 0; g.firstOk = true; g.lastKillT = null; g.lvNear = 0; g.podLostLv = false; g.sqStart = !!(g.pods && g.pods.left > 0 && g.pods.right > 0); }   // v0.77.0: uniki, skrzydłowi   // v0.72.0: osiągnięcia – poziom bez utraty statku; v0.73.1: kolejność zestrzeleń
-  if (!g || g.test || g.k2c) return;                         // v0.119.0: dane testowe Kampanii 2 – później
+  if (!g || g.test) return;
   g.tl = { level: g.level, t: 0, deaths: [], score0: g.score, sent: false, ships0: g.reserve + 1, shots: 0, hits: 0, frames: 0, rt: 0, hints: [], away: false,
     equip: teleEquip() };
   g.tl.ship = { t0: 0, eq: g.tl.equip };
@@ -6367,7 +6379,7 @@ function teleLevelEnd(outcome) {
 }
 function teleRec(outcome) {
   const T = g.tl, B = g.boss;
-  return { gid: g.gid, mode: g.train ? 'trening_' + g.train.cat : DIFF_MODE, ttime: T.trainTime, start: g.startLevel, level: T.level, outcome, time: Math.round(T.t * 10) / 10,
+  return { gid: g.gid, mode: (g.k2c ? 'k2_' : '') + (g.train ? 'trening_' + g.train.cat : g.k2c ? 'kampania' : DIFF_MODE), k2pkt: g.k2c && g.k2 ? g.k2.score : undefined,   /* v0.119.1: Kampania 2 – tryb i wycena poziomu */ ttime: T.trainTime, start: g.startLevel, level: T.level, outcome, time: Math.round(T.t * 10) / 10,
     lost: T.deaths.length, deaths: T.deaths.slice(0, 60), equip: T.equip, equipEnd: teleEquip(), pts: g.score - T.score0, score: g.score, boss: !!B,
     ships0: T.ships0, ships1: (g.reserve || 0) + (g.player && (g.player.state === 'alive' || g.player.state === 'arriving') ? 1 : 0),        // v0.45.1: zapas statków na starcie / końcu
     shots: T.shots, hits: T.hits, acc: T.shots ? Math.round(100 * T.hits / T.shots) : null,             // celność gracza
@@ -6450,7 +6462,7 @@ const FB = (() => {
     // koniec gry w kampanii: każda gra + najlepszy wynik + najdalszy poziom
     game(score, level, prem, inf) {
       if (!on() || !(score > 0)) return;
-      if (inf) { bg((async () => { await token(); await add('games_inf', { uid: au.uid, nick: nick(), s: score, l: level, ts: Date.now(), v: CFG.version, r: myRank() }); for (const k in cache) if (/^board/.test(k)) delete cache[k]; })()); return; }   // v0.94.0: Nieskończoność – osobna kolekcja
+      if (inf) { bg((async () => { await token(); await add(inf === 'k2' ? 'games_k2' : 'games_inf', { uid: au.uid, nick: nick(), s: score, l: level, ts: Date.now(), v: CFG.version, r: myRank() }); for (const k in cache) if (/^board/.test(k)) delete cache[k]; })()); return; }   // v0.94.0: Nieskończoność – osobna kolekcja
       bg((async () => {
         await token(); const u = au.uid, ts = Date.now(), n = nick(), sx = prem ? '_p' : '_b', r = myRank();   // v0.72.6: szarża gracza w każdym wpisie
         await add('games', { uid: u, nick: n, s: score, l: level, p: !!prem, ts, v: CFG.version, r });
@@ -6531,14 +6543,14 @@ const FB = (() => {
     // v0.100.0: ranking świata stronami – paczki po 200 gier (offset), lista przewijana; jeden wpis na gracza liczony z wszystkich wczytanych gier
     feed(metric, period, cat = 0, inf = false) {
       if (!on()) return null;
-      const key = `${metric}_${period}_${cat}_${inf ? 1 : 0}`; let F = FEEDS[key];
+      const key = `${metric}_${period}_${cat}_${inf || 0}`; let F = FEEDS[key];
       if (!F || (!F.loading && Date.now() - F.at > 120e3)) F = FEEDS[key] = { key, metric, period, cat, inf, at: Date.now(), games: [], raw: 0, done: false, loading: false, err: false, rows: [] };
       if (!F.raw && !F.done && !F.loading) this.feedMore(F);
       return F;
     },
     async feedMore(F) {
       if (F.loading || F.done) return; F.loading = true;
-      const { metric, period, cat, inf } = F, by = metric ? 'l' : 's', th = metric ? 's' : 'l', PAGE = 200, coll = inf ? 'games_inf' : 'games';
+      const { metric, period, cat, inf } = F, by = metric ? 'l' : 's', th = metric ? 's' : 'l', PAGE = 200, coll = inf === 'k2' ? 'games_k2' : inf ? 'games_inf' : 'games';   /* v0.119.1: Kampania 2 */
       const okCat = r => inf || !cat || (cat === 1 ? r.p === true : r.p !== true);
       try {
         await token();
@@ -7302,6 +7314,7 @@ function quitToMenu() {
   teleLevelEnd('quit');
   if (g.train) { TRAIN_NOW = null; paused = false; quitArmedAt = -1e9; boardOpen = false; statsOpen = false; hint = null; state = 'start'; menuReset(); trainOpen = 'setup'; return; }   // v0.55.0: trening – bez wyniku i statystyk, powrót do ustawień                                      // v0.45.0
   flushPool();
+  if (g.k2c && !g.test) { recordScore(g.score, g.level, 'k2'); saveGameStats(); paused = false; quitArmedAt = -1e9; boardOpen = false; statsOpen = false; hint = null; state = 'start'; return; }   // v0.119.1: Kampania 2
   if (INF) { if (!g.test) { recordScore(g.score, g.level, true); if (g.score > infBest()) try { localStorage.setItem('galaxy_inf_best', String(g.score)); } catch (e) { } saveGameStats(); }   // v0.94.0: przerwana gra też do „Twoich” i statystyk
     INF = false; paused = false; quitArmedAt = -1e9; boardOpen = false; statsOpen = false; hint = null; state = 'start'; return; }   // v0.89.0
   if (g.score > best && !g.test) { best = g.score; saveBest(best); }
@@ -8323,10 +8336,11 @@ function openStats(tab) { statsOpen = true; statsTab = tab; statsMode = lastStat
 // ---------- v0.30.0: tablica wyników (mockup „Tablica wyników (propozycja)”, decyzja 133) ----------
 // Twoje: 10 najlepszych gier zapisanych w przeglądarce/telefonie. Świat i Znajomi: w prototypie PRZYKŁADOWE dane –
 // w wersji na Androida z Google Play Games (okresy dziś / tydzień / zawsze; bez rankingu kraju). Infiniti: tryb jeszcze nie istnieje.
-const SCORES_KEY = 'galaxy_scores', SCORES_MAX = 10, INF_SCORES_KEY = 'galaxy_inf_scores';   // v0.94.0: Nieskończoność – osobne „Twoje”
+const SCORES_KEY = 'galaxy_scores', SCORES_MAX = 10, INF_SCORES_KEY = 'galaxy_inf_scores', K2_SCORES_KEY = 'galaxy_k2_scores';   // v0.119.1: Kampania 2 – osobne „Twoje”
+const scoresKey = m => m === 'k2' ? K2_SCORES_KEY : m ? INF_SCORES_KEY : SCORES_KEY;   // v0.94.0: Nieskończoność – osobne „Twoje”
 const infBest = () => { try { return +localStorage.getItem('galaxy_inf_best') || 0; } catch (e) { return 0; } };
 function loadScores(inf) {
-  let a = []; try { a = JSON.parse(localStorage.getItem(inf ? INF_SCORES_KEY : SCORES_KEY) || '[]'); } catch (e) { }
+  let a = []; try { a = JSON.parse(localStorage.getItem(scoresKey(inf)) || '[]'); } catch (e) { }
   if (!Array.isArray(a)) a = [];
   if (!a.length && !inf && best > 0) a = [{ s: best, l: null, t: null }];   // rekord sprzed v0.30.0 (bez daty i poziomu)
   if (!a.length && inf && infBest() > 0) a = [{ s: infBest(), l: null, t: null }];   // v0.94.0: rekord Nieskończoności sprzed listy
@@ -8336,7 +8350,7 @@ function recordScore(score, level, inf) {
   if (!(score > 0)) return;
   const a = loadScores(inf); a.push({ s: score, l: level, t: Date.now() });
   a.sort((x, y) => y.s - x.s || (y.t || 0) - (x.t || 0));
-  try { localStorage.setItem(inf ? INF_SCORES_KEY : SCORES_KEY, JSON.stringify(a.slice(0, SCORES_MAX))); } catch (e) { }
+  try { localStorage.setItem(scoresKey(inf), JSON.stringify(a.slice(0, SCORES_MAX))); } catch (e) { }
 }
 let boardOpen = false;
 const board = { mode: 0, scope: 0, metric: 0, period: 2, cat: 0 };
@@ -8351,15 +8365,16 @@ const BOARD = (() => {
     return loadScores().filter(e => per === 2 || (e.t && now - e.t < lim)).reduce((m, e) => (!m || e.s > m.s ? e : m), null); };
   function list() {                                           // wiersze: { rank, name, a, b, me }
     const { mode, scope, metric, period } = board, k = PER[period];
-    if (scope === 2) return loadScores(mode === 1).map((e, i) => ({ rank: i + 1, name: e.t ? fmtDate(e.t) : '—', a: e.s, b: e.l, me: false, date: true }));
+    const md = mode === 1 ? true : mode === 2 ? 'k2' : false;   // v0.119.1
+    if (scope === 2) return loadScores(md).map((e, i) => ({ rank: i + 1, name: e.t ? fmtDate(e.t) : '—', a: e.s, b: e.l, me: false, date: true }));
     if (scope === 0) {                                          // v0.66.0: Kampania – świat z Firebase; v0.94.0: także Nieskończoność
-      const F = FB.feed(metric, period, mode === 1 ? 0 : board.cat, mode === 1); if (!F) return { msg: Tx('bd.rankingSwiataRuszyPo') };
+      const F = FB.feed(metric, period, mode === 0 ? board.cat : 0, md); if (!F) return { msg: Tx('bd.rankingSwiataRuszyPo') };
       if (!F.rows.length) return { msg: F.err ? Tx('bd.brakPolaczeniaZRankingiem') : !F.done ? Tx('bd.wczytujeRanking') : Tx('bd.jeszczeNiktNieZagral') };
       const rows = F.rows.map(r => ({ rank: r.rank, name: r.name, a: r.a, b: r.b, me: r.uid === FB.uid, uid: r.uid, rk: r.rk }));
       rows.feed = F; rows.meX = F.me; return rows;                               // v0.100.0: cała wczytana lista (przewijana), doładowanie przy końcu
     }
     if (scope === 1) return { msg: Tx('bd.znajomiWkrotce') };
-    if (mode === 1) return { msg: Tx('bd.infSoon') };
+    if (mode !== 0) return { msg: Tx('bd.infSoon') };
     const inf = mode === 1, byLevel = inf && metric === 1;
     const base = scope === 0
       ? WORLD.map((n, i) => inf ? { name: n, s: Math.round(385210 * k * Math.pow(0.9, i)), l: Math.round(112 * k * Math.pow(0.95, i)) }
@@ -8400,8 +8415,8 @@ function drawBoardButton() {
   iconPath(r, [[10, 38], [26, 38], [26, 60], [10, 60]]); iconPath(r, [[28, 14], [44, 14], [44, 60], [28, 60]]); iconPath(r, [[46, 46], [62, 46], [62, 60], [46, 60]]);
 }
 const boardLayout = () => {                                      // v0.47.0: styl menu – zakładki-napisy, bez „Wróć”
-  const x0 = SX(), w = L.fw - 140, inf = board.mode === 1 || board.scope === 0, twoje = board.scope === 2;   // v0.66.0: Wynik / Level także w Kampanii (świat)
-  let y = PY() + 215; const L1 = textTabs(y, [Tx('bd.campaign'), Tx('bd.infinity')]); y += 72;
+  const x0 = SX(), w = L.fw - 140, inf = board.mode !== 0 || board.scope === 0, twoje = board.scope === 2;   // v0.66.0: Wynik / Level także w Kampanii (świat)
+  let y = PY() + 215; const L1 = textTabs(y, [Tx('camp.k1'), Tx('camp.k2'), Tx('bd.infinity')]); y += 72;   // v0.119.1: kolejność zakładek: K1, K2, Nieskończoność
   const L2 = textTabs(y, [Tx('bd.swiat'), Tx('bd.znajomi'), Tx('bd.twoje')]); y += 72;
   const metric = inf && !twoje ? textTabs(y, [Tx('bd.wynik'), Tx('bd.level')]) : null; if (metric) y += 72;   // v0.94.0: w „Twoje” bez Wynik / Level
   const period = twoje ? null : textTabs(y, [Tx('bd.dzis'), Tx('bd.tydzien'), Tx('bd.zawsze')]); if (!twoje) y += 72;
@@ -8420,7 +8435,7 @@ function drawSeg(rs, labels, act, size = 30) {
 function drawBoard() {
   const B = boardLayout(), M = CFG.colors.muted;
   drawScreenBg(); drawHeader(Tx('bd.title'));
-  drawTextTabs(B.L1, board.mode); drawTextTabs(B.L2, board.scope);
+  drawTextTabs(B.L1, [0, 2, 1][board.mode]); drawTextTabs(B.L2, board.scope);
   if (B.metric) drawTextTabs(B.metric, board.metric);
   if (B.period) drawTextTabs(B.period, board.period);
   if (B.cat) drawTextTabs(B.cat, board.cat);
@@ -8474,7 +8489,7 @@ function drawBoard() {
 function boardTap(p) {
   const B = boardLayout(), hit = rs => rs ? rs.findIndex(r => inRect(p, r)) : -1;
   let i;
-  if ((i = hit(B.L1)) >= 0) { board.mode = i; SFX.play('menu'); return; }
+  if ((i = hit(B.L1)) >= 0) { board.mode = [0, 2, 1][i]; SFX.play('menu'); return; }
   if ((i = hit(B.L2)) >= 0) { board.scope = i; SFX.play('menu'); return; }
   if ((i = hit(B.metric)) >= 0) { board.metric = i; SFX.play('menu'); return; }
   if ((i = hit(B.period)) >= 0) { board.period = i; SFX.play('menu'); return; }
@@ -8636,7 +8651,7 @@ window.addEventListener('keydown', e => {
   if (boardOpen) { if (e.code === 'Escape') boardOpen = false; return; }
   if (state === 'start' && menu.page) { if (e.code === 'Escape') menu.page = null; else if (e.code === 'ArrowDown') menu.scroll += 120; else if (e.code === 'ArrowUp') menu.scroll -= 120; return; }   // v0.46.0
   if (state === 'start' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { ringGo((ringFront() + (e.code === 'ArrowRight' ? 1 : -1) + MENU_TYPES.length) % MENU_TYPES.length); return; }   // v0.65.0
-  if (state === 'start' && (e.code === 'Space' || e.code === 'Enter')) { if (resumeSave && START_LEVEL === 1) startGame(resumeSave.level, resumeSave); else startGame(1); return; }
+  if (state === 'start' && (e.code === 'Space' || e.code === 'Enter')) { if (START_LEVEL === 1 && lastMode === 'k2' && k2Resume) startGame(k2Resume.level, k2Resume, false, true); else if (resumeSave && START_LEVEL === 1 && (lastMode == null || lastMode === 'c')) startGame(resumeSave.level, resumeSave); else startGame(1); return; }
   if ((e.code === 'KeyB' || e.code === 'KeyZ') && state === 'playing' && !paused && !hint) { bombLaunch(); return; }   // v0.85.0: Z
   if ((e.code === 'KeyA' || e.code === 'KeyX') && state === 'playing' && !paused && !hint) { pAuraLaunch(); return; }   // v0.51.0: aura ochronna z klawiatury   // v0.50.0: bomba z klawiatury
   if ((e.code === 'KeyP' || e.code === 'Escape') && state === 'playing') { if (settingsOpen) return; paused = !paused; return; }
@@ -8780,7 +8795,7 @@ buildDevPanel();
 
 // Hak testowy
 achInit();                                                    // v0.72.0
-window.__galaxy = { k2Start, k2WarnLane, K2_DATA, menuItemsFor, get menu() { return menu; }, tutStart, tutGo, tutStages, tutDbg: () => { const Q = tutBarLayout(); const arr = Object.keys(g).filter(k => Array.isArray(g[k]) && g[k].length).map(k => k + ':' + g[k].length).join(' '); return { barY: Q.y - L.fy, barH: Q.h, formY: g.formY, fy: g.fighters.map(f => [f.state, Math.round(f.y)]).slice(0, 4), fh: g.fh, arr, sq: !!g.squad, next: Q.next }; }, get tut() { return tut; }, get tutAsk() { return tutAsk; }, tutAskLayout, get LWH() { return [LW, LH]; }, openTutAsk() { state = 'start'; tutAsk = { t0: performance.now() }; }, tutShouldAsk, get state() { return state; }, get R3() { return R3; }, get R3Q() { return R3Q; }, skin3d, introLead,  pauseItems, bombLaunch, spawnMinis, get CFG() { return CFG; }, get menu() { return menu; }, get INTRO() { return INTRO; }, set achOpen(v) { achOpen = v; }, get achOpen() { return achOpen; }, set achMock(v) { ACH_MOCK = v; }, get ACHV() { return ACHV; }, set ACHV(v) { ACHV = v; }, get achToasts() { return achToasts; }, achCheck, achPoints, rankOf, achVal: id => achVal(ACH.find(a => a.id === id)), menuItems, menuGo, INTRO, FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
+window.__galaxy = { quitToMenu, k2Start, k2WarnLane, K2_DATA, menuItemsFor, get menu() { return menu; }, tutStart, tutGo, tutStages, tutDbg: () => { const Q = tutBarLayout(); const arr = Object.keys(g).filter(k => Array.isArray(g[k]) && g[k].length).map(k => k + ':' + g[k].length).join(' '); return { barY: Q.y - L.fy, barH: Q.h, formY: g.formY, fy: g.fighters.map(f => [f.state, Math.round(f.y)]).slice(0, 4), fh: g.fh, arr, sq: !!g.squad, next: Q.next }; }, get tut() { return tut; }, get tutAsk() { return tutAsk; }, tutAskLayout, get LWH() { return [LW, LH]; }, openTutAsk() { state = 'start'; tutAsk = { t0: performance.now() }; }, tutShouldAsk, get state() { return state; }, get R3() { return R3; }, get R3Q() { return R3Q; }, skin3d, introLead,  pauseItems, bombLaunch, spawnMinis, get CFG() { return CFG; }, get menu() { return menu; }, get INTRO() { return INTRO; }, set achOpen(v) { achOpen = v; }, get achOpen() { return achOpen; }, set achMock(v) { ACH_MOCK = v; }, get ACHV() { return ACHV; }, set ACHV(v) { ACHV = v; }, get achToasts() { return achToasts; }, achCheck, achPoints, rankOf, achVal: id => achVal(ACH.find(a => a.id === id)), menuItems, menuGo, INTRO, FL, get trainScroll() { return trainScroll; }, get premiumScroll() { return premiumScroll; }, get statsScroll() { return statsScroll; }, set premiumOpen(v) { premiumOpen = v; }, openStats: n => openStats(n), campCatSample: () => campCatSample(), FB, BOARD, board, endGame: () => endGame(), get boardOpen() { return boardOpen; }, set boardOpen(v) { boardOpen = v; }, get endInfo() { return endInfo; },  CFG, DIFF, STAGES, R3, pAuraLaunch, pAuraOn, bombLaunch, get g() { return g; }, get state() { return state; }, botApi: { shotSize, SW, SH, shipMinX, shipMaxX, laserFighter },   // v0.42.6: dla bota testującego grywalność
   setDiffMode(m) { DIFF_MODE = 'campaign'; },   // v0.91.0: tylko kampania
  infGenerate, infComp, infCount, infDiff, infLayoutFor, get INF() { return INF; }, INF_ENTRY, INF_CAT, setInfLayout(N, L) { if (L) INF_OVR[N] = L; else delete INF_OVR[N]; }, clearInfLayouts() { for (const k in INF_OVR) delete INF_OVR[k]; }, infMode: false, get diffMode() { return DIFF_MODE; }, campaignDiff, campGrid, get L() { return L; }, get LW() { return LW; }, get LH() { return LH; }, premium, premiumLayout, premiumTap: p => premiumTap(p), hintTapL: p => hintTap(p), hintLayout: () => hintLayout(), setHint(h) { hint = h; }, openPremium() { premiumOpen = true; premiumScroll = 0; }, get premiumScroll() { return premiumScroll; }, setUpgrades(o) { for (const k in UPG) UPG[k] = !o || o[k] !== false; }, get upgrades() { return { ...UPG }; }, hitPod, podLv, rapidGuardNow, hintState() { return hint ? [hint.i, hint.list.map(h => h.id).join()] : null; }, hintNext() { if (hint && hint.i < hint.list.length - 1) { hint.i++; hint.t0 = performance.now(); } }, setLevelGrid(N, rows) { if (rows) CAMP_OVERRIDE[N] = rows.slice(); else delete CAMP_OVERRIDE[N]; }, clearLevelGrids() { for (const k in CAMP_OVERRIDE) delete CAMP_OVERRIDE[k]; }, set ext(v) { EXT = !!v; }, get ext() { return EXT; }, CAMPAIGN, skipLoading() { if (state === 'loading') { state = 'start'; startFadeT = 0; } }, menu, menuItems, ring, ringPoints, ringTap, ringBand, ringGo, ringUpdate, menuTap, get resumeSave() { return resumeSave; }, TELE, openConsent, closeConsent, get consentOpen() { return consentOpen; }, nickInput, get loadT() { return loadT; }, loadProgress, drawLogo, devStart, devStartGame,
   trainStart, openTrain, trainTap: p => trainTap(p), trainOpt, trainEff, trainMaxLv, get trainOpen() { return trainOpen; }, set trainOpen(v) { trainOpen = v; }, get trainRec() { return trainRec; }, get endInfo() { return endInfo; }, trainSetupLayout, trainList, trainGridTap: p => trainGridTap(p), get trainScroll() { return trainScroll; }, set trainScroll(v) { trainScroll = v; }, trainShrinkOk, trainPrepare, trainEndTap: p => trainEndTap(p),
