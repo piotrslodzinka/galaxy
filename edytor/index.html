@@ -968,8 +968,9 @@ $('k2Add').onclick = () => {
   L.g.push([k, p, u]); k2Changed();
 };
 $('k2Restore').onclick = async () => { if (!k2Data.levels[N]) return; if (!await ask(`Usunąć zmiany poziomu ${N} i wrócić do planu?`)) return; delete k2Data.levels[N]; k2Save(); renderLvSel(); renderK2(); k2RenderMap(); };
-$('k2Prev').onclick = () => { if (!GW) return; try { GW.localStorage.setItem(K2_LS, JSON.stringify(k2Data)); } catch (e) { } GW.__galaxy.k2Start(N);   /* ramka gry ma osobną pamięć – przekazujemy zmiany */ toast('Podgląd w okienku z lewej (bez sterowania).'); };
-$('k2Play').onclick = () => window.open('game.html?k2=' + N, '_blank');
+const k2GameLv = p => p + Math.floor((p - 1) / 10);   // v0.120.0: plansza planu (1–50) → poziom gry (co 11. poziom boss Cyklonu)
+$('k2Prev').onclick = () => { if (!GW) return; try { GW.localStorage.setItem(K2_LS, JSON.stringify(k2Data)); } catch (e) { } GW.__galaxy.k2Start(k2GameLv(N));   /* ramka gry ma osobną pamięć – przekazujemy zmiany */ toast('Podgląd w okienku z lewej (bez sterowania).'); };
+$('k2Play').onclick = () => window.open('game.html?k2=' + k2GameLv(N), '_blank');
 // --- eksport, import, wysyłka ---
 $('bExportK').onclick = async () => {
   const n = Object.keys(k2Data.levels).length; if (!n) { toast('Brak zmian – wszystkie poziomy są z planu.'); return; }
