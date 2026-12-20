@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.120.5',
+  version: 'v0.120.6',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -1479,20 +1479,22 @@ function k2RowGap(R, x, G, zoneH) {
 function k2ColStep(G, dt) {
   const edge = g.fh * 1.5 * G.ms, zones = [];
   // strefy przejazdu przez rzędy (środek myśliwca kolumny); rzędy zbyt blisko siebie – jedna wspólna strefa (bez czekania pomiędzy)
-  for (const R of g.k2.groups.filter(R => R.k === 'R' && R.started).sort((a, b) => a.cy - b.cy)) {
+  for (const R of g.k2.groups.filter(R => R.k === 'R' && R.started && R.list.some(rf => rf.state === 'formation' || rf.state === 'diving' || rf.state === 'entering')).sort((a, b) => a.cy - b.cy)) {   // v0.120.6: rząd całkiem zestrzelony – bez strefy
     const half = (R.ms + G.ms) * g.fh / 2 + K2.crossGap * g.fh, z = zones[zones.length - 1];
     if (z && R.cy - half < z.bot + G.py) { z.bot = Math.max(z.bot, R.cy + half); z.rows.push(R); }
     else zones.push({ top: R.cy - half, bot: R.cy + half, rows: [R] });
   }
   for (let c = 0; c < G.cols.length; c++) {
     const x = G.cx + (c - (G.cols.length - 1) / 2) * G.px;
-    let lim = Infinity;
+    let lim = Infinity, pw = false;
     for (const f of G.list.filter(o => o.gi === c && o.state === 'formation').sort((a, b) => b.ku - a.ku)) {
       let nu = Math.min(f.ku + G.v * dt, lim);
+      const ku0 = f.ku;
       for (const z of zones) {                               // wjazd w strefę tylko przez wyrwę i tylko, jeśli za strefą jest miejsce (nie utknie w rzędzie)
-        if (f.ku - edge <= z.top && nu - edge > z.top && (lim < z.bot + edge || !z.rows.every(R => k2RowGap(R, x, G, z.bot - z.top)))) nu = Math.min(nu, z.top + edge);
+        if (f.ku - edge <= z.top && nu - edge > z.top && ((pw && lim < z.bot + edge) || !z.rows.every(R => k2RowGap(R, x, G, z.bot - z.top)))) nu = Math.min(nu, z.top + edge);   // v0.120.6: czeka za poprzednikiem tylko, gdy ten stoi (wcześniej każdy myśliwiec przejeżdżał strefę osobno – kolumna rozciągała się)
       }
       f.ku = Math.max(f.ku, nu);
+      pw = f.ku - ku0 < G.v * dt * 0.5;                      // stoi (czeka przed strefą albo za stojącym)
       lim = f.ku - G.py;
     }
   }
@@ -2019,7 +2021,7 @@ function endGame() {
     clearResume('k2'); teleLevelEnd('gameover'); flushPool();
     let kb = 0; try { kb = +localStorage.getItem('galaxy_k2_best') || 0; } catch (e) { } const nr = g.score > kb; if (nr) try { localStorage.setItem('galaxy_k2_best', String(g.score)); } catch (e) { }
     const lv = g.campaignDone ? K2B.last + 1 : Math.min(g.level, K2B.last), gp = !!g.gamePrem || PREM_KEYS.some(k => k !== 'skin3d' && upgOn(k));
-    endInfo = { level: g.level, score: g.score, newRecord: nr, complete: !!g.campaignDone, k2: true };
+    endInfo = { level: g.level, score: g.score, newRecord: nr, complete: !!g.campaignDone, k2: true, best: Math.max(kb, g.score) };
     recordScore(g.score, lv, 'k2'); saveGameStats(); if (!g.cpStart) FB.game(g.score, lv, gp, 'k2');
     endSteps(); state = 'end'; endShownAt = performance.now(); return; }   // v0.55.0: trening – własny ekran wyniku                         // v0.30.0: tylko raz (wynik zapisuje się do „Twoich”)
   clearResume();                                             // v0.46.0: po końcu gry „Kontynuuj” znika
@@ -2375,7 +2377,7 @@ function fireFrom(f) {
       break;
     }
     case 'rocket': if (rocketLoad(f) < 1) return; f.cLoad = 0; f.cPer = Math.max(0.6, f.gunT); addEnemyShot({ x, y: f.y + ROCK.dy * g.fh * 0.92 - g.shotH, vy: v * NT.rocketSpeed, kind: 'rocket', color: c, home: NT.rocketHome, shootable: true }); break;
-    case 'cluster': if (clusterPieces(f) < 5) return; f.cLoad = 0; f.cPer = Math.max(0.6, f.gunT); addEnemyShot({ x, y: f.y + g.fh * 0.33 - bombBaseD({}) / 2, vy: v * NT.clusterSpeed, kind: 'bomb', color: c, shootable: true }); break;   // v0.59.0: bomba spada sprzed dzioba, a dziób zaczyna się ładować
+    case 'cluster': if (clusterPieces(f) < 5) return; if (f.grp) { const r = g.shotW * 2.2 * NT.clusterArmScale / 2 * (1 + NT.clusterSpreadPct) + g.shotW * NT.clusterFragScale; if (f.x < r || f.x > g.FW - r) return; }   /* v0.120.6: Kampania 2 – bomba cała w polu gry (kasetowy przy ramce nie zrzuca) */ f.cLoad = 0; f.cPer = Math.max(0.6, f.gunT); addEnemyShot({ x, y: f.y + g.fh * 0.33 - bombBaseD({}) / 2, vy: v * NT.clusterSpeed, kind: 'bomb', color: c, shootable: true }); break;   // v0.59.0: bomba spada sprzed dzioba, a dziób zaczyna się ładować
     case 'miner': addEnemyShot({ x, y: f.y - g.fh * 0.1, vy: v * NT.mineSpeed, kind: 'mine', color: c, shootable: true, src: f, life: 0 }); break;
     case 'split': case 'slash': addEnemyShot({ x, y, vy: v, kind: 'line', color: c }); break;
     default: enemyShot(x, y); return;
@@ -5234,12 +5236,12 @@ const inRect = (p, b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= 
 const startButtons = () => [{ b: buttonRect(LH * 0.545), label: Tx('end.newGame'), level: 1 },
                             { b: buttonRect(LH * 0.625), label: Tx('end.fromLevel', { n: checkpoint }), level: checkpoint, alt: true }];
 function endLayout() {                                         // v0.47.0
-  const bst = endInfo.inf ? endInfo.best : best;   // v0.90.4: Nieskończoność – najlepszy wynik z tego trybu
+  const bst = endInfo.inf || endInfo.k2 ? endInfo.best : best;   // v0.120.6: Kampania 2 – własny najlepszy wynik   // v0.90.4: Nieskończoność – najlepszy wynik z tego trybu
   const rows = [[Tx('end.level'), endInfo.complete ? Tx('end.final') : (endInfo.inf ? '∞ ' : '') + Tx('hud.level', { n: endInfo.level })], [Tx('end.score'), fmtPts(endInfo.score)],
     [Tx('end.best'), endInfo.newRecord ? Tx('end.newRecord', { s: fmtPts(bst) }) : fmtPts(bst), endInfo.newRecord ? CFG.colors.accent : null]];
   if (endInfo.rank) rows.push([Tx('end.worldToday'), endInfo.rank.cp ? Tx('end.notCounted') : endInfo.rank.world ? Tx('end.place', { n: fmtNum(endInfo.rank.world) }) : endInfo.rank.done ? '—' : '…', endInfo.rank.cp ? CFG.colors.muted : CFG.colors.ship]);   // v0.71.0   // v0.66.0: z Firebase
   const sep = PY() + 220 + rows.length * 62, y0 = sep + 100, items = [{ key: 'new', icon: 'play', label: Tx('end.playAgain'), col: CFG.colors.ship }];
-  if (checkpoint > 1 && !endInfo.inf) items.push({ key: 'cp', icon: 'lv', label: Tx('end.fromLevel', { n: checkpoint }), info: Tx('end.cpInfo', { s: fmtPts(cpScore(checkpoint)) }), level: checkpoint });   // v0.71.0
+  if (checkpoint > 1 && !endInfo.inf && !endInfo.k2) items.push({ key: 'cp', icon: 'lv', label: Tx('end.fromLevel', { n: checkpoint }), info: Tx('end.cpInfo', { s: fmtPts(cpScore(checkpoint)) }), level: checkpoint });   // v0.71.0
   items.push({ key: 'board', icon: 'cup', label: Tx('end.board') }, { key: 'stats', icon: 'chart', label: Tx('end.stats') }, { key: 'menu', icon: 'home', label: Tx('end.menu') });
   const st = Math.min(112, (L.fy + L.fh - 70 - y0) / Math.max(1, items.length - 1));   // niski ekran – ciaśniej
   items.forEach((m, i) => m.y = y0 + i * st);
@@ -5335,7 +5337,7 @@ function endTap(p) {
   const m = endLayout().items.find(q => Math.abs(p.y - q.y) < 56); if (!m) return;
   SFX.play('menu');
   if (m.key === 'new') startGame(1, null, !!endInfo.inf, !!endInfo.k2); else if (m.key === 'cp') { menuReset(); openShop(m.level, null, false); }   // v0.95.0: najpierw „Wznów grę”   // v0.90.4: Nieskończoność – od nowa w tym samym trybie
-  else if (m.key === 'board') boardOpen = true; else if (m.key === 'stats') openStats(0);
+  else if (m.key === 'board') { boardOpen = true; board.mode = endInfo.k2 ? 2 : endInfo.inf ? 1 : 0; } else if (m.key === 'stats') openStats(0);   // v0.120.6: wyniki od razu na zakładce zakończonej gry
   else if (m.key === 'menu') { state = 'start'; menuReset(); }
 }
 const endButtons = () => {                                     // v0.30.0: przyciski ułożone od dołu ramki z miejscem w rankingu (mieszczą się też na niskich ekranach)
@@ -6309,7 +6311,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.120.5 · 2026-12-20", "items": ["Kampania 2, poziom 24: poprawiona plansza Piotra – tarczownicy w eskadrze przestawieni do przedniego rzędu."]}, {"v": "v0.120.4 · 2026-12-20", "items": ["Kampania 2 nazywa się teraz Oko cyklonu (en Eye of the Cyclone, de Auge des Wirbelsturms, fr L’Œil du Cyclone, it Occhio del Ciclone, es Ojo del Ciclón)."]}, {"v": "v0.120.3 · 2026-12-20", "items": ["Kampania 2, poziomy 26, 27 i 28: plansze poprawione przez Piotra w edytorze – mniej kasetowych przy dole, w kolumnach strzelcy, dwójkowi i rozdzielacze zamiast rakietowców."]}, {"v": "v0.120.2 · 2026-12-20", "items": ["Kampania 2: bomba kasetowego wybucha najniżej na połowie wysokości planszy – zostaje więcej miejsca na unik.", "Kampania 2: kasetowych nie ma już w kolumnach (spadającej z kolumny bomby nie było widać) – ich miejsce zajęli rakietowcy.", "Edytor poziomów, Kampania 2: numeracja jak w grze (z bossami co 11. poziom), np. „Poziom 26 (plansza 24)”."]}, {"v": "v0.120.1 · 2026-12-20", "items": ["Kampania 2: nurek B (z pętlą) z rzędu lub kolumny po pętli nad statkiem nie znika już nagle – odlatuje w górę za planszę i wraca na swoje miejsce w rzędzie."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.120.6 · 2026-12-20", "items": ["Kampania 2: kasetowy przy samej ramce nie zrzuca bomby – bomba zawsze mieści się cała w polu gry.", "Kampania 2: kolumna nie rozciąga się już bez powodu – czeka na rząd tylko, gdy myśliwce rzędu naprawdę nadlatują; gdy rząd jest zestrzelony, kolumna przelatuje zwartym szykiem.", "Koniec gry w Kampanii 2: bez przycisku „Od poziomu 51” z Kampanii 1; „Najlepszy” pokazuje najlepszy wynik Kampanii 2, a „Wyniki” otwierają się na zakładce Kampanii 2."]}, {"v": "v0.120.5 · 2026-12-20", "items": ["Kampania 2, poziom 24: poprawiona plansza Piotra – tarczownicy w eskadrze przestawieni do przedniego rzędu."]}, {"v": "v0.120.4 · 2026-12-20", "items": ["Kampania 2 nazywa się teraz Oko cyklonu (en Eye of the Cyclone, de Auge des Wirbelsturms, fr L’Œil du Cyclone, it Occhio del Ciclone, es Ojo del Ciclón)."]}, {"v": "v0.120.3 · 2026-12-20", "items": ["Kampania 2, poziomy 26, 27 i 28: plansze poprawione przez Piotra w edytorze – mniej kasetowych przy dole, w kolumnach strzelcy, dwójkowi i rozdzielacze zamiast rakietowców."]}, {"v": "v0.120.2 · 2026-12-20", "items": ["Kampania 2: bomba kasetowego wybucha najniżej na połowie wysokości planszy – zostaje więcej miejsca na unik.", "Kampania 2: kasetowych nie ma już w kolumnach (spadającej z kolumny bomby nie było widać) – ich miejsce zajęli rakietowcy.", "Edytor poziomów, Kampania 2: numeracja jak w grze (z bossami co 11. poziom), np. „Poziom 26 (plansza 24)”."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
