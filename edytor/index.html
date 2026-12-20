@@ -809,6 +809,7 @@ $('bSendI').onclick = async () => {
 // ---------------- v0.118.0: Kampania 2 (prototyp) – edycja plansz z układami (koło, rząd, kolumna, eskadra standard) ----------------
 // Dane poziomu jak w grze (K2_DATA): { s: wycena, g: [[typ, parametry, myśliwce]] }; myśliwce: kody „litera + cyfra pancerza + S/L”,
 // kolumny eskadry i podkolumny kolumny rozdzielone „|” (pierwszy w kolumnie = przód, najbliżej statku).
+const k2GameLv = p => p + Math.floor((p - 1) / 10);   // v0.120.0: plansza planu (1–50) → poziom gry (co 11. poziom boss Cyklonu)
 const K2_LS = 'galaxy_editor_k2', K2_LAST = 50;
 const isK2 = () => MODE === 'k2';
 let k2Data = { levels: {} };
@@ -866,11 +867,11 @@ function k2Warnings(L) {
   return w;
 }
 // --- widok ---
-function k2Label(n) { const L = k2Lv(n); return `Poziom ${n} · ${k2Units(L)} myśl. · ${k2Score(L).toFixed(1).replace('.', ',')} pkt${k2Data.levels[n] ? ' · zmieniony' : ''}${n % 10 === 0 ? ' · boss później' : ''}`; }
-function k2RenderLvSel() { let h = ''; for (let n = 1; n <= K2_LAST; n++) h += `<option value="${n}"${n === N ? ' selected' : ''}>${esc(k2Label(n))}</option>`; $('lvSel').innerHTML = h; }
+function k2Label(n) { const L = k2Lv(n); return `Poziom ${k2GameLv(n)} (plansza ${n}) · ${k2Units(L)} myśl. · ${k2Score(L).toFixed(1).replace('.', ',')} pkt${k2Data.levels[n] ? ' · zmieniony' : ''}`; }
+function k2RenderLvSel() { let h = ''; for (let n = 1; n <= K2_LAST; n++) { if (n > 1 && (n - 1) % 10 === 0) h += `<option disabled>Poziom ${k2GameLv(n) - 1} · BOSS ${(k2GameLv(n) - 1) / 11} (edycja bossa – później)</option>`; h += `<option value="${n}"${n === N ? ' selected' : ''}>${esc(k2Label(n))}</option>`; } h += `<option disabled>Poziom 55 · BOSS 5 (edycja bossa – później)</option>`; $('lvSel').innerHTML = h; }   // v0.120.2: numeracja jak w grze (co 11. poziom boss)
 function k2RenderMap() {
   let h = '';
-  for (let n = 1; n <= K2_LAST; n++) { const v = k2Score(k2Lv(n)); h += `<div data-n="${n}" class="${n === N ? 'cur' : ''}" style="background:${heat(Math.max(1, Math.min(100, v / 2.2)))};color:#111" title="Poziom ${n} · ${v.toFixed(1)} pkt (cel ${k2Target(n).toFixed(1)})">${n}<small>${Math.round(v)}</small></div>`; }
+  for (let n = 1; n <= K2_LAST; n++) { const v = k2Score(k2Lv(n)); h += `<div data-n="${n}" class="${n === N ? 'cur' : ''}" style="background:${heat(Math.max(1, Math.min(100, v / 2.2)))};color:#111" title="Poziom ${k2GameLv(n)} (plansza ${n}) · ${v.toFixed(1)} pkt (cel ${k2Target(n).toFixed(1)})">${k2GameLv(n)}<small>${Math.round(v)}</small></div>`; }
   $('map').innerHTML = h;
   $('map').querySelectorAll('div').forEach(d => d.onclick = () => { N = +d.dataset.n; renderLvSel(); renderLevel(); renderMap(); });
 }
@@ -968,7 +969,6 @@ $('k2Add').onclick = () => {
   L.g.push([k, p, u]); k2Changed();
 };
 $('k2Restore').onclick = async () => { if (!k2Data.levels[N]) return; if (!await ask(`Usunąć zmiany poziomu ${N} i wrócić do planu?`)) return; delete k2Data.levels[N]; k2Save(); renderLvSel(); renderK2(); k2RenderMap(); };
-const k2GameLv = p => p + Math.floor((p - 1) / 10);   // v0.120.0: plansza planu (1–50) → poziom gry (co 11. poziom boss Cyklonu)
 $('k2Prev').onclick = () => { if (!GW) return; try { GW.localStorage.setItem(K2_LS, JSON.stringify(k2Data)); } catch (e) { } GW.__galaxy.k2Start(k2GameLv(N));   /* ramka gry ma osobną pamięć – przekazujemy zmiany */ toast('Podgląd w okienku z lewej (bez sterowania).'); };
 $('k2Play').onclick = () => window.open('game.html?k2=' + k2GameLv(N), '_blank');
 // --- eksport, import, wysyłka ---
