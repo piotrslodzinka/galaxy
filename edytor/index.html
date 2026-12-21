@@ -155,7 +155,7 @@ th { color:var(--muted); font-weight:500; }
         <button id="k2Prev" title="Pokaż planszę w okienku podglądu (z lewej)">Podgląd</button>
         <button id="k2Play" class="pri" title="Otwórz grę w nowej karcie na tym poziomie (z Twoimi zmianami)">Zagraj</button>
         <span class="sp"></span>
-        <button id="k2Restore" title="Usuń zmiany – plansza z planu kampanii">Przywróć z planu</button>
+        <button id="k2Regen" title="Przelicz wycenę z modelu dla wszystkich zmienionych plansz (np. po zmianie współczynników modelu)">Przelicz wycenę zmienionych</button><button id="k2Restore" title="Usuń zmiany – plansza z planu kampanii">Przywróć z planu</button>
       </div>
       <div class="muted small">Grupy w kolejności z planu: koła i eskadry stają u góry od lewej (do 3 w linii), pod nimi rzędy, kolumny w lukach. Kliknij myśliwiec, by zmienić typ i pancerność. Wycena liczy się na bieżąco wg modelu trudności (decyzje 382–395).</div>
       <div id="k2Groups"></div>
@@ -193,7 +193,7 @@ th { color:var(--muted); font-weight:500; }
       <div id="details" style="margin-top:10px"></div>
     </div>
     <div class="card">
-      <div class="row" style="margin-bottom:8px"><h2 style="margin:0" id="mapTitle">Mapa trudności kampanii</h2><span class="sp"></span><button id="bTestAll" title="Szybki test wszystkich poziomów po kolei">Testuj wszystkie</button></div>
+      <div class="row" style="margin-bottom:8px"><h2 style="margin:0" id="mapTitle">Mapa trudności kampanii</h2><span class="sp"></span><select id="k2MapMode" class="kOnly" style="display:none" title="Co pokazuje mapa"><option value="model">wycena z modelu</option><option value="bot">ocena botem 1–100</option></select><button id="bTestAll" title="Szybki test wszystkich poziomów po kolei">Testuj wszystkie</button></div>
       <div id="map"></div>
       <div class="muted small" style="margin-top:6px">Szare – bez wyniku albo wynik przy innych ulepszeniach (zmiana układu kasuje wynik). „Testuj wszystkie” sprawdza tylko poziomy bez wyniku.</div>
     </div>
@@ -417,7 +417,7 @@ function changed(keepScore) { const L = cur.levels[N]; if (!keepScore) L.score =
 // ---------------- mapa trudności ----------------
 const heat = v => { const t = (v - 1) / 99; const c = t < 0.5 ? mix('#4cd97b', '#ffc61a', t * 2) : mix('#ffc61a', '#ff3b47', (t - 0.5) * 2); return c; };
 function mix(a, b, t) { const p = x => [1, 3, 5].map(i => parseInt(x.substr(i, 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
-function scoreOf(n) { if (isInf()) return infData.scores[n]; return EDITABLE(n) ? cur.levels[n].score : (cur.bossScores || {})[n]; }
+function scoreOf(n) { if (isK2()) return k2BotOf(n); if (isInf()) return infData.scores[n]; return EDITABLE(n) ? cur.levels[n].score : (cur.bossScores || {})[n]; }
 function renderMap() {
   if (isK2()) return k2RenderMap();
   let h = '';
@@ -527,23 +527,23 @@ async function testLevel(n, per, pr) {
   }
   return scoreFrom(res);
 }
-function setScore(n, s) { if (isInf()) { infData.scores[n] = s; infSave(); return; } if (EDITABLE(n)) cur.levels[n].score = s; else (cur.bossScores ||= {})[n] = s; save(cur); }
+function setScore(n, s) { if (isK2()) { (k2Data.bot ||= {})[n] = { ...s, sig: k2Sig(n) }; k2Save(); return; } if (isInf()) { infData.scores[n] = s; infSave(); return; } if (EDITABLE(n)) cur.levels[n].score = s; else (cur.bossScores ||= {})[n] = s; save(cur); }
 async function runTests(levels) {
-  testing = true; stopReq = false; setBusy(true); if (isInf()) pushInf(); else { GW.__galaxy.infMode = false; pushCampaign(); }
+  testing = true; stopReq = false; setBusy(true); GW.__galaxy.k2Bot = isK2(); if (isK2()) k2Push(); else if (isInf()) pushInf(); else { GW.__galaxy.infMode = false; pushCampaign(); }
   const per = +$('mode').value; let i = 0; runsLeft = levels.length * per * 3;
   for (const n of levels) {
     const s = await testLevel(n, per, f => $('prog').firstChild.style.width = ((i + f) / levels.length * 100) + '%');
     if (!s) break;
-    setScore(n, s); i++; renderMap(); renderLvSel(); if (n === N) showScore(s);   // v0.89.0: także Nieskończoność
+    setScore(n, s); i++; renderMap(); renderLvSel(); if (isK2() ? n === k2GameLv(N) : n === N) showScore(s);   // v0.89.0: także Nieskończoność
   }
-  GW.__galaxy.ext = false;
+  GW.__galaxy.ext = false; GW.__galaxy.k2Bot = false;
   $('testState').textContent = stopReq ? 'Przerwano.' : 'Gotowe.'; $('prog').firstChild.style.width = stopReq ? '0' : '100%';
   testing = false; setBusy(false);
 }
 function setBusy(b) {
   $('upg').style.opacity = b ? 0.5 : ''; $('modeSel').disabled = b;
   ['bTest', 'bTestAll', 'campSel', 'bNewCopy', 'bNewBlank', 'bDel', 'bImport'].forEach(id => $(id).disabled = b);
-  $('bStop').disabled = !b; if (!b && isInf()) renderInf(); else if (!b && EDITABLE(N)) renderWarn(); else if (!b) $('bTest').disabled = false;
+  $('bStop').disabled = !b; if (!b && isK2()) renderK2(); else if (!b && isInf()) renderInf(); else if (!b && EDITABLE(N)) renderWarn(); else if (!b) $('bTest').disabled = false;
 }
 
 // okno pytania w stronie (systemowe confirm/prompt są w podglądzie zablokowane)
@@ -575,11 +575,12 @@ $('nRows').onchange = e => {
 };
 $('bReset').onclick = async () => { if (!await ask(`Przywrócić poziom ${N} z kampanii ${ORIG_NAME}?`)) return; cur.levels[N] = origLevel(N); changed(); renderLevel(); };
 $('bClear').onclick = () => { const L = cur.levels[N]; L.rows = L.rows.map(r => r.map(() => '.')); changed(); renderLevel(); };
-$('bTest').onclick = () => runTests([N]);
+$('bTest').onclick = () => runTests([isK2() ? k2GameLv(N) : N]);
 $('bTestAll').onclick = async () => {
   const per = +$('mode').value, need = per * 3;
   // pomijam poziomy z wynikiem z co najmniej tylu podejść, ile daje wybrany tryb
-  const todo = [...Array(curLast())].map((_, i) => i + 1).filter(n => (isInf() || !EDITABLE(n) || levelUnits(cur.levels[n])) && !(fresh(scoreOf(n)) && scoreOf(n).runs >= need));
+  const todo = isK2() ? [...Array(K2B_LAST)].map((_, i) => i + 1).filter(n => !(k2Fresh(n) && scoreOf(n).runs >= need))   /* v0.121.0: Kampania 2 – poziomy gry 1–55 z bossami; zmienione plansze tracą wynik */
+    : [...Array(curLast())].map((_, i) => i + 1).filter(n => (isInf() || !EDITABLE(n) || levelUnits(cur.levels[n])) && !(fresh(scoreOf(n)) && scoreOf(n).runs >= need));
   if (!todo.length) { toast(`Wszystkie poziomy mają już wynik z co najmniej ${need} podejść przy tych ulepszeniach.`); return; }
   const est = Math.round(todo.length * need * Math.max(avgRun, 0.75) / 60), estTxt = est >= 90 ? `ok. ${(est / 60).toFixed(1).replace('.', ',')} h` : `ok. ${Math.max(1, est)} min`;
   if (await ask(`Do przetestowania: ${todo.length} poziomów (pomijam te, które mają już wynik z co najmniej ${need} podejść przy tych samych ulepszeniach: ${upgLabel(upgSig(UPGSEL))}). ${need} podejść na poziom – szacunkowo ${estTxt}. Wyniki zapisują się po każdym poziomie: można przerwać przyciskiem „Stop” i później dokończyć. Karta z edytorem musi zostać otwarta, a komputer nie może zasnąć. Zacząć?`, { ok: 'Testuj' })) runTests(todo);
@@ -756,11 +757,11 @@ function setMode(m) {
   document.querySelectorAll('.cOnly').forEach(el => el.style.display = MODE === 'camp' ? '' : 'none');
   document.querySelectorAll('.kOnly').forEach(el => el.style.display = isK2() ? '' : 'none');
   if (isK2() && db) $('bSendK').style.display = 'none';
-  $('bTest').disabled = $('bTestAll').disabled = isK2(); if (isK2()) $('testState').textContent = 'Test bota – na razie tylko dla Kampanii i Nieskończoności. Wycena Kampanii 2 – z modelu, na karcie planszy.';
+  if (isK2()) $('testState').textContent = 'Kampania 2: wycena z modelu (na karcie planszy) i ocena botem 1–100 (tutaj). Zmiana planszy kasuje ocenę bota.';
   document.querySelectorAll('.iOnly').forEach(el => el.style.display = isInf() ? '' : 'none');   // v0.116.1: zapis Nieskończoności
   if (isInf() && db) $('bSendI').style.display = 'none';
   if (MODE === 'camp' && !db) $('bSend').style.display = ''; else if (MODE !== 'camp') $('bSend').style.display = 'none';
-  $('mapTitle').textContent = isK2() ? 'Mapa trudności · Kampania 2 (wycena z modelu)' : isInf() ? 'Mapa trudności · Nieskończoność 1–200' : 'Mapa trudności kampanii';
+  $('mapTitle').textContent = isK2() ? 'Mapa trudności · Kampania 2' : isInf() ? 'Mapa trudności · Nieskończoność 1–200' : 'Mapa trudności kampanii';
   if (GW) GW.__galaxy.infMode = isInf();
   if (!isK2() && GW && GW.__galaxy.g && GW.__galaxy.g.k2) GW.__galaxy.quitToMenu && GW.__galaxy.quitToMenu();
   renderAll();
@@ -826,6 +827,11 @@ const K2_KIND = { C: 'Koło', R: 'Rząd', K: 'Kolumna', S: 'Eskadra standard' };
 const K2_FIRE = [0, 6, 4.5, 3, 2];
 const k2Base = n => GW && GW.__galaxy.K2_DATA ? GW.__galaxy.K2_DATA[n] : null;
 const k2Lv = n => k2Data.levels[n] || k2Base(n);
+// v0.121.0: ocena botem – klucz = poziom gry (1–55); wynik nieaktualny po zmianie planszy albo przy innych ulepszeniach
+const K2B_LAST = 55, k2BotOf = gl => (k2Data.bot || {})[gl];
+const k2Sig = gl => gl % 11 === 0 ? 'boss' : JSON.stringify((k2Lv(gl - Math.floor(gl / 11)) || {}).g || null);
+const k2Fresh = gl => { const s = k2BotOf(gl); return !!(s && s.sig === k2Sig(gl) && fresh(s)); };
+function k2Push() { const G = GW.__galaxy; G.setUpgrades(UPGSEL); G.infMode = false; try { GW.localStorage.setItem(K2_LS, JSON.stringify(k2Data)); } catch (e) { } }
 function k2Edit() { if (!k2Data.levels[N]) k2Data.levels[N] = JSON.parse(JSON.stringify(k2Base(N))); return k2Data.levels[N]; }
 // --- wycena trudności (jak koncepcja/kampania2_gen.py; decyzje 382–395) ---
 const K2K = { f: 1, g: 1.05, t: 1.07, s: 1.07, u: 1.08, k: 1.15, r: 1.15, n: 1.2, o: 1, m: 1.1, i: 1.1, a: 1.1, b: 1.15, z: 1.2 };
@@ -869,11 +875,16 @@ function k2Warnings(L) {
 // --- widok ---
 function k2Label(n) { const L = k2Lv(n); return `Poziom ${k2GameLv(n)} (plansza ${n}) · ${k2Units(L)} myśl. · ${k2Score(L).toFixed(1).replace('.', ',')} pkt${k2Data.levels[n] ? ' · zmieniony' : ''}`; }
 function k2RenderLvSel() { let h = ''; for (let n = 1; n <= K2_LAST; n++) { if (n > 1 && (n - 1) % 10 === 0) h += `<option disabled>Poziom ${k2GameLv(n) - 1} · BOSS ${(k2GameLv(n) - 1) / 11} (edycja bossa – później)</option>`; h += `<option value="${n}"${n === N ? ' selected' : ''}>${esc(k2Label(n))}</option>`; } h += `<option disabled>Poziom 55 · BOSS 5 (edycja bossa – później)</option>`; $('lvSel').innerHTML = h; }   // v0.120.2: numeracja jak w grze (co 11. poziom boss)
-function k2RenderMap() {
-  let h = '';
-  for (let n = 1; n <= K2_LAST; n++) { const v = k2Score(k2Lv(n)); h += `<div data-n="${n}" class="${n === N ? 'cur' : ''}" style="background:${heat(Math.max(1, Math.min(100, v / 2.2)))};color:#111" title="Poziom ${k2GameLv(n)} (plansza ${n}) · ${v.toFixed(1)} pkt (cel ${k2Target(n).toFixed(1)})">${k2GameLv(n)}<small>${Math.round(v)}</small></div>`; }
+function k2RenderMap() {   // v0.121.0: model (plansze 1–50) albo bot (poziomy gry 1–55 z bossami)
+  const bot = $('k2MapMode').value === 'bot'; let h = '';
+  if (!bot) for (let n = 1; n <= K2_LAST; n++) { const v = k2Score(k2Lv(n)); h += `<div data-n="${n}" class="${n === N ? 'cur' : ''}" style="background:${heat(Math.max(1, Math.min(100, v / 2.2)))};color:#111" title="Poziom ${k2GameLv(n)} (plansza ${n}) · ${v.toFixed(1)} pkt (cel ${k2Target(n).toFixed(1)})">${k2GameLv(n)}<small>${Math.round(v)}</small></div>`; }
+  else for (let gl = 1; gl <= K2B_LAST; gl++) { const s = k2BotOf(gl), ok = k2Fresh(gl), b = gl % 11 === 0, n = b ? 0 : gl - Math.floor(gl / 11);
+    h += `<div data-n="${n}" data-gl="${gl}" class="${n === N ? 'cur' : ''}" style="${ok ? `background:${heat(s.value)};color:#111` : ''}" title="Poziom ${gl}${b ? ' · boss ' + gl / 11 + ' (kliknij, by przetestować)' : ' (plansza ' + n + ')'}${s ? ' · bot ' + s.value + (ok ? '' : ' – nieaktualny') : ' · bez testu'}">${b ? 'B' + gl / 11 : gl}<small>${s ? s.value : '·'}</small></div>`; }
   $('map').innerHTML = h;
-  $('map').querySelectorAll('div').forEach(d => d.onclick = () => { N = +d.dataset.n; renderLvSel(); renderLevel(); renderMap(); });
+  $('map').querySelectorAll('div').forEach(d => d.onclick = async () => {
+    if (+d.dataset.n) { N = +d.dataset.n; renderLvSel(); renderLevel(); renderMap(); return; }
+    if (testing || !gameReady) return; const gl = +d.dataset.gl; if (await ask(`Przetestować botem bossa ${gl / 11} (poziom ${gl})?`, { ok: 'Testuj' })) runTests([gl]);
+  });
 }
 const k2Sel = (key, val, opts) => `<select data-k="${key}">${opts.map(([v, t]) => `<option value="${v}"${String(v) === String(val) ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
 const K2_SPEED_O = [1, 2, 3, 4, 5].map(v => [v, 'prędkość ' + v]), K2_FIRE_O = K2_FIRE.map(v => [v, v ? 'salwa co ' + String(v).replace('.', ',') + ' s' : 'bez ostrzału']);
@@ -891,8 +902,8 @@ function renderK2() {
   const sc = k2Score(L), tg = k2Target(N);
   $('k2Score').innerHTML = `wycena <b style="color:#fff">${sc.toFixed(1).replace('.', ',')}</b> pkt · cel ${tg.toFixed(1).replace('.', ',')} · ${k2Units(L)} myśliwców`;
   $('lvInfo').textContent = k2Data.levels[N] ? 'zmieniony ręcznie' : 'z planu';
-  showScore(null);
-  $('k2Restore').disabled = !k2Data.levels[N];
+  showScore(k2BotOf(k2GameLv(N)) && { ...k2BotOf(k2GameLv(N)), stale: !k2Fresh(k2GameLv(N)) });   // v0.121.0: ocena botem
+  $('k2Restore').disabled = !k2Data.levels[N]; $('bTest').disabled = $('bTestAll').disabled = testing || !gameReady;
   let h = '';
   L.g.forEach((G, gi) => {
     const [k, p, u] = G, cols = k2Cols(u), z = k2Parse(cols.flat()[0] || 'f').z;
@@ -970,6 +981,12 @@ $('k2Add').onclick = () => {
 };
 $('k2Restore').onclick = async () => { if (!k2Data.levels[N]) return; if (!await ask(`Usunąć zmiany poziomu ${N} i wrócić do planu?`)) return; delete k2Data.levels[N]; k2Save(); renderLvSel(); renderK2(); k2RenderMap(); };
 $('k2Prev').onclick = () => { if (!GW) return; try { GW.localStorage.setItem(K2_LS, JSON.stringify(k2Data)); } catch (e) { } GW.__galaxy.k2Start(k2GameLv(N));   /* ramka gry ma osobną pamięć – przekazujemy zmiany */ toast('Podgląd w okienku z lewej (bez sterowania).'); };
+$('k2MapMode').onchange = () => k2RenderMap();
+$('k2Regen').onclick = () => {   // v0.121.0: wycena z modelu – przeliczenie zapisanych wycen zmienionych plansz
+  const ch = []; for (const n in k2Data.levels) { const L = k2Data.levels[n], v = +k2Score(L).toFixed(1); if (L.s !== v) { ch.push(`${k2GameLv(+n)}: ${String(L.s ?? '–').replace('.', ',')} → ${String(v).replace('.', ',')}`); L.s = v; } }
+  const nz = Object.keys(k2Data.levels).length; if (ch.length) { k2Save(); renderLvSel(); renderK2(); k2RenderMap(); }
+  toast(!nz ? 'Brak zmienionych plansz.' : ch.length ? `Przeliczono (poziom: było → jest): ${ch.join(' · ')}` : `Wycena ${nz} zmienionych plansz jest aktualna.`);
+};
 $('k2Play').onclick = () => window.open('game.html?k2=' + k2GameLv(N), '_blank');
 // --- eksport, import, wysyłka ---
 $('bExportK').onclick = async () => {

@@ -17,7 +17,8 @@ window.BOT = (() => {
       out.push({ x: s.x, y: s.y + h / 2, vx: s.vx || 0, vy: s.vy || 0, hw: w / 2, hh: h / 2 });
     }
     for (const f of g.fighters) {
-      if (!(f.state === 'diving' || (f.state === 'entering' && !f.hidden && f.y > g.FH * 0.3))) { prev.delete(f); continue; }
+      const fall = f.state === 'formation' && f.grp && f.grp.k === 'K' && !f.hidden && f.y > g.FH * 0.3;   // v0.121.0: Kampania 2 – opadająca kolumna
+      if (!(fall || f.state === 'diving' || (f.state === 'entering' && !f.hidden && f.y > g.FH * 0.3))) { prev.delete(f); continue; }
       const q = prev.get(f); prev.set(f, [f.x, f.y]);
       if (!q) continue;
       out.push({ x: f.x, y: f.y, vx: (f.x - q[0]) * 60, vy: (f.y - q[1]) * 60, hw: g.fw / 2, hh: g.fh / 2 });
@@ -52,7 +53,7 @@ window.BOT = (() => {
     const th = threats(p);
     let pref = g.FW / 2, best = Infinity;
     for (const f of g.fighters) if (f.state === 'formation') { const c = Math.abs(f.x - g.shipX) - f.y * 0.15; if (c < best) { best = c; pref = f.x; } }
-    if (g.boss && g.boss.state === 'alive') pref = g.formX + g.boss.cx;
+    if (g.boss && g.boss.state === 'alive') pref = g.boss.model === 'H' ? g.boss.x : g.formX + g.boss.cx;   // v0.121.0: boss Kampanii 2 (sześciokąt)
     for (const c of g.capsules || []) if (c.y > g.FH * 0.45 && Math.random() < p.caps) { pref = c.x; break; }
     const N = 48, lo = A().shipMinX(), hi = A().shipMaxX(); let bx = g.shipX, bs = Infinity;
     for (let i = 0; i <= N; i++) {
@@ -82,7 +83,7 @@ window.BOT = (() => {
   // co `chunk` klatek oddaje sterowanie stronie
   async function run(N, profName, limit = 240, chunk = 240) {
     const p = PROF[profName], GG = window.__galaxy; seen = new WeakMap(); prev = new WeakMap(); ign = new WeakMap();
-    GG.ext = true; GG.startGame(N, null, !!GG.infMode); const g = G();   // v0.89.0: tryb Nieskończoność
+    GG.ext = true; if (GG.k2Bot) GG.k2Start(N); else GG.startGame(N, null, !!GG.infMode); const g = G();   // v0.121.0: Kampania 2 – N = poziom gry (1–55)   // v0.89.0: tryb Nieskończoność
     g.bombCharge = 1; g.pAuraCharge = 1;   let deaths = 0, t = 0, k = 0; const causes = {};   // bomba i aura naładowane na starcie poziomu (w grze ładunek przechodzi z poprzednich poziomów); wyłączone ulepszenie – nieużywane
     while (t < limit) {
       g.reserve = 5; step(p);
