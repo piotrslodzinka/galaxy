@@ -534,7 +534,7 @@ async function runTests(levels) {
   for (const n of levels) {
     const s = await testLevel(n, per, f => $('prog').firstChild.style.width = ((i + f) / levels.length * 100) + '%');
     if (!s) break;
-    setScore(n, s); i++; renderMap(); renderLvSel(); if (isK2() ? n === k2GameLv(N) : n === N) showScore(s);   // v0.89.0: także Nieskończoność
+    setScore(n, s); i++; renderMap(); renderLvSel(); if (isK2() ? n === k2Cur() : n === N) showScore(s);   // v0.89.0: także Nieskończoność
   }
   GW.__galaxy.ext = false; GW.__galaxy.k2Bot = false;
   $('testState').textContent = stopReq ? 'Przerwano.' : 'Gotowe.'; $('prog').firstChild.style.width = stopReq ? '0' : '100%';
@@ -560,9 +560,9 @@ function ask(text, o = {}) {
 }
 // ---------------- akcje ----------------
 $('campSel').onchange = e => { cur = camps.find(c => c.id === e.target.value); renderAll(); };
-$('lvSel').onchange = e => { N = +e.target.value; renderLevel(); renderMap(); };
-$('bPrev').onclick = () => { if (N > 1) { N--; renderLvSel(); renderLevel(); renderMap(); } };
-$('bNext').onclick = () => { if (N < curLast()) { N++; renderLvSel(); renderLevel(); renderMap(); } };
+$('lvSel').onchange = e => { const v = e.target.value; if (isK2() && v[0] === 'b') { k2B = +v.slice(1); renderLevel(); renderMap(); return; } k2B = 0; N = +v; renderLevel(); renderMap(); };
+$('bPrev').onclick = () => { k2B = 0; if (N > 1) { N--; renderLvSel(); renderLevel(); renderMap(); } };
+$('bNext').onclick = () => { k2B = 0; if (N < curLast()) { N++; renderLvSel(); renderLevel(); renderMap(); } };
 $('nCols').onchange = e => {
   const L = cur.levels[N], C = Math.max(1, Math.min(15, Math.round(+e.target.value) || 1)); e.target.value = C; if (C === L.cols) return;
   const d = C - L.cols; L.cols = C; L.rows = L.rows.map(r => resizeRow(r, d)); changed(); renderLevel();
@@ -575,7 +575,7 @@ $('nRows').onchange = e => {
 };
 $('bReset').onclick = async () => { if (!await ask(`Przywrócić poziom ${N} z kampanii ${ORIG_NAME}?`)) return; cur.levels[N] = origLevel(N); changed(); renderLevel(); };
 $('bClear').onclick = () => { const L = cur.levels[N]; L.rows = L.rows.map(r => r.map(() => '.')); changed(); renderLevel(); };
-$('bTest').onclick = () => runTests([isK2() ? k2GameLv(N) : N]);
+$('bTest').onclick = () => runTests([isK2() ? k2Cur() : N]);
 $('bTestAll').onclick = async () => {
   const per = +$('mode').value, need = per * 3;
   // pomijam poziomy z wynikiem z co najmniej tylu podejść, ile daje wybrany tryb
@@ -828,6 +828,8 @@ const K2_FIRE = [0, 6, 4.5, 3, 2, 1.5];   // v0.122.0: salwa co 1,5 s
 const k2Base = n => GW && GW.__galaxy.K2_DATA ? GW.__galaxy.K2_DATA[n] : null;
 const k2Lv = n => k2Data.levels[n] || k2Base(n);
 // v0.121.0: ocena botem – klucz = poziom gry (1–55); wynik nieaktualny po zmianie planszy albo przy innych ulepszeniach
+let k2B = 0;   // v0.123.1: wybrany boss (poziom gry 11, 22 …), 0 – plansza
+const k2Cur = () => k2B || k2GameLv(N);
 const K2B_LAST = 55, k2BotOf = gl => (k2Data.bot || {})[gl];
 const k2Sig = gl => gl % 11 === 0 ? 'boss' : JSON.stringify((k2Lv(gl - Math.floor(gl / 11)) || {}).g || null);
 const k2Fresh = gl => { const s = k2BotOf(gl); return !!(s && s.sig === k2Sig(gl) && fresh(s)); };
@@ -874,16 +876,17 @@ function k2Warnings(L) {
 }
 // --- widok ---
 function k2Label(n) { const L = k2Lv(n); return `Poziom ${k2GameLv(n)} (plansza ${n}) · ${k2Units(L)} myśl. · ${k2Score(L).toFixed(1).replace('.', ',')} pkt${k2Data.levels[n] ? ' · zmieniony' : ''}`; }
-function k2RenderLvSel() { let h = ''; for (let n = 1; n <= K2_LAST; n++) { if (n > 1 && (n - 1) % 10 === 0) h += `<option disabled>Poziom ${k2GameLv(n) - 1} · BOSS ${(k2GameLv(n) - 1) / 11} (edycja bossa – później)</option>`; h += `<option value="${n}"${n === N ? ' selected' : ''}>${esc(k2Label(n))}</option>`; } h += `<option disabled>Poziom 55 · BOSS 5 (edycja bossa – później)</option>`; $('lvSel').innerHTML = h; }   // v0.120.2: numeracja jak w grze (co 11. poziom boss)
+function k2RenderLvSel() { let h = ''; for (let n = 1; n <= K2_LAST; n++) { if (n > 1 && (n - 1) % 10 === 0) { const bg = k2GameLv(n) - 1; h += `<option value="b${bg}"${k2B === bg ? ' selected' : ''}>Poziom ${bg} · BOSS ${bg / 11}</option>`; } h += `<option value="${n}"${n === N && !k2B ? ' selected' : ''}>${esc(k2Label(n))}</option>`; } h += `<option value="b55"${k2B === 55 ? ' selected' : ''}>Poziom 55 · BOSS 5</option>`; $('lvSel').innerHTML = h; }   // v0.120.2: numeracja jak w grze (co 11. poziom boss)
 function k2RenderMap() {   // v0.121.0: model (plansze 1–50) albo bot (poziomy gry 1–55 z bossami)
   const bot = $('k2MapMode').value === 'bot'; let h = '';
-  if (!bot) for (let n = 1; n <= K2_LAST; n++) { const v = k2Score(k2Lv(n)); h += `<div data-n="${n}" class="${n === N ? 'cur' : ''}" style="background:${heat(Math.max(1, Math.min(100, v / 2.2)))};color:#111" title="Poziom ${k2GameLv(n)} (plansza ${n}) · ${v.toFixed(1)} pkt (cel ${k2Target(n).toFixed(1)})">${k2GameLv(n)}<small>${Math.round(v)}</small></div>`; }
+  if (!bot) for (let n = 1; n <= K2_LAST; n++) { if (n > 1 && (n - 1) % 10 === 0) { const bg = k2GameLv(n) - 1; h += `<div data-n="0" data-gl="${bg}" class="${k2B === bg ? 'cur' : ''}" title="Poziom ${bg} · boss ${bg / 11} (bez wyceny z modelu)">B${bg / 11}<small>–</small></div>`; } const v = k2Score(k2Lv(n)); h += `<div data-n="${n}" class="${n === N && !k2B ? 'cur' : ''}" style="background:${heat(Math.max(1, Math.min(100, v / 2.2)))};color:#111" title="Poziom ${k2GameLv(n)} (plansza ${n}) · ${v.toFixed(1)} pkt (cel ${k2Target(n).toFixed(1)})">${k2GameLv(n)}<small>${Math.round(v)}</small></div>`; }
+  if (!bot) h += `<div data-n="0" data-gl="55" class="${k2B === 55 ? 'cur' : ''}" title="Poziom 55 · boss 5">B5<small>–</small></div>`;
   else for (let gl = 1; gl <= K2B_LAST; gl++) { const s = k2BotOf(gl), ok = k2Fresh(gl), b = gl % 11 === 0, n = b ? 0 : gl - Math.floor(gl / 11);
-    h += `<div data-n="${n}" data-gl="${gl}" class="${n === N ? 'cur' : ''}" style="${ok ? `background:${heat(s.value)};color:#111` : ''}" title="Poziom ${gl}${b ? ' · boss ' + gl / 11 + ' (kliknij, by przetestować)' : ' (plansza ' + n + ')'}${s ? ' · bot ' + s.value + (ok ? '' : ' – nieaktualny') : ' · bez testu'}">${b ? 'B' + gl / 11 : gl}<small>${s ? s.value : '·'}</small></div>`; }
+    h += `<div data-n="${n}" data-gl="${gl}" class="${(b ? k2B === gl : n === N && !k2B) ? 'cur' : ''}" style="${ok ? `background:${heat(s.value)};color:#111` : ''}" title="Poziom ${gl}${b ? ' · boss ' + gl / 11 : ' (plansza ' + n + ')'}${s ? ' · bot ' + s.value + (ok ? '' : ' – nieaktualny') : ' · bez testu'}">${b ? 'B' + gl / 11 : gl}<small>${s ? s.value : '·'}</small></div>`; }
   $('map').innerHTML = h;
   $('map').querySelectorAll('div').forEach(d => d.onclick = async () => {
-    if (+d.dataset.n) { N = +d.dataset.n; renderLvSel(); renderLevel(); renderMap(); return; }
-    if (testing || !gameReady) return; const gl = +d.dataset.gl; if (await ask(`Przetestować botem bossa ${gl / 11} (poziom ${gl})?`, { ok: 'Testuj' })) runTests([gl]);
+    if (+d.dataset.n) { k2B = 0; N = +d.dataset.n; } else k2B = +d.dataset.gl;   // v0.123.1: boss też się wybiera (karta bossa, test, podgląd)
+    renderLvSel(); renderLevel(); renderMap();
   });
 }
 const k2Sel = (key, val, opts) => `<select data-k="${key}">${opts.map(([v, t]) => `<option value="${v}"${String(v) === String(val) ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
@@ -898,6 +901,13 @@ function k2Params(G, gi) {
 }
 const k2Icon = (c, s = 24) => { const q = k2Parse(c); return icon(q.t + q.a, s); };
 function renderK2() {
+  for (const id of ['k2Regen', 'k2Restore', 'k2AddKind', 'k2Add']) $(id).style.display = k2B ? 'none' : '';
+  if (k2B) {   // v0.123.1: karta bossa – bez edycji (boss według gry), ocena botem, podgląd i gra
+    const b = k2B / 11; $('k2Score').innerHTML = `<b style="color:#fff">Boss ${b}</b> · poziom ${k2B}`; $('lvInfo').textContent = 'boss z gry';
+    showScore(k2BotOf(k2B) && { ...k2BotOf(k2B), stale: !k2Fresh(k2B) }); $('bTest').disabled = $('bTestAll').disabled = testing || !gameReady;
+    $('k2Groups').innerHTML = `<div class="muted" style="margin:10px 0">Boss Cyklonu (sześciokąt z pancerzem, spirala kul, rzędy myśliwców pod nim) – układ ustala gra, w edytorze na razie bez zmian. „Testuj poziom” ocenia go botem, „Podgląd” i „Zagraj” uruchamiają poziom ${k2B}.</div>`;
+    $('k2warn').innerHTML = ''; return;
+  }
   const L = k2Lv(N); if (!L) { $('k2Groups').innerHTML = '<div class="muted">Gra się ładuje…</div>'; return; }
   const sc = k2Score(L), tg = k2Target(N);
   $('k2Score').innerHTML = `wycena <b style="color:#fff">${sc.toFixed(1).replace('.', ',')}</b> pkt · cel ${tg.toFixed(1).replace('.', ',')} · ${k2Units(L)} myśliwców`;
@@ -980,14 +990,14 @@ $('k2Add').onclick = () => {
   L.g.push([k, p, u]); k2Changed();
 };
 $('k2Restore').onclick = async () => { if (!k2Data.levels[N]) return; if (!await ask(`Usunąć zmiany poziomu ${N} i wrócić do planu?`)) return; delete k2Data.levels[N]; k2Save(); renderLvSel(); renderK2(); k2RenderMap(); };
-$('k2Prev').onclick = () => { if (!GW) return; try { GW.localStorage.setItem(K2_LS, JSON.stringify(k2Data)); } catch (e) { } GW.__galaxy.k2Start(k2GameLv(N));   /* ramka gry ma osobną pamięć – przekazujemy zmiany */ toast('Podgląd w okienku z lewej (bez sterowania).'); };
+$('k2Prev').onclick = () => { if (!GW) return; try { GW.localStorage.setItem(K2_LS, JSON.stringify(k2Data)); } catch (e) { } GW.__galaxy.k2Start(k2Cur());   /* ramka gry ma osobną pamięć – przekazujemy zmiany */ toast('Podgląd w okienku z lewej (bez sterowania).'); };
 $('k2MapMode').onchange = () => k2RenderMap();
 $('k2Regen').onclick = () => {   // v0.121.0: wycena z modelu – przeliczenie zapisanych wycen zmienionych plansz
   const ch = []; for (const n in k2Data.levels) { const L = k2Data.levels[n], v = +k2Score(L).toFixed(1); if (L.s !== v) { ch.push(`${k2GameLv(+n)}: ${String(L.s ?? '–').replace('.', ',')} → ${String(v).replace('.', ',')}`); L.s = v; } }
   const nz = Object.keys(k2Data.levels).length; if (ch.length) { k2Save(); renderLvSel(); renderK2(); k2RenderMap(); }
   toast(!nz ? 'Brak zmienionych plansz.' : ch.length ? `Przeliczono (poziom: było → jest): ${ch.join(' · ')}` : `Wycena ${nz} zmienionych plansz jest aktualna.`);
 };
-$('k2Play').onclick = () => window.open('game.html?k2=' + k2GameLv(N), '_blank');
+$('k2Play').onclick = () => window.open('game.html?k2=' + k2Cur(), '_blank');
 // --- eksport, import, wysyłka ---
 $('bExportK').onclick = async () => {
   const n = Object.keys(k2Data.levels).length; if (!n) { toast('Brak zmian – wszystkie poziomy są z planu.'); return; }
