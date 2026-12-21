@@ -454,7 +454,7 @@ const UPG_LIST = [
   ['guard', 'Gwarantowane przyspieszenie'], ['shrink', 'Zmniejszenie'], ['rockets', 'Działka rakietowe'],
   ['bomb', 'Bomba zagłady'], ['aura', 'Aura ochronna'],
 ];
-let UPGSEL = Object.fromEntries(UPG_LIST.map(([k]) => [k, true]));
+let UPGSEL = Object.fromEntries(UPG_LIST.map(([k]) => [k, !['rockets', 'bomb', 'aura'].includes(k)]));   // v0.122.1: domyślnie „basic” – bez ulepszeń premium (działka rakietowe, bomba, aura)
 try { Object.assign(UPGSEL, JSON.parse(localStorage.getItem('galaxy_editor_upg') || '{}')); } catch (e) { }
 const upgSig = u => UPG_LIST.filter(([k]) => u && u[k] === false).map(([k]) => k).join(',');   // '' = wszystkie włączone
 const fresh = s => s && !s.stale && s.u3 && sigOf(s) === upgSig(UPGSEL);   // v0.97.0: wyniki ze starej skali – do ponownego testu
