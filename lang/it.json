@@ -631,7 +631,7 @@
   "hint.prBomb3.t": "Bomba subito piena",
   "hint.prBomb3.d": "Una capsula nave presa con la riserva piena carica subito la bomba al massimo (e dà +50 pt). La carica non si perde perdendo la nave.",
   "hint.prBomb.t": "Bomba annientatrice",
-  "hint.prBomb.d": "In arrivo. Si carica giocando (piena dopo circa 2 livelli), e ogni capsula di fuoco rapido la ricarica del 5%. Il tasto sul lato della cornice lancia la bomba dallo scafo all'80% dell'altezza dello schermo: in un raggio di 3 caccia toglie 3 livelli di corazza.",
+  "hint.prBomb.d": "Si carica giocando (piena dopo circa 2 livelli), e ogni capsula di fuoco rapido la ricarica del 5%. Il tasto sul lato della cornice lancia la bomba dallo scafo all'80% dell'altezza dello schermo: in un raggio di 3 caccia toglie 3 livelli di corazza.",
   "hint.prAura1.t": "Aura protettiva",
   "hint.prAura1.d": "La barra viola sul lato della cornice mostra la carica dell'aura. Ogni capsula gregari, lanciarazzi o rimpicciolimento aggiunge il 10% (il suo bonus normale resta). Quando l'aura è pronta, la cornice fa uscire un piccolo triangolo: tocca lo schermo vicino alla barra e premi il tasto che compare, oppure tocca due volte vicino alla barra.",
   "hint.prAura2.t": "L'aura respinge tutto",
@@ -639,9 +639,9 @@
   "hint.prAura3.t": "15 segmenti",
   "hint.prAura3.d": "Ogni secondo si spegne uno dei 15 segmenti (da sinistra), l'ultimo lampeggia. Una capsula nave presa con la riserva piena carica al massimo aura e bomba. La carica non si perde perdendo la nave.",
   "hint.prAura.t": "Aura protettiva",
-  "hint.prAura.d": "In arrivo. Un'aura viola per 15 s (15 segmenti che si spengono) respinge tutto ciò che la colpisce ed è indistruttibile. La caricano le capsule gregari, lanciarazzi e rimpicciolimento; la attiva un tasto sul lato della cornice.",
+  "hint.prAura.d": "Un'aura viola per 15 s (15 segmenti che si spengono) respinge tutto ciò che la colpisce ed è indistruttibile. La caricano le capsule gregari, lanciarazzi e rimpicciolimento; la attiva un tasto sul lato della cornice.",
   "hint.prCamps.t": "Altre campagne",
-  "hint.prCamps.d": "In arrivo. Nuove campagne con formazioni, boss e finale propri. Prima Invasione è inclusa nel gioco.",
+  "hint.prCamps.d": "In arrivo. Nuove campagne con formazioni, boss e finale propri. Prima Invasione e Occhio del Ciclone sono incluse nel gioco.",
   "hint.prInf.t": "Modalità Infinito",
   "hint.prInf.d": "Una partita infinita a parte dal livello 1: parti con la nave nuda, senza boss. Squadriglie generate: forme sorprendenti e caccia di dimensioni diverse, e a ogni livello più caccia, nuovi tipi (anche il Cecchino e il Posamine, assenti nella campagna) e difficoltà crescente. Ogni 10 livelli cresce il massimo del fuoco rapido. Disponibile dopo la campagna: gioca → Nuova partita → Infinito.",
   "hint.podArmor.t": "Corazza dei gregari",
@@ -859,5 +859,7 @@
   "ach.k2Cols.t": "Valanga fermata",
   "ach.k2Cols.d": "Abbatti un’intera colonna prima che il suo primo caccia arrivi in fondo",
   "ach.k2L1.t": "Partenza perfetta",
-  "ach.k2L1.d": "Ottieni 171 punti al livello 1 di Occhio del Ciclone"
+  "ach.k2L1.d": "Ottieni 171 punti al livello 1 di Occhio del Ciclone",
+  "prem.10b.t": "Occhio del Ciclone",
+  "prem.10b.d": "inclusa nel gioco · 50 livelli"
 }

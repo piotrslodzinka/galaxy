@@ -631,7 +631,7 @@
   "hint.prBomb3.t": "Bombe pleine d'un coup",
   "hint.prBomb3.d": "Une capsule de vaisseau attrapée avec la réserve pleine charge la bombe à fond immédiatement (et rapporte +50 pts). La charge n'est pas perdue avec le vaisseau.",
   "hint.prBomb.t": "Bombe d'anéantissement",
-  "hint.prBomb.d": "En préparation. Elle se charge au fil du jeu (pleine après environ 2 niveaux), et chaque capsule de tir rapide la recharge de 5 %. Le bouton sur le côté du cadre lance la bombe depuis la coque jusqu'à 80 % de la hauteur de l'écran : dans un rayon de 3 chasseurs, elle retire 3 niveaux de blindage.",
+  "hint.prBomb.d": "Elle se charge au fil du jeu (pleine après environ 2 niveaux), et chaque capsule de tir rapide la recharge de 5 %. Le bouton sur le côté du cadre lance la bombe depuis la coque jusqu'à 80 % de la hauteur de l'écran : dans un rayon de 3 chasseurs, elle retire 3 niveaux de blindage.",
   "hint.prAura1.t": "Aura protectrice",
   "hint.prAura1.d": "La barre violette sur le côté du cadre montre la charge de l'aura. Chaque capsule d'ailiers, de lance-roquettes ou de réduction ajoute 10 % (son bonus habituel reste). Quand l'aura est prête, le cadre fait sortir un petit triangle : touchez l'écran près de la barre et appuyez sur le bouton qui apparaît, ou touchez deux fois près de la barre.",
   "hint.prAura2.t": "L'aura renvoie tout",
@@ -639,9 +639,9 @@
   "hint.prAura3.t": "15 segments",
   "hint.prAura3.d": "Chaque seconde, l'un des 15 segments s'éteint (depuis la gauche), le dernier clignote. Une capsule de vaisseau attrapée avec la réserve pleine charge à fond l'aura et la bombe. La charge n'est pas perdue avec le vaisseau.",
   "hint.prAura.t": "Aura protectrice",
-  "hint.prAura.d": "En préparation. Une aura violette de 15 s (15 segments qui s'éteignent) renvoie tout ce qui la touche et est indestructible. Elle est chargée par les capsules d'ailiers, de lanceurs et de réduction ; un bouton sur le côté du cadre l'active.",
+  "hint.prAura.d": "Une aura violette de 15 s (15 segments qui s'éteignent) renvoie tout ce qui la touche et est indestructible. Elle est chargée par les capsules d'ailiers, de lanceurs et de réduction ; un bouton sur le côté du cadre l'active.",
   "hint.prCamps.t": "Autres campagnes",
-  "hint.prCamps.d": "En préparation. De nouvelles campagnes avec leurs propres formations, boss et finale. Première Invasion est incluse dans le jeu.",
+  "hint.prCamps.d": "En préparation. De nouvelles campagnes avec leurs propres formations, boss et finale. Première Invasion et L’Œil du Cyclone sont incluses dans le jeu.",
   "hint.prInf.t": "Mode Infini",
   "hint.prInf.d": "Une partie sans fin à part dès le niveau 1 : tu commences avec un vaisseau nu, sans boss. Escadrilles générées : formes surprenantes et chasseurs de tailles différentes, et à chaque niveau plus de chasseurs, de nouveaux types (dont le Sniper et le Mineur, absents de la campagne) et une difficulté croissante. Tous les 10 niveaux, le maximum de tir rapide augmente. Disponible après la campagne : jouer → Nouvelle partie → Infini.",
   "hint.podArmor.t": "Blindage des ailiers",
@@ -859,5 +859,7 @@
   "ach.k2Cols.t": "Avalanche stoppée",
   "ach.k2Cols.d": "Abats toute une colonne avant que son premier chasseur atteigne le bas",
   "ach.k2L1.t": "Départ parfait",
-  "ach.k2L1.d": "Marque 171 points au niveau 1 de L’Œil du Cyclone"
+  "ach.k2L1.d": "Marque 171 points au niveau 1 de L’Œil du Cyclone",
+  "prem.10b.t": "L’Œil du Cyclone",
+  "prem.10b.d": "incluse dans le jeu · 50 niveaux"
 }

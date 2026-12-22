@@ -633,7 +633,7 @@
   "hint.prBomb3.t": "Bomba od razu pełna",
   "hint.prBomb3.d": "Kapsuła statku złapana przy pełnym zapasie statków od razu ładuje bombę do pełna (i daje +50 pkt). Naładowanie bomby nie przepada po utracie statku.",
   "hint.prBomb.t": "Bomba zagłady",
-  "hint.prBomb.d": "W przygotowaniu. Ładuje się w miarę gry (pełna po ok. 2 poziomach), a każda kapsuła przyspieszenia doładowuje ją o 5%. Przycisk przy boku ramki wyrzuca bombę z kadłuba na 80% wysokości ekranu: w promieniu 3 myśliwców zdejmuje 3 poziomy pancerza.",
+  "hint.prBomb.d": "Ładuje się w miarę gry (pełna po ok. 2 poziomach), a każda kapsuła przyspieszenia doładowuje ją o 5%. Przycisk przy boku ramki wyrzuca bombę z kadłuba na 80% wysokości ekranu: w promieniu 3 myśliwców zdejmuje 3 poziomy pancerza.",
   "hint.prAura1.t": "Aura ochronna",
   "hint.prAura1.d": "Fioletowy pasek przy boku ramki pokazuje naładowanie aury. Każda kapsuła skrzydłowych, działek rakietowych albo zmniejszenia dodaje 10% (jej zwykły bonus zostaje). Gdy aura jest gotowa, ramka wysuwa trójkącik: dotknij ekranu przy pasku i naciśnij przycisk, który się wysunie, albo stuknij dwa razy przy pasku.",
   "hint.prAura2.t": "Aura odbija wszystko",
@@ -641,9 +641,9 @@
   "hint.prAura3.t": "15 odcinków",
   "hint.prAura3.d": "Co sekundę gaśnie jeden z 15 odcinków (od lewej), ostatni miga. Kapsuła statku złapana przy pełnym zapasie ładuje do pełna i aurę, i bombę. Naładowanie nie przepada po utracie statku.",
   "hint.prAura.t": "Aura ochronna",
-  "hint.prAura.d": "W przygotowaniu. Fioletowa aura na 15 s (15 gasnących odcinków) odbija wszystko, co na nią wpadnie, i nie da się jej zniszczyć. Ładują ją kapsuły skrzydłowych, działek i zmniejszenia; uruchamia przycisk przy boku ramki.",
+  "hint.prAura.d": "Fioletowa aura na 15 s (15 gasnących odcinków) odbija wszystko, co na nią wpadnie, i nie da się jej zniszczyć. Ładują ją kapsuły skrzydłowych, działek i zmniejszenia; uruchamia przycisk przy boku ramki.",
   "hint.prCamps.t": "Kolejne kampanie",
-  "hint.prCamps.d": "W przygotowaniu. Nowe kampanie z własnymi układami eskadr, bossami i finałem. Pierwsza inwazja jest w cenie gry.",
+  "hint.prCamps.d": "W przygotowaniu. Nowe kampanie z własnymi układami eskadr, bossami i finałem. Pierwsza inwazja i Oko cyklonu są w cenie gry.",
   "hint.prInf.t": "Tryb Nieskończoność",
   "hint.prInf.d": "Osobna gra bez końca od poziomu 1 – zaczynasz z gołym statkiem, bez bossów. Eskadry z generatora: zaskakujące kształty i myśliwce różnej wielkości, a z każdym poziomem więcej myśliwców, nowe typy (także Snajper i Minowiec, których nie ma w kampanii) i coraz większa trudność. Co 10 poziomów rośnie maksimum przyspieszenia. Dostępna po ukończeniu kampanii: Graj → Nowa gra → Nieskończoność.",
   "hint.podArmor.t": "Pancerz skrzydłowych",
@@ -863,5 +863,7 @@
   "ach.k2Cols.t": "Zatrzymana lawina",
   "ach.k2Cols.d": "Zestrzel całą kolumnę, zanim pierwszy jej myśliwiec dotrze do dołu planszy",
   "ach.k2L1.t": "Idealny start",
-  "ach.k2L1.d": "Zdobądź 171 pkt na poziomie 1 Oka cyklonu"
+  "ach.k2L1.d": "Zdobądź 171 pkt na poziomie 1 Oka cyklonu",
+  "prem.10b.t": "Oko cyklonu",
+  "prem.10b.d": "w cenie gry · 50 poziomów"
 }

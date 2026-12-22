@@ -631,7 +631,7 @@
   "hint.prBomb3.t": "Bombe sofort voll",
   "hint.prBomb3.d": "Eine Schiffskapsel bei voller Reserve lädt die Bombe sofort voll (und gibt +50 Pkt.). Die Ladung geht bei einem Schiffsverlust nicht verloren.",
   "hint.prBomb.t": "Vernichtungsbombe",
-  "hint.prBomb.d": "In Vorbereitung. Lädt sich im Spielverlauf (voll nach etwa 2 Leveln), jede Schnellfeuer-Kapsel lädt 5% nach. Der Knopf am Rand des Rahmens schießt die Bombe vom Rumpf auf 80% der Bildschirmhöhe: im Umkreis von 3 Jägern nimmt sie 3 Panzerstufen.",
+  "hint.prBomb.d": "Lädt sich im Spielverlauf (voll nach etwa 2 Leveln), jede Schnellfeuer-Kapsel lädt 5% nach. Der Knopf am Rand des Rahmens schießt die Bombe vom Rumpf auf 80% der Bildschirmhöhe: im Umkreis von 3 Jägern nimmt sie 3 Panzerstufen.",
   "hint.prAura1.t": "Schutzaura",
   "hint.prAura1.d": "Der violette Balken am Rand des Rahmens zeigt die Ladung der Aura. Jede Flügelmann-, Raketenwerfer- oder Verkleinerungskapsel gibt 10 % (ihr üblicher Bonus bleibt). Ist die Aura bereit, schiebt der Rahmen ein kleines Dreieck heraus: Tippe neben den Balken und drücke den herausgleitenden Knopf – oder tippe zweimal neben den Balken.",
   "hint.prAura2.t": "Die Aura wirft alles zurück",
@@ -639,9 +639,9 @@
   "hint.prAura3.t": "15 Abschnitte",
   "hint.prAura3.d": "Jede Sekunde erlischt einer der 15 Abschnitte (von links), der letzte blinkt. Eine Schiffskapsel bei voller Reserve lädt Aura und Bombe voll. Die Ladung geht bei einem Schiffsverlust nicht verloren.",
   "hint.prAura.t": "Schutzaura",
-  "hint.prAura.d": "In Vorbereitung. Eine violette Aura für 15 s (15 erlöschende Abschnitte) wirft alles zurück, was sie trifft, und ist unzerstörbar. Flügelmann-, Werfer- und Verkleinerungskapseln laden sie; ein Knopf am Rand des Rahmens aktiviert sie.",
+  "hint.prAura.d": "Eine violette Aura für 15 s (15 erlöschende Abschnitte) wirft alles zurück, was sie trifft, und ist unzerstörbar. Flügelmann-, Werfer- und Verkleinerungskapseln laden sie; ein Knopf am Rand des Rahmens aktiviert sie.",
   "hint.prCamps.t": "Weitere Kampagnen",
-  "hint.prCamps.d": "In Vorbereitung. Neue Kampagnen mit eigenen Staffelaufstellungen, Bossen und Finale. Erste Invasion ist im Spiel enthalten.",
+  "hint.prCamps.d": "In Vorbereitung. Neue Kampagnen mit eigenen Staffelaufstellungen, Bossen und Finale. Erste Invasion und Auge des Wirbelsturms sind im Spiel enthalten.",
   "hint.prInf.t": "Modus Unendlich",
   "hint.prInf.d": "Ein eigenes endloses Spiel ab Level 1 – du startest mit einem nackten Schiff, ohne Bosse. Generierte Staffeln: überraschende Formen und Jäger unterschiedlicher Größe, mit jedem Level mehr Jäger, neue Typen (auch Scharfschütze und Minenleger, die es in der Kampagne nicht gibt) und steigende Schwierigkeit. Alle 10 Level wächst das Schnellfeuer-Maximum. Verfügbar nach Abschluss der Kampagne: spielen → Neues Spiel → Unendlich.",
   "hint.podArmor.t": "Panzerung der Flügelmänner",
@@ -859,5 +859,7 @@
   "ach.k2Cols.t": "Gestoppte Lawine",
   "ach.k2Cols.d": "Schieß eine ganze Kolonne ab, bevor ihr erster Jäger unten ankommt",
   "ach.k2L1.t": "Perfekter Start",
-  "ach.k2L1.d": "Erziele 171 Punkte auf Level 1 von Auge des Wirbelsturms"
+  "ach.k2L1.d": "Erziele 171 Punkte auf Level 1 von Auge des Wirbelsturms",
+  "prem.10b.t": "Auge des Wirbelsturms",
+  "prem.10b.d": "im Spiel enthalten · 50 Level"
 }

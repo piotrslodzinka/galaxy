@@ -631,7 +631,7 @@
   "hint.prBomb3.t": "Bomba llena al instante",
   "hint.prBomb3.d": "Una cápsula de nave atrapada con la reserva llena carga la bomba al completo al instante (y da +50 pts). La carga no se pierde al perder la nave.",
   "hint.prBomb.t": "Bomba aniquiladora",
-  "hint.prBomb.d": "En preparación. Se carga mientras juegas (llena tras unos 2 niveles), y cada cápsula de fuego rápido la recarga un 5%. El botón del lateral del marco lanza la bomba desde el casco al 80% de la altura de la pantalla: en un radio de 3 cazas quita 3 niveles de blindaje.",
+  "hint.prBomb.d": "Se carga mientras juegas (llena tras unos 2 niveles), y cada cápsula de fuego rápido la recarga un 5%. El botón del lateral del marco lanza la bomba desde el casco al 80% de la altura de la pantalla: en un radio de 3 cazas quita 3 niveles de blindaje.",
   "hint.prAura1.t": "Aura protectora",
   "hint.prAura1.d": "La barra morada del lateral del marco muestra la carga del aura. Cada cápsula de escoltas, lanzacohetes o reducción añade un 10% (su bonus habitual se mantiene). Cuando el aura está lista, el marco saca un pequeño triángulo: toca la pantalla junto a la barra y pulsa el botón que aparece, o toca dos veces junto a la barra.",
   "hint.prAura2.t": "El aura lo rechaza todo",
@@ -639,9 +639,9 @@
   "hint.prAura3.t": "15 tramos",
   "hint.prAura3.d": "Cada segundo se apaga uno de los 15 tramos (desde la izquierda), el último parpadea. Una cápsula de nave atrapada con la reserva llena carga al completo el aura y la bomba. La carga no se pierde al perder la nave.",
   "hint.prAura.t": "Aura protectora",
-  "hint.prAura.d": "En preparación. Un aura violeta durante 15 s (15 tramos que se apagan) rechaza todo lo que choca con ella y es indestructible. La cargan las cápsulas de escoltas, lanzacohetes y reducción; se activa con un botón en el lateral del marco.",
+  "hint.prAura.d": "Un aura violeta durante 15 s (15 tramos que se apagan) rechaza todo lo que choca con ella y es indestructible. La cargan las cápsulas de escoltas, lanzacohetes y reducción; se activa con un botón en el lateral del marco.",
   "hint.prCamps.t": "Más campañas",
-  "hint.prCamps.d": "En preparación. Nuevas campañas con sus propias formaciones, jefes y final. Primera Invasión está incluida en el juego.",
+  "hint.prCamps.d": "En preparación. Nuevas campañas con sus propias formaciones, jefes y final. Primera Invasión y Ojo del Ciclón están incluidas en el juego.",
   "hint.prInf.t": "Modo Infinito",
   "hint.prInf.d": "Una partida sin fin aparte desde el nivel 1: empiezas con la nave desnuda, sin jefes. Escuadrones generados: formas sorprendentes y cazas de distintos tamaños, y en cada nivel más cazas, nuevos tipos (también el Francotirador y el Minador, que no están en la campaña) y más dificultad. Cada 10 niveles crece el máximo de disparo rápido. Disponible al terminar la campaña: jugar → Nueva partida → Infinito.",
   "hint.podArmor.t": "Blindaje de escoltas",
@@ -859,5 +859,7 @@
   "ach.k2Cols.t": "Avalancha detenida",
   "ach.k2Cols.d": "Derriba una columna entera antes de que su primer caza llegue abajo",
   "ach.k2L1.t": "Inicio perfecto",
-  "ach.k2L1.d": "Consigue 171 puntos en el nivel 1 de Ojo del Ciclón"
+  "ach.k2L1.d": "Consigue 171 puntos en el nivel 1 de Ojo del Ciclón",
+  "prem.10b.t": "Ojo del Ciclón",
+  "prem.10b.d": "incluida en el juego · 50 niveles"
 }
