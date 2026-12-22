@@ -861,5 +861,16 @@
   "ach.k2L1.t": "Partenza perfetta",
   "ach.k2L1.d": "Ottieni 171 punti al livello 1 di Occhio del Ciclone",
   "prem.10b.t": "Occhio del Ciclone",
-  "prem.10b.d": "inclusa nel gioco · 50 livelli"
+  "prem.10b.d": "inclusa nel gioco · 50 livelli",
+  "dl.n.0": "Cadetto",
+  "dl.i.0": "la più facile · bonus ×1,0",
+  "dl.n.1": "Aviere",
+  "dl.i.1": "più facile · bonus ×1,1",
+  "dl.n.2": "Asso",
+  "dl.i.2": "standard · bonus ×1,2",
+  "dl.n.3": "Leggenda",
+  "dl.i.3": "la più difficile · bonus ×1,3",
+  "dl.lock": "dopo la campagna in Asso",
+  "tr.dlBonus": "{d} ×{m}",
+  "end.dl": "Difficoltà"
 }

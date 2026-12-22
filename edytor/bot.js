@@ -81,9 +81,9 @@ window.BOT = (() => {
   const yieldNow = () => new Promise(r => { waiting.push(r); mc.port2.postMessage(0); });
   // jedno podejście do poziomu N (nieograniczone statki, koniec po zaliczeniu albo po limicie czasu gry);
   // co `chunk` klatek oddaje sterowanie stronie
-  async function run(N, profName, limit = 240, chunk = 240) {
+  async function run(N, profName, limit = 240, chunk = 240, dl = 2) {   // v0.127.0: dl – poziom trudności (0 Kadet … 3 Legenda)
     const p = PROF[profName], GG = window.__galaxy; seen = new WeakMap(); prev = new WeakMap(); ign = new WeakMap(); capW = new WeakMap();
-    GG.ext = true; if (GG.k2Bot) GG.k2Start(N); else GG.startGame(N, null, !!GG.infMode); const g = G();   // v0.121.0: Kampania 2 – N = poziom gry (1–55)   // v0.89.0: tryb Nieskończoność
+    GG.ext = true; if (GG.k2Bot) GG.k2Start(N, dl); else GG.startGame(N, null, !!GG.infMode, false, GG.infMode ? 2 : dl); const g = G();   // v0.121.0: Kampania 2 – N = poziom gry (1–55)   // v0.89.0: tryb Nieskończoność
     g.bombCharge = 1; g.pAuraCharge = 1;   let deaths = 0, t = 0, k = 0; const causes = {};   // bomba i aura naładowane na starcie poziomu (w grze ładunek przechodzi z poprzednich poziomów); wyłączone ulepszenie – nieużywane
     while (t < limit) {
       g.reserve = 5; step(p);

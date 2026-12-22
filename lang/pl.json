@@ -865,5 +865,16 @@
   "ach.k2L1.t": "Idealny start",
   "ach.k2L1.d": "Zdobądź 171 pkt na poziomie 1 Oka cyklonu",
   "prem.10b.t": "Oko cyklonu",
-  "prem.10b.d": "w cenie gry · 50 poziomów"
+  "prem.10b.d": "w cenie gry · 50 poziomów",
+  "dl.n.0": "Kadet",
+  "dl.i.0": "najłatwiejsza · bonusy ×1,0",
+  "dl.n.1": "Lotnik",
+  "dl.i.1": "łatwiejsza · bonusy ×1,1",
+  "dl.n.2": "As",
+  "dl.i.2": "standardowa · bonusy ×1,2",
+  "dl.n.3": "Legenda",
+  "dl.i.3": "najtrudniejsza · bonusy ×1,3",
+  "dl.lock": "po ukończeniu kampanii na Asie",
+  "tr.dlBonus": "{d} ×{m}",
+  "end.dl": "Poziom trudności"
 }

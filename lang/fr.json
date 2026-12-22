@@ -861,5 +861,16 @@
   "ach.k2L1.t": "Départ parfait",
   "ach.k2L1.d": "Marque 171 points au niveau 1 de L’Œil du Cyclone",
   "prem.10b.t": "L’Œil du Cyclone",
-  "prem.10b.d": "incluse dans le jeu · 50 niveaux"
+  "prem.10b.d": "incluse dans le jeu · 50 niveaux",
+  "dl.n.0": "Cadet",
+  "dl.i.0": "la plus facile · bonus ×1,0",
+  "dl.n.1": "Aviateur",
+  "dl.i.1": "plus facile · bonus ×1,1",
+  "dl.n.2": "As",
+  "dl.i.2": "standard · bonus ×1,2",
+  "dl.n.3": "Légende",
+  "dl.i.3": "la plus difficile · bonus ×1,3",
+  "dl.lock": "après la campagne en As",
+  "tr.dlBonus": "{d} ×{m}",
+  "end.dl": "Difficulté"
 }

@@ -57,6 +57,8 @@ th { color:var(--muted); font-weight:500; }
 #map div { text-align:center; padding:4px 0; border-radius:4px; font-size:11px; cursor:pointer; border:1px solid transparent; background:#141b31; }
 #map div.cur { border-color:#fff; }
 #map div small { display:block; font-size:10px; opacity:.85; }
+table.dlt tr.dlMain td { background:#18213d; }
+#map div .dls { display:flex; gap:1px; margin:2px 3px 0; } #map div .dls span { flex:1; height:4px; border-radius:1px; background:#2a3352; outline:1px solid #0b0f1e; }
 #gameWrap { width:206px; height:430px; overflow:hidden; border:1px solid var(--line); border-radius:8px; margin:0 auto; background:#000; }
 #game { width:412px; height:860px; border:0; transform:scale(.5); transform-origin:0 0; }
 #prog { height:4px; background:#1f2843; border-radius:2px; overflow:hidden; margin-top:8px; }
@@ -420,13 +422,15 @@ function changed(keepScore) { const L = cur.levels[N]; if (!keepScore) L.score =
 const heat = v => { const t = (v - 1) / 99; const c = t < 0.5 ? mix('#4cd97b', '#ffc61a', t * 2) : mix('#ffc61a', '#ff3b47', (t - 0.5) * 2); return c; };
 function mix(a, b, t) { const p = x => [1, 3, 5].map(i => parseInt(x.substr(i, 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
 function scoreOf(n) { if (isK2()) return k2BotOf(n); if (isInf()) return infData.scores[n]; return EDITABLE(n) ? cur.levels[n].score : (cur.bossScores || {})[n]; }
+const dlStrip = s => s && s.dl ? `<i class="dls">${s.dl.map((x, i) => `<span style="${x ? 'background:' + heat(x.value) : ''}" title="${DLN[i]} ${x ? x.value : '–'}"></span>`).join('')}</i>` : '';   // v0.127.0: pasek Kadet / Lotnik / As / Legenda
+const dlTip = s => s && s.dl ? ' · ' + s.dl.map((x, i) => DLN[i] + ' ' + (x ? x.value : '–')).join(' / ') : '';
 function renderMap() {
   if (isK2()) return k2RenderMap();
   let h = '';
   for (let n = 1; n <= curLast(); n++) {
     if (isInf()) { const s = scoreOf(n), ok = fresh(s); h += `<div data-n="${n}" class="${n === N ? 'cur' : ''}" style="${ok ? `background:${heat(s.value)};color:#111` : ''}" title="Poziom ${n}">${n}<small>${s ? s.value : '·'}</small></div>`; continue; }
     const s = scoreOf(n), ok = fresh(s);
-    h += `<div data-n="${n}" class="${n === N ? 'cur' : ''}" style="${ok ? `background:${heat(s.value)};color:#111` : ''}" title="Poziom ${n}">${BOSS(n) ? 'B' + n / 10 : FINAL(n) ? 'F' : n}<small>${s ? s.value : '·'}</small></div>`;
+    h += `<div data-n="${n}" class="${n === N ? 'cur' : ''}" style="${ok ? `background:${heat(s.value)};color:#111` : ''}" title="Poziom ${n}${dlTip(s)}">${BOSS(n) ? 'B' + n / 10 : FINAL(n) ? 'F' : n}<small>${s ? s.value : '·'}</small>${ok ? dlStrip(s) : ''}</div>`;
   }
   $('map').innerHTML = h;
   $('map').querySelectorAll('div').forEach(d => d.onclick = () => { N = +d.dataset.n; renderLvSel(); renderLevel(); renderMap(); });
@@ -436,10 +440,14 @@ function showScore(s) {
   $('scoreMark').style.display = s ? '' : 'none'; if (s) $('scoreMark').style.left = ((s.value - 1) / 99 * 100) + '%';
   const oldV = s && s.v && GW && s.v !== GW.__galaxy.CFG.version;
   const otherUpg = s && sigOf(s) !== upgSig(UPGSEL);
-  $('scoreLbl').textContent = s ? (s.stale ? 'nieaktualny – zmieniono poziom' : label(s.value) + (!s.u3 ? ' · stara skala – przetestuj ponownie' : '') + (oldV ? ' · starsza wersja gry' : '') + (otherUpg ? ' · inne ulepszenia' : '')) : '';
+  $('scoreLbl').textContent = s ? (s.dl ? 'As · ' : '') + (s.stale ? 'nieaktualny – zmieniono poziom' : label(s.value) + (!s.u3 ? ' · stara skala – przetestuj ponownie' : '') + (oldV ? ' · starsza wersja gry' : '') + (otherUpg ? ' · inne ulepszenia' : '')) : '';
   if (!s) { $('details').innerHTML = '<div class="muted small">Brak testu dla tego poziomu.</div>'; return; }
   const P = { slaby: 'Słaby', sredni: 'Średni', dobry: 'Dobry' };
-  let h = '<table><tr><th>Gracz</th><th>Statki na przejście</th><th>Utracone</th><th>Zalicza</th><th>Czas</th></tr>';
+  let h = '';
+  if (s.dl) { h += '<table class="dlt"><tr><th>Poziom trudności</th><th>Ocena</th><th>Statki</th><th>Zalicza</th></tr>';   // v0.127.0: wszystkie poziomy trudności naraz
+    s.dl.forEach((x, i) => { h += x ? `<tr${i === 2 ? ' class="dlMain"' : ''}><td>${DLN[i]}</td><td><b style="color:${heat(x.value)}">${x.value}</b>${x.pm != null ? ' ±' + x.pm : ''}</td><td>${(+x.D).toFixed(1)}</td><td title="słaby / średni / dobry: ${['slaby', 'sredni', 'dobry'].map(k => Math.round(x.prof[k].pass * 100) + '%').join(' / ')}">${Math.round(['slaby', 'sredni', 'dobry'].reduce((a, k) => a + x.prof[k].pass, 0) / 3 * 100)}%</td></tr>` : `<tr><td>${DLN[i]}</td><td colspan="3">–</td></tr>`; });
+    h += '</table><div class="muted small" style="margin:6px 0 4px">Szczegóły poniżej – poziom As (ocena główna, mapa):</div>'; }
+  h += '<table><tr><th>Gracz</th><th>Statki na przejście</th><th>Utracone</th><th>Zalicza</th><th>Czas</th></tr>';
   for (const k of ['slaby', 'sredni', 'dobry']) { const p = s.prof[k]; h += `<tr><td>${P[k]}${p.n ? ' ×' + p.n : ''}</td><td>${p.cost != null ? p.cost.toFixed(1) : '–'}</td><td>${p.deaths.toFixed(1)}</td><td>${Math.round(p.pass * 100)}%</td><td>${p.time} s</td></tr>`; }
   h += '</table>';
   if (s.u3) h += `<div class="muted small" style="margin-top:6px">Ocena = ile statków kosztuje przejście całego poziomu (średnio ${s.D}); nieukończone podejścia przeliczone na cały poziom. Skala logarytmiczna: 30 ≈ 2 statki, 50 ≈ 6, 70 ≈ 15, 100 ≈ 50.</div>`;
@@ -513,7 +521,15 @@ function scoreFrom(res) {
   const C = costStats(res);
   return { value: scOf(C.D), pm: C.pm, D: +C.D.toFixed(2), prof, causes, runs: res.length, at: new Date().toISOString(), v: GW.__galaxy.CFG.version, upg: upgSig(UPGSEL), u2: true, u3: true };
 }
-async function testLevel(n, per, pr) {
+const DLN = ['Kadet', 'Lotnik', 'As', 'Legenda'];   // v0.127.0: poziomy trudności gry
+const testDLs = () => isInf() ? [2] : [0, 1, 2, 3];
+async function testLevel(n, per, pr) {   // v0.127.0: bot sprawdza naraz wszystkie poziomy trudności; wynik główny = As (jak dotąd), pozostałe w s.dl
+  const dls = testDLs(), out = [];
+  for (let di = 0; di < dls.length; di++) { const s = await testLevelDL(n, per, f => pr((di + f) / dls.length), dls[di]); if (!s) return null; out[dls[di]] = s; }
+  const main = out[2]; if (dls.length > 1) main.dl = out.map(x => x && { value: x.value, pm: x.pm, D: x.D, prof: x.prof, runs: x.runs, causes: x.causes });
+  return main;
+}
+async function testLevelDL(n, per, pr, dl) {
   const res = [], profs = ['slaby', 'sredni', 'dobry'], extraMax = per * 2, plan = []; let k = 0, total = profs.length * per;
   for (const p of profs) for (let i = 0; i < per; i++) plan.push(p);
   // v0.97.0: po podstawowych podejściach – dokładanie (najpierw profil z największym rozrzutem), dopóki widełki > ±5 (najwyżej 2× więcej podejść)
@@ -522,8 +538,8 @@ async function testLevel(n, per, pr) {
   for (let i = 0; ; i++) { const p = i < plan.length ? plan[i] : nextExtra(); if (!p) break;
     if (stopReq) return null;
     const eta = avgRun && runsLeft > per ? ` · zostało ok. ${fmtTime(runsLeft * Math.max(avgRun, 0.75))}` : '';
-    $('testState').textContent = `Poziom ${n} · gracz ${p === 'slaby' ? 'słaby' : p === 'sredni' ? 'średni' : 'dobry'} · podejście ${res.filter(r => r.prof === p).length + 1}${i >= plan.length ? ' (dodatkowe – duży rozrzut)' : '/' + per}${eta}`;
-    const t0 = performance.now(); res.push(await GW.BOT.run(n, p, 240));
+    $('testState').textContent = `Poziom ${n} · ${DLN[dl]} · gracz ${p === 'slaby' ? 'słaby' : p === 'sredni' ? 'średni' : 'dobry'} · podejście ${res.filter(r => r.prof === p).length + 1}${i >= plan.length ? ' (dodatkowe – duży rozrzut)' : '/' + per}${eta}`;
+    const t0 = performance.now(); res.push(await GW.BOT.run(n, p, 240, 240, dl));
     const dt = (performance.now() - t0) / 1000; avgRun = avgRun ? avgRun * 0.95 + dt * 0.05 : dt; runsLeft = Math.max(0, runsLeft - 1);
     k++; pr(Math.min(1, k / total));
   }
@@ -532,7 +548,7 @@ async function testLevel(n, per, pr) {
 function setScore(n, s) { if (isK2()) { (k2Data.bot ||= {})[n] = { ...s, sig: k2Sig(n) }; k2Save(); return; } if (isInf()) { infData.scores[n] = s; infSave(); return; } if (EDITABLE(n)) cur.levels[n].score = s; else (cur.bossScores ||= {})[n] = s; save(cur); }
 async function runTests(levels) {
   testing = true; stopReq = false; setBusy(true); GW.__galaxy.k2Bot = isK2(); if (isK2()) k2Push(); else if (isInf()) pushInf(); else { GW.__galaxy.infMode = false; pushCampaign(); }
-  const per = +$('mode').value; let i = 0; runsLeft = levels.length * per * 3;
+  const per = +$('mode').value; let i = 0; runsLeft = levels.length * per * 3 * testDLs().length;
   for (const n of levels) {
     const s = await testLevel(n, per, f => $('prog').firstChild.style.width = ((i + f) / levels.length * 100) + '%');
     if (!s) break;
@@ -579,12 +595,12 @@ $('bReset').onclick = async () => { if (!await ask(`Przywrócić poziom ${N} z k
 $('bClear').onclick = () => { const L = cur.levels[N]; L.rows = L.rows.map(r => r.map(() => '.')); changed(); renderLevel(); };
 $('bTest').onclick = () => runTests([isK2() ? k2Cur() : N]);
 $('bTestAll').onclick = async () => {
-  const per = +$('mode').value, need = per * 3;
+  const per = +$('mode').value, need = per * 3, nDL = testDLs().length;
   // pomijam poziomy z wynikiem z co najmniej tylu podejść, ile daje wybrany tryb
-  const todo = isK2() ? [...Array(K2B_LAST)].map((_, i) => i + 1).filter(n => !(k2Fresh(n) && scoreOf(n).runs >= need))   /* v0.121.0: Kampania 2 – poziomy gry 1–50 z bossami; zmienione plansze tracą wynik */
-    : [...Array(curLast())].map((_, i) => i + 1).filter(n => (isInf() || !EDITABLE(n) || levelUnits(cur.levels[n])) && !(fresh(scoreOf(n)) && scoreOf(n).runs >= need));
+  const todo = isK2() ? [...Array(K2B_LAST)].map((_, i) => i + 1).filter(n => !(k2Fresh(n) && scoreOf(n).runs >= need && scoreOf(n).dl))   /* v0.121.0: Kampania 2 – poziomy gry 1–50 z bossami; zmienione plansze tracą wynik */
+    : [...Array(curLast())].map((_, i) => i + 1).filter(n => (isInf() || !EDITABLE(n) || levelUnits(cur.levels[n])) && !(fresh(scoreOf(n)) && scoreOf(n).runs >= need && (isInf() || scoreOf(n).dl)));   /* v0.127.0: wyniki bez poziomów trudności – do ponownego testu */
   if (!todo.length) { toast(`Wszystkie poziomy mają już wynik z co najmniej ${need} podejść przy tych ulepszeniach.`); return; }
-  const est = Math.round(todo.length * need * Math.max(avgRun, 0.75) / 60), estTxt = est >= 90 ? `ok. ${(est / 60).toFixed(1).replace('.', ',')} h` : `ok. ${Math.max(1, est)} min`;
+  const est = Math.round(todo.length * need * nDL * Math.max(avgRun, 0.75) / 60), estTxt = est >= 90 ? `ok. ${(est / 60).toFixed(1).replace('.', ',')} h` : `ok. ${Math.max(1, est)} min`;
   if (await ask(`Do przetestowania: ${todo.length} poziomów (pomijam te, które mają już wynik z co najmniej ${need} podejść przy tych samych ulepszeniach: ${upgLabel(upgSig(UPGSEL))}). ${need} podejść na poziom – szacunkowo ${estTxt}. Wyniki zapisują się po każdym poziomie: można przerwać przyciskiem „Stop” i później dokończyć. Karta z edytorem musi zostać otwarta, a komputer nie może zasnąć. Zacząć?`, { ok: 'Testuj' })) runTests(todo);
 };
 $('bStop').onclick = () => { stopReq = true; };
@@ -888,7 +904,7 @@ function k2RenderMap() {   // v0.121.0: model (plansze 1–45) albo bot (poziomy
   if (!bot) for (let n = 1; n <= K2_LAST; n++) { if (n > 1 && (n - 1) % 9 === 0) { const bg = k2GameLv(n) - 1; h += `<div data-n="0" data-gl="${bg}" class="${k2B === bg ? 'cur' : ''}" title="Poziom ${bg} · boss ${bg / 10} (bez wyceny z modelu)">B${bg / 10}<small>–</small></div>`; } const v = k2Score(k2Lv(n)); h += `<div data-n="${n}" class="${n === N && !k2B ? 'cur' : ''}" style="background:${heat(Math.max(1, Math.min(100, v / 2.2)))};color:#111" title="Poziom ${k2GameLv(n)} (plansza ${n}) · ${v.toFixed(1)} pkt (cel ${k2Target(n).toFixed(1)})">${k2GameLv(n)}<small>${Math.round(v)}</small></div>`; }
   if (!bot) h += `<div data-n="0" data-gl="50" class="${k2B === 50 ? 'cur' : ''}" title="Poziom 50 · boss 5">B5<small>–</small></div>`;
   else for (let gl = 1; gl <= K2B_LAST; gl++) { const s = k2BotOf(gl), ok = k2Fresh(gl), b = gl % 10 === 0, n = b ? 0 : gl - Math.floor(gl / 10);
-    h += `<div data-n="${n}" data-gl="${gl}" class="${(b ? k2B === gl : n === N && !k2B) ? 'cur' : ''}" style="${ok ? `background:${heat(s.value)};color:#111` : ''}" title="Poziom ${gl}${b ? ' · boss ' + gl / 10 : ' (plansza ' + n + ')'}${s ? ' · bot ' + s.value + (ok ? '' : ' – nieaktualny') : ' · bez testu'}">${b ? 'B' + gl / 10 : gl}<small>${s ? s.value : '·'}</small></div>`; }
+    h += `<div data-n="${n}" data-gl="${gl}" class="${(b ? k2B === gl : n === N && !k2B) ? 'cur' : ''}" style="${ok ? `background:${heat(s.value)};color:#111` : ''}" title="Poziom ${gl}${b ? ' · boss ' + gl / 10 : ' (plansza ' + n + ')'}${s ? ' · bot ' + s.value + (ok ? '' : ' – nieaktualny') + dlTip(s) : ' · bez testu'}">${b ? 'B' + gl / 10 : gl}<small>${s ? s.value : '·'}</small>${ok ? dlStrip(s) : ''}</div>`; }
   $('map').innerHTML = h;
   $('map').querySelectorAll('div').forEach(d => d.onclick = async () => {
     if (+d.dataset.n) { k2B = 0; N = +d.dataset.n; } else k2B = +d.dataset.gl;   // v0.123.1: boss też się wybiera (karta bossa, test, podgląd)

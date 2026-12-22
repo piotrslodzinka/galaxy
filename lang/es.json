@@ -861,5 +861,16 @@
   "ach.k2L1.t": "Inicio perfecto",
   "ach.k2L1.d": "Consigue 171 puntos en el nivel 1 de Ojo del Ciclón",
   "prem.10b.t": "Ojo del Ciclón",
-  "prem.10b.d": "incluida en el juego · 50 niveles"
+  "prem.10b.d": "incluida en el juego · 50 niveles",
+  "dl.n.0": "Cadete",
+  "dl.i.0": "la más fácil · bonus ×1,0",
+  "dl.n.1": "Aviador",
+  "dl.i.1": "más fácil · bonus ×1,1",
+  "dl.n.2": "As",
+  "dl.i.2": "estándar · bonus ×1,2",
+  "dl.n.3": "Leyenda",
+  "dl.i.3": "la más difícil · bonus ×1,3",
+  "dl.lock": "tras completar la campaña en As",
+  "tr.dlBonus": "{d} ×{m}",
+  "end.dl": "Dificultad"
 }

@@ -861,5 +861,16 @@
   "ach.k2L1.t": "Perfekter Start",
   "ach.k2L1.d": "Erziele 171 Punkte auf Level 1 von Auge des Wirbelsturms",
   "prem.10b.t": "Auge des Wirbelsturms",
-  "prem.10b.d": "im Spiel enthalten · 50 Level"
+  "prem.10b.d": "im Spiel enthalten · 50 Level",
+  "dl.n.0": "Kadett",
+  "dl.i.0": "am leichtesten · Boni ×1,0",
+  "dl.n.1": "Flieger",
+  "dl.i.1": "leichter · Boni ×1,1",
+  "dl.n.2": "Ass",
+  "dl.i.2": "Standard · Boni ×1,2",
+  "dl.n.3": "Legende",
+  "dl.i.3": "am schwersten · Boni ×1,3",
+  "dl.lock": "nach der Kampagne auf Ass",
+  "tr.dlBonus": "{d} ×{m}",
+  "end.dl": "Schwierigkeit"
 }
