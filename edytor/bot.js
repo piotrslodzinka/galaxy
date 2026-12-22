@@ -1,11 +1,11 @@
 // GALAXY – bot edytora poziomów (wersja krokowa: nie blokuje strony). Działa wewnątrz ramki z grą.
 window.BOT = (() => {
   const PROF = {
-    slaby:  { react: 0.34, look: 0.55, ignore: 0.15, margin: 0.10, caps: 0.3 },
-    sredni: { react: 0.22, look: 0.80, ignore: 0.06, margin: 0.18, caps: 0.6 },
-    dobry:  { react: 0.13, look: 1.10, ignore: 0.02, margin: 0.25, caps: 0.9 }
+    slaby:  { react: 0.34, look: 0.55, ignore: 0.15, margin: 0.10, caps: 0.7 },   // v0.124.1: kapsuły 70% (było 30%)
+    sredni: { react: 0.22, look: 0.80, ignore: 0.06, margin: 0.18, caps: 0.9 },   // v0.124.1: 90% (było 60%)
+    dobry:  { react: 0.13, look: 1.10, ignore: 0.02, margin: 0.25, caps: 1.0 }    // v0.124.1: 100% (było 90%)
   };
-  let seen = new WeakMap(), prev = new WeakMap(), ign = new WeakMap(), T = 0;
+  let seen = new WeakMap(), prev = new WeakMap(), ign = new WeakMap(), capW = new WeakMap(), T = 0;
   const G = () => window.__galaxy.g, A = () => window.__galaxy.botApi;
   function threats(p) {
     const g = G(), out = [];
@@ -54,7 +54,7 @@ window.BOT = (() => {
     let pref = g.FW / 2, best = Infinity;
     for (const f of g.fighters) if (f.state === 'formation') { const c = Math.abs(f.x - g.shipX) - f.y * 0.15; if (c < best) { best = c; pref = f.x; } }
     if (g.boss && g.boss.state === 'alive') pref = g.boss.model === 'H' ? g.boss.x : g.formX + g.boss.cx;   // v0.121.0: boss Kampanii 2 (sześciokąt)
-    for (const c of g.capsules || []) if (c.y > g.FH * 0.45 && Math.random() < p.caps) { pref = c.x; break; }
+    for (const c of g.capsules || []) { if (!capW.has(c)) capW.set(c, Math.random() < p.caps); if (c.y > g.FH * 0.45 && capW.get(c)) { pref = c.x; break; } }   // v0.124.1: decyzja raz na kapsułę (wcześniej losowanie co klatkę – w praktyce prawie zawsze po nią leciał)
     const N = 48, lo = A().shipMinX(), hi = A().shipMaxX(); let bx = g.shipX, bs = Infinity;
     for (let i = 0; i <= N; i++) {
       const x = lo + (hi - lo) * i / N;
@@ -82,7 +82,7 @@ window.BOT = (() => {
   // jedno podejście do poziomu N (nieograniczone statki, koniec po zaliczeniu albo po limicie czasu gry);
   // co `chunk` klatek oddaje sterowanie stronie
   async function run(N, profName, limit = 240, chunk = 240) {
-    const p = PROF[profName], GG = window.__galaxy; seen = new WeakMap(); prev = new WeakMap(); ign = new WeakMap();
+    const p = PROF[profName], GG = window.__galaxy; seen = new WeakMap(); prev = new WeakMap(); ign = new WeakMap(); capW = new WeakMap();
     GG.ext = true; if (GG.k2Bot) GG.k2Start(N); else GG.startGame(N, null, !!GG.infMode); const g = G();   // v0.121.0: Kampania 2 – N = poziom gry (1–55)   // v0.89.0: tryb Nieskończoność
     g.bombCharge = 1; g.pAuraCharge = 1;   let deaths = 0, t = 0, k = 0; const causes = {};   // bomba i aura naładowane na starcie poziomu (w grze ładunek przechodzi z poprzednich poziomów); wyłączone ulepszenie – nieużywane
     while (t < limit) {
