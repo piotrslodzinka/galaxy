@@ -872,5 +872,14 @@
   "dl.i.3": "la más difícil · bonus ×1,3",
   "dl.lock": "tras completar la campaña en As",
   "tr.dlBonus": "{d} ×{m}",
-  "end.dl": "Dificultad"
+  "end.dl": "Dificultad",
+  "dl.pick": "Elige la dificultad",
+  "dl.h.t": "Niveles de dificultad",
+  "dl.h.p1": "La misma campaña y los mismos escuadrones: solo cambia la dureza de los ataques.",
+  "dl.h.p2": "Más nivel = más bonificación al final de cada nivel: ×1,0 · ×1,1 · ×1,2 · ×1,3.",
+  "dl.h.p3": "Leyenda se desbloquea al completar la campaña en As.",
+  "dl.h.r0": "los enemigos disparan poco y despacio, apenas se lanzan",
+  "dl.h.r1": "un poco más suave que As",
+  "dl.h.r2": "dificultad estándar de la campaña",
+  "dl.h.r3": "más rápido, denso y preciso que As"
 }

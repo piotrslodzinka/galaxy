@@ -872,5 +872,14 @@
   "dl.i.3": "la più difficile · bonus ×1,3",
   "dl.lock": "dopo la campagna in Asso",
   "tr.dlBonus": "{d} ×{m}",
-  "end.dl": "Difficoltà"
+  "end.dl": "Difficoltà",
+  "dl.pick": "Scegli la difficoltà",
+  "dl.h.t": "Livelli di difficoltà",
+  "dl.h.p1": "Stessa campagna, stesse squadriglie – cambia solo quanto attaccano i nemici.",
+  "dl.h.p2": "Livello più alto = bonus maggiore alla fine di ogni livello: ×1,0 · ×1,1 · ×1,2 · ×1,3.",
+  "dl.h.p3": "Leggenda si sblocca dopo aver completato la campagna in Asso.",
+  "dl.h.r0": "i nemici sparano di rado e piano, quasi non si tuffano",
+  "dl.h.r1": "un po’ più facile di Asso",
+  "dl.h.r2": "difficoltà standard della campagna",
+  "dl.h.r3": "più veloce, fitto e preciso di Asso"
 }

@@ -872,5 +872,14 @@
   "dl.i.3": "am schwersten · Boni ×1,3",
   "dl.lock": "nach der Kampagne auf Ass",
   "tr.dlBonus": "{d} ×{m}",
-  "end.dl": "Schwierigkeit"
+  "end.dl": "Schwierigkeit",
+  "dl.pick": "Schwierigkeit wählen",
+  "dl.h.t": "Schwierigkeitsstufen",
+  "dl.h.p1": "Gleiche Kampagne, gleiche Staffeln – nur die Härte der Angriffe ändert sich.",
+  "dl.h.p2": "Höhere Stufe = höherer Bonus am Ende jedes Levels: ×1,0 · ×1,1 · ×1,2 · ×1,3.",
+  "dl.h.p3": "Legende wird nach Abschluss der Kampagne auf Ass freigeschaltet.",
+  "dl.h.r0": "Gegner schießen selten und langsam, tauchen kaum ab",
+  "dl.h.r1": "etwas milder als Ass",
+  "dl.h.r2": "Standardschwierigkeit der Kampagne",
+  "dl.h.r3": "schneller, dichter und genauer als Ass"
 }

@@ -872,5 +872,14 @@
   "dl.i.3": "hardest · bonuses ×1.3",
   "dl.lock": "after completing the campaign as Ace",
   "tr.dlBonus": "{d} ×{m}",
-  "end.dl": "Difficulty"
+  "end.dl": "Difficulty",
+  "dl.pick": "Choose difficulty",
+  "dl.h.t": "Difficulty levels",
+  "dl.h.p1": "Same campaign, same squadrons – only how hard the enemies attack changes.",
+  "dl.h.p2": "Higher level = bigger bonus multiplier at the end of every level: ×1.0 · ×1.1 · ×1.2 · ×1.3.",
+  "dl.h.p3": "Legend unlocks after you complete the campaign as Ace.",
+  "dl.h.r0": "enemies fire rarely and slowly, hardly ever dive",
+  "dl.h.r1": "a bit gentler than Ace",
+  "dl.h.r2": "the campaign’s standard difficulty",
+  "dl.h.r3": "faster, denser and more accurate than Ace"
 }

@@ -872,5 +872,14 @@
   "dl.i.3": "la plus difficile · bonus ×1,3",
   "dl.lock": "après la campagne en As",
   "tr.dlBonus": "{d} ×{m}",
-  "end.dl": "Difficulté"
+  "end.dl": "Difficulté",
+  "dl.pick": "Choisis la difficulté",
+  "dl.h.t": "Niveaux de difficulté",
+  "dl.h.p1": "Même campagne, mêmes escadrilles – seule l’intensité des attaques change.",
+  "dl.h.p2": "Niveau plus élevé = bonus plus fort à la fin de chaque niveau : ×1,0 · ×1,1 · ×1,2 · ×1,3.",
+  "dl.h.p3": "Légende se débloque après la campagne terminée en As.",
+  "dl.h.r0": "les ennemis tirent rarement et lentement, plongent à peine",
+  "dl.h.r1": "un peu plus doux que As",
+  "dl.h.r2": "difficulté standard de la campagne",
+  "dl.h.r3": "plus rapide, plus dense et plus précis que As"
 }
