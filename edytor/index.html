@@ -256,8 +256,10 @@ function norm(L) {
   if (L.avail) { L.avail = L.avail.map(c => c >= '1' && c <= '5' ? 'f' : c).filter((c, i, a) => U[c] && a.indexOf(c) === i); if (!L.avail.includes('f')) L.avail.unshift('f'); }
   return L;
 }
-const normCamp = c => { c.levels ||= {}; for (let n = 1; n <= LAST; n++) if (EDITABLE(n) && !c.levels[n]) c.levels[n] = emptyLevel(n); for (const n in c.levels) norm(c.levels[n]); return c; };
-const origRows = n => ORIG[n] ? ORIG[n].rows.map(l => l + [...l.slice(0, -1)].reverse().join('')) : null;
+const fixFull = c => { for (let n = 1; n <= LAST; n++) { const L = c.levels[n]; if (!L || !ORIG[n] || !ORIG[n].full) continue; const bad = mirRows(ORIG[n].rows).map(x => [...x].map(tokOf)); if (JSON.stringify(L.rows) === JSON.stringify(bad)) c.levels[n] = origLevel(n); } };   /* v0.126.1: naprawa zapisanych kampanii z błędnie odbitym L49 */
+const normCamp = c => { c.levels ||= {}; for (let n = 1; n <= LAST; n++) if (EDITABLE(n) && !c.levels[n]) c.levels[n] = emptyLevel(n); for (const n in c.levels) norm(c.levels[n]); fixFull(c); return c; };
+const mirRows = rows => rows.map(l => l + [...l.slice(0, -1)].reverse().join(''));
+const origRows = n => ORIG[n] ? (ORIG[n].full ? ORIG[n].rows.slice() : mirRows(ORIG[n].rows)) : null;   /* v0.126.1: poziomy „full” (L49) mają pełne rzędy – bez odbicia */
 const emptyLevel = n => ({ cols: 5, rows: [0, 1, 2].map(() => Array(9).fill('.')), avail: DEF_AVAIL[n].slice(), score: null });
 function origLevel(n) { const r = origRows(n); return { cols: (r[0].length + 1) / 2, rows: r.map(x => [...x].map(tokOf)), avail: DEF_AVAIL[n].slice(), score: null }; }
 function buildDefAvail() {
