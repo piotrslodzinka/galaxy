@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400..800&display=swap" rel="stylesheet">
 <style>
-  html, body { margin: 0; height: 100%; background: #02040a; overflow: hidden;
+  html, body { margin: 0; height: 100%; background: #070b18;   /* v0.125.1: pasy poza planszą w kolorze tła gry */ overflow: hidden;
     touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   body { display: flex; align-items: center; justify-content: center; }
   canvas { display: block; background: #070b18; touch-action: none; outline: none; }
@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.125.0',
+  version: 'v0.125.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -6315,7 +6315,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.125.0 · 2026-12-22", "items": ["Plansza ma teraz u wszystkich te same proporcje 2:1 (wysokość do szerokości) – gra wygląda i gra się tak samo na każdym telefonie. Na ekranach o innych proporcjach zostają ciemne pasy po bokach albo u góry i u dołu."]}, {"v": "v0.124.3 · 2026-12-22", "items": ["Kampania 2, Boss 3 (poziom 30): rzędy pod bossem mają po 3 dwójkowe, reszta to zwykłe myśliwce (wcześniej cały dolny rząd z dwójkowych). Dolny rząd wlatuje dopiero wtedy, gdy górny zaczyna wylatywać z planszy."]}, {"v": "v0.124.2 · 2026-12-22", "items": ["Kampania 2, poziomy 38, 39, 41 i 48: plansze poprawione przez Piotra w edytorze (mniej snajperów, w kolumnach poziomu 39 sami strzelcy, w kole nurkowie B)."]}, {"v": "v0.124.1 · 2026-12-22", "items": ["Edytor, test bota: gracze częściej zbierają kapsuły – słaby 70%, średni 90%, dobry 100% (było 30 / 60 / 90%); decyzja o pogoni za kapsułą zapada raz na kapsułę."]}, {"v": "v0.124.0 · 2026-12-22", "items": ["Kampania 2 ma dokładnie 50 poziomów: bossy są teraz co 10. poziom (10, 20, 30, 40, 50 – Boss 5 kończy kampanię). Wycofaliśmy 5 plansz (powtarzające się i odstające od krzywej trudności).", "Nowe wersje poziomów ułożonych przez Piotra (mniej kasetowych, więcej strzelców) i nowa ręczna plansza z sześcioma kołami.", "Edytor: numeracja i mapa trudności z bossami co 10 poziomów; wcześniejsze zmiany i pliki eksportu przenoszą się same na nową numerację."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.125.1 · 2026-12-22", "items": ["Pasy poza planszą (na ekranach o innych proporcjach niż 2:1) mają kolor tła gry zamiast czarnego."]}, {"v": "v0.125.0 · 2026-12-22", "items": ["Plansza ma teraz u wszystkich te same proporcje 2:1 (wysokość do szerokości) – gra wygląda i gra się tak samo na każdym telefonie. Na ekranach o innych proporcjach zostają ciemne pasy po bokach albo u góry i u dołu."]}, {"v": "v0.124.3 · 2026-12-22", "items": ["Kampania 2, Boss 3 (poziom 30): rzędy pod bossem mają po 3 dwójkowe, reszta to zwykłe myśliwce (wcześniej cały dolny rząd z dwójkowych). Dolny rząd wlatuje dopiero wtedy, gdy górny zaczyna wylatywać z planszy."]}, {"v": "v0.124.2 · 2026-12-22", "items": ["Kampania 2, poziomy 38, 39, 41 i 48: plansze poprawione przez Piotra w edytorze (mniej snajperów, w kolumnach poziomu 39 sami strzelcy, w kole nurkowie B)."]}, {"v": "v0.124.1 · 2026-12-22", "items": ["Edytor, test bota: gracze częściej zbierają kapsuły – słaby 70%, średni 90%, dobry 100% (było 30 / 60 / 90%); decyzja o pogoni za kapsułą zapada raz na kapsułę."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
