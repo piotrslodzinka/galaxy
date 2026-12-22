@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.125.1',
+  version: 'v0.125.2',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -2017,7 +2017,7 @@ function endGame() {
   if (state === 'end') return;
   if (g && INF) { if (!g.test) clearResume(true); flushPool(); if (!g.test) recordScore(g.score, g.level, true);   // v0.94.0: przed zapisem rekordu (żeby rekord nie trafił na listę dwa razy)
     let ib = 0; try { ib = +localStorage.getItem('galaxy_inf_best') || 0; } catch (e) { } const nr = g.score > ib && !g.test; if (nr) { ib = g.score; try { localStorage.setItem('galaxy_inf_best', String(ib)); } catch (e) { } }
-    endInfo = { level: g.level, score: g.score, newRecord: nr, inf: true, best: ib }; if (!g.test) { saveGameStats(); FB.game(g.score, g.level, true, true); } achGameEnd(); endSteps(); state = 'end'; endShownAt = performance.now(); return; }   // v0.90.4: Nieskończoność – własny najlepszy wynik, bez kampanijnego „Od poziomu”   // v0.89.0: Nieskończoność – na razie bez rankingu i statystyk
+    endInfo = { level: g.level, score: g.score, newRecord: nr, inf: true, best: ib }; if (!g.test) { saveGameStats(); FB.game(g.score, g.level, !!g.gamePrem || PREM_KEYS.some(k => k !== 'skin3d' && upgOn(k)), true); }   /* v0.125.2: premium jak w kampaniach (było zawsze „premium” – nieużywane) */ achGameEnd(); endSteps(); state = 'end'; endShownAt = performance.now(); return; }   // v0.90.4: Nieskończoność – własny najlepszy wynik, bez kampanijnego „Od poziomu”   // v0.89.0: Nieskończoność – na razie bez rankingu i statystyk
   if (g && g.train) { trainEnd(!!g.trainDone); return; }
   if (g && g.k2c) {                                          // v0.119.0: Kampania 2 – osobne wyniki, ranking i „Kontynuuj”; v0.119.1
     clearResume('k2'); teleLevelEnd('gameover'); flushPool();
@@ -6315,7 +6315,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.125.1 · 2026-12-22", "items": ["Pasy poza planszą (na ekranach o innych proporcjach niż 2:1) mają kolor tła gry zamiast czarnego."]}, {"v": "v0.125.0 · 2026-12-22", "items": ["Plansza ma teraz u wszystkich te same proporcje 2:1 (wysokość do szerokości) – gra wygląda i gra się tak samo na każdym telefonie. Na ekranach o innych proporcjach zostają ciemne pasy po bokach albo u góry i u dołu."]}, {"v": "v0.124.3 · 2026-12-22", "items": ["Kampania 2, Boss 3 (poziom 30): rzędy pod bossem mają po 3 dwójkowe, reszta to zwykłe myśliwce (wcześniej cały dolny rząd z dwójkowych). Dolny rząd wlatuje dopiero wtedy, gdy górny zaczyna wylatywać z planszy."]}, {"v": "v0.124.2 · 2026-12-22", "items": ["Kampania 2, poziomy 38, 39, 41 i 48: plansze poprawione przez Piotra w edytorze (mniej snajperów, w kolumnach poziomu 39 sami strzelcy, w kole nurkowie B)."]}, {"v": "v0.124.1 · 2026-12-22", "items": ["Edytor, test bota: gracze częściej zbierają kapsuły – słaby 70%, średni 90%, dobry 100% (było 30 / 60 / 90%); decyzja o pogoni za kapsułą zapada raz na kapsułę."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.125.2 · 2026-12-22", "items": ["Wyniki → ranking świata: przełącznik Wszystkie / Premium / Basic także w Nieskończoności i w Kampanii 2 (dotąd tylko w Kampanii 1)."]}, {"v": "v0.125.1 · 2026-12-22", "items": ["Pasy poza planszą (na ekranach o innych proporcjach niż 2:1) mają kolor tła gry zamiast czarnego."]}, {"v": "v0.125.0 · 2026-12-22", "items": ["Plansza ma teraz u wszystkich te same proporcje 2:1 (wysokość do szerokości) – gra wygląda i gra się tak samo na każdym telefonie. Na ekranach o innych proporcjach zostają ciemne pasy po bokach albo u góry i u dołu."]}, {"v": "v0.124.3 · 2026-12-22", "items": ["Kampania 2, Boss 3 (poziom 30): rzędy pod bossem mają po 3 dwójkowe, reszta to zwykłe myśliwce (wcześniej cały dolny rząd z dwójkowych). Dolny rząd wlatuje dopiero wtedy, gdy górny zaczyna wylatywać z planszy."]}, {"v": "v0.124.2 · 2026-12-22", "items": ["Kampania 2, poziomy 38, 39, 41 i 48: plansze poprawione przez Piotra w edytorze (mniej snajperów, w kolumnach poziomu 39 sami strzelcy, w kole nurkowie B)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -6562,7 +6562,7 @@ const FB = (() => {
     // koniec gry w kampanii: każda gra + najlepszy wynik + najdalszy poziom
     game(score, level, prem, inf) {
       if (!on() || !(score > 0)) return;
-      if (inf) { bg((async () => { await token(); await add(inf === 'k2' ? 'games_k2' : 'games_inf', { uid: au.uid, nick: nick(), s: score, l: level, ts: Date.now(), v: CFG.version, r: myRank() }); for (const k in cache) if (/^board/.test(k)) delete cache[k]; })()); return; }   // v0.94.0: Nieskończoność – osobna kolekcja
+      if (inf) { bg((async () => { await token(); await add(inf === 'k2' ? 'games_k2' : 'games_inf', { uid: au.uid, nick: nick(), s: score, l: level, p: !!prem, ts: Date.now(), v: CFG.version, r: myRank() });   /* v0.125.2: znacznik premium */ for (const k in cache) if (/^board/.test(k)) delete cache[k]; })()); return; }   // v0.94.0: Nieskończoność – osobna kolekcja
       bg((async () => {
         await token(); const u = au.uid, ts = Date.now(), n = nick(), sx = prem ? '_p' : '_b', r = myRank();   // v0.72.6: szarża gracza w każdym wpisie
         await add('games', { uid: u, nick: n, s: score, l: level, p: !!prem, ts, v: CFG.version, r });
@@ -6651,7 +6651,7 @@ const FB = (() => {
     async feedMore(F) {
       if (F.loading || F.done) return; F.loading = true;
       const { metric, period, cat, inf } = F, by = metric ? 'l' : 's', th = metric ? 's' : 'l', PAGE = 200, coll = inf === 'k2' ? 'games_k2' : inf ? 'games_inf' : 'games';   /* v0.119.1: Kampania 2 */
-      const okCat = r => inf || !cat || (cat === 1 ? r.p === true : r.p !== true);
+      const okCat = r => !cat || (cat === 1 ? r.p === true : r.p !== true);   /* v0.125.2: także Nieskończoność i Kampania 2 (starsze gry bez znacznika – jako basic) */
       try {
         await token();
         do {                                                     // dziś / tydzień – do końca okresu (ranking wymaga wszystkich gier), zawsze – jedna paczka
@@ -8469,7 +8469,7 @@ const BOARD = (() => {
     const md = mode === 1 ? true : mode === 2 ? 'k2' : false;   // v0.119.1
     if (scope === 2) return loadScores(md).map((e, i) => ({ rank: i + 1, name: e.t ? fmtDate(e.t) : '—', a: e.s, b: e.l, me: false, date: true }));
     if (scope === 0) {                                          // v0.66.0: Kampania – świat z Firebase; v0.94.0: także Nieskończoność
-      const F = FB.feed(metric, period, mode === 0 ? board.cat : 0, md); if (!F) return { msg: Tx('bd.rankingSwiataRuszyPo') };
+      const F = FB.feed(metric, period, board.cat, md);   /* v0.125.2: Wszystkie / Premium / Basic także w Nieskończoności i Kampanii 2 */ if (!F) return { msg: Tx('bd.rankingSwiataRuszyPo') };
       if (!F.rows.length) return { msg: F.err ? Tx('bd.brakPolaczeniaZRankingiem') : !F.done ? Tx('bd.wczytujeRanking') : Tx('bd.jeszczeNiktNieZagral') };
       const rows = F.rows.map(r => ({ rank: r.rank, name: r.name, a: r.a, b: r.b, me: r.uid === FB.uid, uid: r.uid, rk: r.rk }));
       rows.feed = F; rows.meX = F.me; return rows;                               // v0.100.0: cała wczytana lista (przewijana), doładowanie przy końcu
@@ -8521,7 +8521,7 @@ const boardLayout = () => {                                      // v0.47.0: sty
   const L2 = textTabs(y, [Tx('bd.swiat'), Tx('bd.znajomi'), Tx('bd.twoje')]); y += 72;
   const metric = inf && !twoje ? textTabs(y, [Tx('bd.wynik'), Tx('bd.level')]) : null; if (metric) y += 72;   // v0.94.0: w „Twoje” bez Wynik / Level
   const period = twoje ? null : textTabs(y, [Tx('bd.dzis'), Tx('bd.tydzien'), Tx('bd.zawsze')]); if (!twoje) y += 72;
-  const cat = board.scope === 0 && board.mode === 0 ? textTabs(y, [Tx('bd.wszystkie'), Tx('bd.premium'), Tx('bd.basic')]) : null; if (cat) y += 72;   // v0.66.4
+  const cat = board.scope === 0 ? textTabs(y, [Tx('bd.wszystkie'), Tx('bd.premium'), Tx('bd.basic')]) : null; if (cat) y += 72;   // v0.66.4
   const head = y + 10, list = head + 40, rowH = Math.min(L.fh * 0.0385, (L.fy + L.fh - 110 - list) / 11), bottom = L.fy + L.fh - 50, listBot = bottom - 80;
   return { x0, w, L1, L2, metric, period, cat, head, list, rowH, bottom, listBot };   // v0.100.0: listBot – dół przewijanej listy (nad informacjami)
 };
