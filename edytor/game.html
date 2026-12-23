@@ -6930,7 +6930,7 @@ function promoOpen() {                                           // pole tekstow
     if (!code) return; go.disabled = true; msg.style.color = '#8590a8'; msg.textContent = Tx('promo.wait');
     const r = await promoRedeem(code); go.disabled = false;
     if (r.ok) { close(); specToast(Tx('promo.ok', { c: code }), r.pts); SFX.play('capsule'); return; }
-    msg.style.color = '#ff8a8a'; msg.textContent = Tx('promo.e.' + r.err);
+    msg.style.color = '#ff8a8a'; msg.textContent = Tx('promo.e.' + r.err) + (r.err === 'net' && r.code != null ? ` (${r.code})` : '');   // kod błędu – do diagnozy
   };
   setTimeout(() => inp.focus(), 50);
 }
@@ -6940,9 +6940,9 @@ async function promoRedeem(code) {                               // → { ok, pt
     const p = await FB.promoGet(code);
     if (!p || p.on !== true || !(p.pts > 0)) return { err: 'bad' };
     if (p.until && Date.now() > p.until) return { err: 'expired' };
-    try { await FB.promoUse(code, p.pts); } catch (e) { return { err: e.status === 403 ? 'used' : 'net' }; }   // wpis już jest (każdy gracz raz) – reguły odrzucają zmianę
+    try { await FB.promoUse(code, p.pts); } catch (e) { return { err: e.status === 403 ? 'used' : 'net', code: e.status }; }   // wpis już jest (każdy gracz raz) – reguły odrzucają zmianę
     used.push(code); saveJSON('galaxy_promo_used', used); specAdd(p.pts); return { ok: true, pts: p.pts };
-  } catch (e) { return { err: e && e.status === 404 ? 'bad' : 'net' }; }
+  } catch (e) { return { err: e && e.status === 404 ? 'bad' : 'net', code: e ? e.status ?? e.message : '' }; }
 }
 function drawPremConfirm() {
   const w = L.fw * 0.84, x = L.fx + (L.fw - w) / 2, h = 300, y = L.fy + L.fh * 0.3;
