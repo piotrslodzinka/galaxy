@@ -548,7 +548,7 @@
   "about.enemies.9.d": "Un arco di piastre protegge 3 caselle sotto di lui. Ogni piastra si rompe con un colpo; uno Scudiero colpito perde l'intero arco.",
   "about.enemies.10.t": "Nave verde",
   "about.enemies.10.d": "Quando il BONUS arriva a zero, si unisce alla squadriglia. Regge 5 colpi e dà un premio.",
-  "about.boss.0.t": "Nave madre",
+  "about.boss.0.t": "Nave madre (Prima Invasione)",
   "about.boss.0.d": "Ogni 10 livelli. Lo scafo è protetto da una corazza di piastre – ognuna si rompe con un colpo, lo scafo lo colpisci attraverso il buco.",
   "about.boss.1.t": "Scorta",
   "about.boss.1.d": "Caccia in colonne e una fila sotto il boss. I vicini occupano i posti liberi, così la scorta sta sempre davanti al boss. Dal Boss 2, davanti alla scorta si piazzano gli Scudieri.",
@@ -953,5 +953,13 @@
   "promo.e.bad": "Codice non valido",
   "promo.e.used": "Questo codice è già stato usato",
   "promo.e.expired": "Il codice è scaduto",
-  "promo.e.net": "Nessuna connessione – riprova più tardi"
+  "promo.e.net": "Nessuna connessione – riprova più tardi",
+  "about.boss.5.t": "Ciclone (Occhio del Ciclone)",
+  "about.boss.5.d": "Ogni 10 livelli (L10–L50). Il boss esagonale ruota e si sposta di lato; il nucleo è protetto da anelli corazzati: uno per i boss 1–2, due per i boss 3–4, tre per il boss 5.",
+  "about.boss.6.t": "Salva a spirale",
+  "about.boss.6.d": "Il Ciclone spara spirali dai bracci – da 3 bracci (boss 1) a 6 (boss 4 e 5). I colpi sono più lenti ma fitti – cerca il varco tra i bracci.",
+  "about.boss.7.t": "Corazza del Ciclone",
+  "about.boss.7.d": "Una piastra si rompe con 1 colpo (boss 1 e 3) o con 2 (boss 2, 4 e 5). Colpisci lo scafo da un varco negli anelli.",
+  "about.boss.8.t": "File sotto il Ciclone",
+  "about.boss.8.d": "Sotto il boss passano file di caccia (da 1 a 3). Con il boss 3 la fila inferiore entra solo quando quella superiore inizia a uscire."
 }

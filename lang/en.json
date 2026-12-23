@@ -548,7 +548,7 @@
   "about.enemies.9.d": "An arc of plates protects 3 spaces below it. Each plate breaks when hit; a Shielder that is hit loses the whole arc.",
   "about.enemies.10.t": "Green ship",
   "about.enemies.10.d": "When BONUS reaches zero, it joins the squadron. Takes 5 hits and gives a reward.",
-  "about.boss.0.t": "Mothership",
+  "about.boss.0.t": "Mothership (First Invasion)",
   "about.boss.0.d": "Every 10 levels. The hull is protected by armor plates – each breaks when hit; you hit the hull through a hole.",
   "about.boss.1.t": "Escort",
   "about.boss.1.d": "Fighters in columns and a row below the boss. Neighbours fill empty spaces, so the escort always stands in front of the boss. From Boss 2, Shielders stand in front of the escort.",
@@ -953,5 +953,13 @@
   "promo.e.bad": "Invalid code",
   "promo.e.used": "This code has already been used",
   "promo.e.expired": "This code has expired",
-  "promo.e.net": "No connection – try again later"
+  "promo.e.net": "No connection – try again later",
+  "about.boss.5.t": "Cyclone (Eye of the Cyclone)",
+  "about.boss.5.d": "Every 10 levels (L10–L50). The hexagonal boss spins and slides sideways; its core is shielded by armour rings: one for Bosses 1–2, two for Bosses 3–4, three for Boss 5.",
+  "about.boss.6.t": "Spiral salvo",
+  "about.boss.6.d": "The Cyclone fires spirals from its arms – from 3 arms (Boss 1) to 6 (Bosses 4 and 5). The shots are slower than usual but dense – look for the gap between arms.",
+  "about.boss.7.t": "Cyclone armour",
+  "about.boss.7.d": "A plate breaks after 1 hit (Bosses 1 and 3) or 2 hits (Bosses 2, 4 and 5). Hit the hull through a gap in the rings.",
+  "about.boss.8.t": "Rows under the Cyclone",
+  "about.boss.8.d": "Rows of fighters fly under the boss (1 to 3). With Boss 3 the lower row enters only when the upper one starts leaving the field."
 }

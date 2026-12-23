@@ -548,7 +548,7 @@
   "about.enemies.9.d": "Ein Plattenbogen schützt 3 Felder unter ihm. Jede Platte bricht bei einem Treffer; ein getroffener Schildträger verliert den ganzen Bogen.",
   "about.enemies.10.t": "Grünes Schiff",
   "about.enemies.10.d": "Wenn BONUS null erreicht, stößt es zur Staffel. Hält 5 Treffer aus und bringt eine Prämie.",
-  "about.boss.0.t": "Mutterschiff",
+  "about.boss.0.t": "Mutterschiff (Erste Invasion)",
   "about.boss.0.d": "Alle 10 Level. Den Rumpf schützt eine Plattenpanzerung – jede Platte bricht bei einem Treffer, den Rumpf triffst du durch das Loch.",
   "about.boss.1.t": "Eskorte",
   "about.boss.1.d": "Jäger in Spalten und einer Reihe unter dem Boss. Nachbarn füllen Lücken, also steht die Eskorte immer vor dem Boss. Ab Boss 2 stehen Schildträger vor der Eskorte.",
@@ -953,5 +953,13 @@
   "promo.e.bad": "Ungültiger Code",
   "promo.e.used": "Dieser Code wurde bereits genutzt",
   "promo.e.expired": "Der Code ist abgelaufen",
-  "promo.e.net": "Keine Verbindung – versuche es später"
+  "promo.e.net": "Keine Verbindung – versuche es später",
+  "about.boss.5.t": "Zyklon (Auge des Wirbelsturms)",
+  "about.boss.5.d": "Alle 10 Level (L10–L50). Der sechseckige Boss dreht sich und fährt seitwärts; den Kern schützen Panzerringe: einer bei Boss 1–2, zwei bei Boss 3–4, drei bei Boss 5.",
+  "about.boss.6.t": "Spiralsalve",
+  "about.boss.6.d": "Der Zyklon feuert Spiralen aus seinen Armen – von 3 Armen (Boss 1) bis 6 (Boss 4 und 5). Die Geschosse sind langsamer, aber dicht – such die Lücke zwischen den Armen.",
+  "about.boss.7.t": "Zyklon-Panzer",
+  "about.boss.7.d": "Eine Platte bricht nach 1 Treffer (Boss 1 und 3) oder nach 2 (Boss 2, 4 und 5). Durch eine Lücke in den Ringen triffst du den Rumpf.",
+  "about.boss.8.t": "Reihen unter dem Zyklon",
+  "about.boss.8.d": "Unter dem Boss fliegen Jägerreihen (1 bis 3). Bei Boss 3 kommt die untere Reihe erst, wenn die obere das Feld verlässt."
 }

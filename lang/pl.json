@@ -550,7 +550,7 @@
   "about.enemies.9.d": "Łuk z płyt osłania 3 pola pod nim. Każda płyta pęka od trafienia; trafiony Tarczownik traci cały łuk.",
   "about.enemies.10.t": "Zielony statek",
   "about.enemies.10.d": "Gdy BONUS dojdzie do zera, dołącza do eskadry. Wytrzymuje 5 trafień i daje premię.",
-  "about.boss.0.t": "Statek-matka",
+  "about.boss.0.t": "Statek-matka (Pierwsza inwazja)",
   "about.boss.0.d": "Co 10 poziomów. Kadłub chroni pancerz z płyt – każda pęka od trafienia, kadłub trafisz przez dziurę.",
   "about.boss.1.t": "Eskorta",
   "about.boss.1.d": "Myśliwce w kolumnach i rzędzie pod bossem. Wolne miejsca zajmują sąsiedzi, więc eskorta zawsze stoi przed bossem. Od Bossa 2 przed eskortą stają Tarczownicy.",
@@ -957,5 +957,13 @@
   "promo.e.bad": "Nieprawidłowy kod",
   "promo.e.used": "Ten kod został już wykorzystany",
   "promo.e.expired": "Kod wygasł",
-  "promo.e.net": "Brak połączenia – spróbuj później"
+  "promo.e.net": "Brak połączenia – spróbuj później",
+  "about.boss.5.t": "Cyklon (Oko cyklonu)",
+  "about.boss.5.d": "Co 10 poziomów (L10–L50). Sześciokątny boss obraca się i jeździ na boki, a rdzeń osłaniają pierścienie pancerza: jeden u Bossa 1–2, dwa u Bossa 3–4, trzy u Bossa 5.",
+  "about.boss.6.t": "Spiralna salwa",
+  "about.boss.6.d": "Cyklon strzela spiralą z ramion – od 3 ramion u Bossa 1 do 6 u Bossa 4 i 5. Pociski są wolniejsze od zwykłych, ale lecą gęsto – szukaj przerwy między ramionami.",
+  "about.boss.7.t": "Pancerz Cyklonu",
+  "about.boss.7.d": "Płyta pęka od 1 trafienia (Boss 1 i 3) albo od 2 (Boss 2, 4 i 5). Przez dziurę w pierścieniach trafisz kadłub.",
+  "about.boss.8.t": "Rzędy pod Cyklonem",
+  "about.boss.8.d": "Pod bossem przelatują rzędy myśliwców (od 1 do 3). U Bossa 3 dolny rząd wlatuje dopiero wtedy, gdy górny zaczyna wylatywać z planszy."
 }

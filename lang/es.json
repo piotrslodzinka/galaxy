@@ -548,7 +548,7 @@
   "about.enemies.9.d": "Un arco de placas protege 3 casillas bajo él. Cada placa se rompe de un impacto; un Escudero alcanzado pierde todo el arco.",
   "about.enemies.10.t": "Nave verde",
   "about.enemies.10.d": "Cuando BONUS llega a cero, se une al escuadrón. Aguanta 5 impactos y da un premio.",
-  "about.boss.0.t": "Nave nodriza",
+  "about.boss.0.t": "Nave nodriza (Primera Invasión)",
   "about.boss.0.d": "Cada 10 niveles. El casco lo protege un blindaje de placas – cada una se rompe de un impacto; al casco le das por el agujero.",
   "about.boss.1.t": "Escolta",
   "about.boss.1.d": "Cazas en columnas y una fila bajo el jefe. Los vecinos ocupan los huecos, así que la escolta siempre está delante del jefe. Desde el Jefe 2, los Escuderos se colocan delante de la escolta.",
@@ -953,5 +953,13 @@
   "promo.e.bad": "Código no válido",
   "promo.e.used": "Este código ya se ha usado",
   "promo.e.expired": "El código ha caducado",
-  "promo.e.net": "Sin conexión – inténtalo más tarde"
+  "promo.e.net": "Sin conexión – inténtalo más tarde",
+  "about.boss.5.t": "Ciclón (Ojo del Ciclón)",
+  "about.boss.5.d": "Cada 10 niveles (N10–N50). El jefe hexagonal gira y se desplaza de lado; su núcleo lo protegen anillos de blindaje: uno en los jefes 1–2, dos en los 3–4 y tres en el 5.",
+  "about.boss.6.t": "Salva en espiral",
+  "about.boss.6.d": "El Ciclón dispara espirales desde sus brazos – de 3 brazos (jefe 1) a 6 (jefes 4 y 5). Los disparos son más lentos pero densos – busca el hueco entre brazos.",
+  "about.boss.7.t": "Blindaje del Ciclón",
+  "about.boss.7.d": "Una placa se rompe con 1 impacto (jefes 1 y 3) o con 2 (jefes 2, 4 y 5). Alcanza el casco por un hueco en los anillos.",
+  "about.boss.8.t": "Filas bajo el Ciclón",
+  "about.boss.8.d": "Bajo el jefe pasan filas de cazas (de 1 a 3). Con el jefe 3, la fila inferior entra solo cuando la superior empieza a salir."
 }

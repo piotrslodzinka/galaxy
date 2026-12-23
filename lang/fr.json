@@ -548,7 +548,7 @@
   "about.enemies.9.d": "Un arc de plaques protège 3 cases sous lui. Chaque plaque casse en une touche ; un Bouclier touché perd tout l'arc.",
   "about.enemies.10.t": "Vaisseau vert",
   "about.enemies.10.d": "Quand le BONUS atteint zéro, il rejoint l'escadrille. Encaisse 5 touches et rapporte une prime.",
-  "about.boss.0.t": "Vaisseau-mère",
+  "about.boss.0.t": "Vaisseau-mère (Première Invasion)",
   "about.boss.0.d": "Tous les 10 niveaux. La coque est protégée par des plaques de blindage – chacune casse en une touche, et tu touches la coque par le trou.",
   "about.boss.1.t": "Escorte",
   "about.boss.1.d": "Des chasseurs en colonnes et une rangée sous le boss. Les voisins comblent les places libres, donc l'escorte se tient toujours devant le boss. À partir du Boss 2, des Boucliers se placent devant l'escorte.",
@@ -953,5 +953,13 @@
   "promo.e.bad": "Code invalide",
   "promo.e.used": "Ce code a déjà été utilisé",
   "promo.e.expired": "Ce code a expiré",
-  "promo.e.net": "Pas de connexion – réessaie plus tard"
+  "promo.e.net": "Pas de connexion – réessaie plus tard",
+  "about.boss.5.t": "Cyclone (L’Œil du Cyclone)",
+  "about.boss.5.d": "Tous les 10 niveaux (N10–N50). Le boss hexagonal tourne et se déplace sur les côtés ; son cœur est protégé par des anneaux de blindage : un pour les boss 1–2, deux pour les boss 3–4, trois pour le boss 5.",
+  "about.boss.6.t": "Salve en spirale",
+  "about.boss.6.d": "Le Cyclone tire des spirales depuis ses bras – de 3 bras (boss 1) à 6 (boss 4 et 5). Les tirs sont plus lents mais denses – cherche l’espace entre les bras.",
+  "about.boss.7.t": "Blindage du Cyclone",
+  "about.boss.7.d": "Une plaque casse après 1 tir (boss 1 et 3) ou 2 (boss 2, 4 et 5). Touche la coque par une brèche dans les anneaux.",
+  "about.boss.8.t": "Rangées sous le Cyclone",
+  "about.boss.8.d": "Des rangées de chasseurs passent sous le boss (1 à 3). Avec le boss 3, la rangée du bas n’entre que lorsque celle du haut commence à sortir."
 }
