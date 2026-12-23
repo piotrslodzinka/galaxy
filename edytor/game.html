@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.129.1',
+  version: 'v0.130.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -6252,7 +6252,22 @@ function drawProfileBar() {
   else { drawRankBadge(P.r, P.bx, P.by, P.sz);
     text(TELE.nick || '—', P.x, P.nickY, P.fN, CFG.colors.text, '700', 'left');
     text(RANKS[P.r][0], P.x, P.rankY, P.fR, P.r >= 7 ? PREM_GOLD : CFG.colors.muted, '600', 'left'); }
-  drawSpecAmt(specPts(), L.fx + L.fw - 8, (P.top + P.bottom) / 2, CFG.barFont * 0.85);   // v0.98.3: punkty na środku nicku z nazwą szarży
+  const sv = specPts(), sy = (P.top + P.bottom) / 2, sf = CFG.barFont * 0.85, sx = L.fx + L.fw - 8;
+  drawSpecAmt(sv, sx, sy, sf);   // v0.98.3: punkty na środku nicku z nazwą szarży
+  drawSpecFx(sv, sx, sy, sf);
+}
+let specShown = null, specFx = [];                               // v0.130.0: animacja zmiany salda (+10 zielone / −10 czerwone pod licznikiem)
+function drawSpecFx(v, xr, y, fs) {
+  const now = performance.now();
+  if (specShown === null) specShown = v;
+  if (v !== specShown) { specFx.push({ d: v - specShown, t: now }); specShown = v; if (specFx.length > 3) specFx.shift(); }
+  specFx = specFx.filter(f => now - f.t < 1600);
+  specFx.forEach((f, i) => {
+    const a = (now - f.t) / 1600, k = specFx.length - 1 - i;
+    ctx.save(); ctx.globalAlpha = a < 0.7 ? 1 : 1 - (a - 0.7) / 0.3;
+    text((f.d > 0 ? '+' : '\u2212') + Math.abs(f.d), xr - fs * 1.2, y + fs * (1.05 + k * 0.95) + a * fs * 0.5, fs * 0.9, f.d > 0 ? '#4cd97b' : '#ff5a64', '800', 'right');
+    ctx.restore();
+  });
 }
 function achPoints() { let p = 0; for (const a of ACH) { const v = achVal(a); a.tiers.forEach((t, k) => { if (achTier(a, k, v)) p += t[1]; }); } return p; }
 function rankOf(p) { let r = -1; RANKS.forEach(([, th], i) => { if (p >= th) r = i; }); return r; }
@@ -6478,7 +6493,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.129.1 · 2026-12-23", "items": ["Wyniki i rekordy świata pokazują obecny nick gracza – po zmianie nicku Twoje wcześniejsze wyniki na liście są podpisane nowym nickiem (u innych graczy też)."]}, {"v": "v0.129.0 · 2026-12-23", "items": ["Statystyki → Wszystkie gry: osobne zakładki Kampania 1, Kampania 2 i Nieskończoność (jak w Wynikach). Gry w Oku cyklonu liczą się teraz osobno.", "Statystyki → Ostatnia gra: „Tryb” pokazuje, która to kampania."]}, {"v": "v0.128.6 · 2026-12-23", "items": ["O grze → Kampanie, „Start od poziomu”: koszt pokazany na różowo z symbolem punktów – start 10, każde ulepszenie 1 (w obu kampaniach)."]}, {"v": "v0.128.5 · 2026-12-23", "items": ["O grze → Kampanie: osobna strona dla każdej kampanii – Pierwsza inwazja i Oko cyklonu – z opisem od nowa: przebieg, wrogowie i formacje (koło, rząd, kolumna, eskadra), boss, start od poziomu i nagroda."]}, {"v": "v0.128.4 · 2026-12-23", "items": ["O grze → Bossowie: opis bossów Oka cyklonu – Cyklon, spiralna salwa, pancerz z pierścieni i rzędy myśliwców pod bossem."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.130.0 · 2026-12-23", "items": ["Saldo punktów w prawym górnym rogu pokazuje każdą zmianę: pod licznikiem na chwilę pojawia się zielone „+10” (wejście do gry, zadanie dnia, osiągnięcie, kod) albo czerwone „−10” (nowa gra, trening, start od poziomu)."]}, {"v": "v0.129.1 · 2026-12-23", "items": ["Wyniki i rekordy świata pokazują obecny nick gracza – po zmianie nicku Twoje wcześniejsze wyniki na liście są podpisane nowym nickiem (u innych graczy też)."]}, {"v": "v0.129.0 · 2026-12-23", "items": ["Statystyki → Wszystkie gry: osobne zakładki Kampania 1, Kampania 2 i Nieskończoność (jak w Wynikach). Gry w Oku cyklonu liczą się teraz osobno.", "Statystyki → Ostatnia gra: „Tryb” pokazuje, która to kampania."]}, {"v": "v0.128.6 · 2026-12-23", "items": ["O grze → Kampanie, „Start od poziomu”: koszt pokazany na różowo z symbolem punktów – start 10, każde ulepszenie 1 (w obu kampaniach)."]}, {"v": "v0.128.5 · 2026-12-23", "items": ["O grze → Kampanie: osobna strona dla każdej kampanii – Pierwsza inwazja i Oko cyklonu – z opisem od nowa: przebieg, wrogowie i formacje (koło, rząd, kolumna, eskadra), boss, start od poziomu i nagroda."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
