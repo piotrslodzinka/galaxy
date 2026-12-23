@@ -985,5 +985,12 @@
   "about.camp2.7.t": "Start ab Level",
   "about.camp2.7.d": "Nach einem Zyklon kannst du das nächste Spiel ab dem Level danach beginnen: Spielen → Start ab Level (Kosten {10}, jedes Upgrade {1}).",
   "about.camp2.8.t": "Belohnung",
-  "about.camp2.8.d": "Abschluss als Ass schaltet Legende im Auge des Wirbelsturms frei."
+  "about.camp2.8.d": "Abschluss als Ass schaltet Legende im Auge des Wirbelsturms frei.",
+  "rate.q": "Wie hat es dir gefallen?",
+  "rate.hint": "Tippe einen Stern – optional",
+  "rate.thx": "Danke für deine Bewertung!",
+  "rate.t.hard": "Zu schwer",
+  "rate.t.easy": "Zu leicht",
+  "rate.t.dull": "Langweilig",
+  "rate.t.bug": "Etwas ging nicht"
 }

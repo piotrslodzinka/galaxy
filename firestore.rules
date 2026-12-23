@@ -1,0 +1,89 @@
+rules_version = '2';
+// GALAXY – reguły Firestore (v0.96.0; v0.128.1 – kody promocyjne; v0.131.0 – oceny po grze). Gracz pisze tylko swoje wpisy i tylko lepsze wyniki; rankingi czyta każdy.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me(uid) { return signedIn() && request.auth.uid == uid; }
+    function d() { return request.resource.data; }
+    function nickOk() { return d().nick is string && d().nick.size() >= 2 && d().nick.size() <= 16; }
+    function intIn(v, a, b) { return v is int && v >= a && v <= b; }
+
+    // najlepszy wynik kampanii – jeden wpis na gracza, wynik nie może zmaleć; best (wszystkie gry), best_p (Premium), best_b (Basic)
+    match /{coll}/{uid} {
+      allow read: if coll in ['best', 'best_p', 'best_b'];
+      allow create: if coll in ['best', 'best_p', 'best_b'] && me(uid) && d().uid == uid && nickOk() && intIn(d().s, 1, 9999999) && intIn(d().l, 0, 999);
+      allow update: if coll in ['best', 'best_p', 'best_b'] && me(uid) && d().uid == uid && nickOk() && intIn(d().s, resource.data.s, 9999999) && intIn(d().l, 0, 999);
+    }
+    // najdalszy poziom kampanii (51 = 50+, ukończona ostatnia fala) – poziom nie może zmaleć; far / far_p / far_b
+    match /{coll2}/{uid} {
+      allow read: if coll2 in ['far', 'far_p', 'far_b'];
+      allow create: if coll2 in ['far', 'far_p', 'far_b'] && me(uid) && d().uid == uid && nickOk() && intIn(d().l, 1, 999) && intIn(d().s, 0, 9999999);
+      allow update: if coll2 in ['far', 'far_p', 'far_b'] && me(uid) && d().uid == uid && nickOk() && intIn(d().l, resource.data.l, 999) && intIn(d().s, 0, 9999999);
+    }
+    // każda zakończona gra (rankingi „dziś” i „tydzień”) – tylko dopisywanie
+    match /games/{id} {
+      allow read: if true;
+      allow create: if signedIn() && d().uid == request.auth.uid && nickOk() && intIn(d().s, 1, 9999999) && intIn(d().l, 1, 999) && d().ts is int;
+    }
+    // v0.94.0: każda zakończona gra w Nieskończoności (ranking świata Nieskończoności) – tylko dopisywanie
+    match /games_inf/{id} {
+      allow read: if true;
+      allow create: if signedIn() && d().uid == request.auth.uid && nickOk() && intIn(d().s, 1, 99999999) && intIn(d().l, 1, 9999) && d().ts is int;
+    }
+    // v0.119.1: każda zakończona gra w Kampanii 2 (ranking świata Kampanii 2) – tylko dopisywanie
+    match /games_k2/{id} {
+      allow read: if true;
+      allow create: if signedIn() && d().uid == request.auth.uid && nickOk() && intIn(d().s, 1, 99999999) && intIn(d().l, 1, 56) && d().ts is int;
+    }
+    // v0.96.0: saldo punktów specjalnych – jeden wpis na gracza, czyta i pisze tylko on
+    match /spec/{uid} {
+      allow read: if me(uid);
+      allow create, update: if me(uid) && d().uid == uid && intIn(d().bal, 0, 9999999) && intIn(d().earned, 0, 99999) && intIn(d().spent, 0, 9999999) && intIn(d().grant, 0, 99999) && d().ts is int;
+    }
+    // czas przejścia poziomu (kampania i trening): lt/{poziom_tryb}/p/{uid} – czas nie może wzrosnąć
+    match /lt/{lvcat}/p/{uid} {
+      allow read: if true;
+      allow create: if me(uid) && d().uid == uid && nickOk() && d().t is number && d().t > 0 && d().t < 3600;
+      allow update: if me(uid) && d().uid == uid && nickOk() && d().t is number && d().t > 0 && d().t <= resource.data.t;
+    }
+    // rekord świata poziomu – tylko lepszy czas
+    match /wr/{lvcat} {
+      allow read: if true;
+      allow create: if signedIn() && d().uid == request.auth.uid && nickOk() && d().t is number && d().t > 0 && d().t < 3600;
+      allow update: if signedIn() && d().uid == request.auth.uid && nickOk() && d().t is number && d().t > 0 && d().t < resource.data.t;
+    }
+    // zarezerwowane nicki (klucz: nick małymi literami) – zakłada tylko wolny, usuwa tylko właściciel
+    match /nicks/{key} {
+      allow read: if true;
+      allow create: if signedIn() && d().uid == request.auth.uid && nickOk();
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+    // dane testowe – tylko zapis (czyta zespół w konsoli Firebase)
+    match /tele/{id} {
+      allow create: if signedIn() && d().uid == request.auth.uid;
+    }
+    // v0.131.0: ocena po grze – tylko dopisywanie (anonimowo, bez nicku); czytać może zalogowany (strona „Oceny graczy”)
+    match /rate/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && d().uid == request.auth.uid && intIn(d().st, 1, 5) && d().tag in ['', 'hard', 'easy', 'dull', 'bug']
+        && d().m in ['k1', 'k2', 'inf'] && intIn(d().l, 1, 9999) && intIn(d().dl, 0, 3) && intIn(d().dur, 0, 86400) && d().v is string && d().ts is int;
+      allow update, delete: if false;
+    }
+    // v0.128.1: kody promocyjne – promo/{KOD} = { pts, on, until? } dodajesz w konsoli Firebase; gra tylko czyta pojedynczy kod
+    match /promo/{code} {
+      allow get: if signedIn();
+      allow list, write: if false;
+    }
+    // użycie kodu – jeden wpis na kod i gracza (id = KOD_uid), tylko utworzenie: drugi raz ten sam gracz kodu nie użyje
+    match /promoUse/{id} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create: if signedIn() && d().uid == request.auth.uid && d().code is string && id == d().code + '_' + request.auth.uid
+        && exists(/databases/$(database)/documents/promo/$(d().code))
+        && get(/databases/$(database)/documents/promo/$(d().code)).data.on == true
+        && d().pts == get(/databases/$(database)/documents/promo/$(d().code)).data.pts
+        && (!('until' in get(/databases/$(database)/documents/promo/$(d().code)).data) || request.time < get(/databases/$(database)/documents/promo/$(d().code)).data.until)
+        && d().ts is int;
+      allow update, delete: if false;
+    }
+  }
+}

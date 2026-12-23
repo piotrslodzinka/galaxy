@@ -985,5 +985,12 @@
   "about.camp2.7.t": "Start from level",
   "about.camp2.7.d": "After beating a Cyclone you can start your next game from the level after it: Play → Start from level (cost {10}, each upgrade {1}).",
   "about.camp2.8.t": "Reward",
-  "about.camp2.8.d": "Completing it as Ace unlocks Legend in Eye of the Cyclone."
+  "about.camp2.8.d": "Completing it as Ace unlocks Legend in Eye of the Cyclone.",
+  "rate.q": "How was your game?",
+  "rate.hint": "Tap a star – optional",
+  "rate.thx": "Thanks for rating!",
+  "rate.t.hard": "Too hard",
+  "rate.t.easy": "Too easy",
+  "rate.t.dull": "Boring",
+  "rate.t.bug": "Something broke"
 }

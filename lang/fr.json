@@ -985,5 +985,12 @@
   "about.camp2.7.t": "Départ d’un niveau",
   "about.camp2.7.d": "Après un Cyclone, ta partie suivante peut commencer au niveau suivant : Jouer → Départ d’un niveau (coût {10}, chaque amélioration {1}).",
   "about.camp2.8.t": "Récompense",
-  "about.camp2.8.d": "La terminer en As débloque Légende dans L’Œil du Cyclone."
+  "about.camp2.8.d": "La terminer en As débloque Légende dans L’Œil du Cyclone.",
+  "rate.q": "Ta partie t’a plu ?",
+  "rate.hint": "Touche une étoile – facultatif",
+  "rate.thx": "Merci pour ta note !",
+  "rate.t.hard": "Trop dur",
+  "rate.t.easy": "Trop facile",
+  "rate.t.dull": "Ennuyeux",
+  "rate.t.bug": "Un bug"
 }

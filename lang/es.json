@@ -985,5 +985,12 @@
   "about.camp2.7.t": "Empezar desde nivel",
   "about.camp2.7.d": "Tras vencer a un Ciclón puedes empezar la siguiente partida en el nivel posterior: Jugar → Empezar desde nivel (coste {10}, cada mejora {1}).",
   "about.camp2.8.t": "Recompensa",
-  "about.camp2.8.d": "Completarla como As desbloquea Leyenda en Ojo del Ciclón."
+  "about.camp2.8.d": "Completarla como As desbloquea Leyenda en Ojo del Ciclón.",
+  "rate.q": "¿Qué tal la partida?",
+  "rate.hint": "Toca una estrella – opcional",
+  "rate.thx": "¡Gracias por tu nota!",
+  "rate.t.hard": "Muy difícil",
+  "rate.t.easy": "Muy fácil",
+  "rate.t.dull": "Aburrido",
+  "rate.t.bug": "Algo falló"
 }

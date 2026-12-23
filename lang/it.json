@@ -985,5 +985,12 @@
   "about.camp2.7.t": "Inizio da livello",
   "about.camp2.7.d": "Dopo un Ciclone puoi iniziare la partita successiva dal livello seguente: Gioca → Inizio da livello (costo {10}, ogni potenziamento {1}).",
   "about.camp2.8.t": "Ricompensa",
-  "about.camp2.8.d": "Completarla in Asso sblocca Leggenda in Occhio del Ciclone."
+  "about.camp2.8.d": "Completarla in Asso sblocca Leggenda in Occhio del Ciclone.",
+  "rate.q": "Com’è andata la partita?",
+  "rate.hint": "Tocca una stella – facoltativo",
+  "rate.thx": "Grazie per il voto!",
+  "rate.t.hard": "Troppo difficile",
+  "rate.t.easy": "Troppo facile",
+  "rate.t.dull": "Noioso",
+  "rate.t.bug": "Qualcosa non va"
 }

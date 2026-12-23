@@ -989,5 +989,12 @@
   "about.camp2.7.t": "Start od poziomu",
   "about.camp2.7.d": "Po pokonaniu Cyklonu kolejną grę możesz zacząć od poziomu za nim: Graj → Start od poziomu (koszt {10}, każde ulepszenie {1}).",
   "about.camp2.8.t": "Nagroda",
-  "about.camp2.8.d": "Ukończenie na Asie odblokowuje Legendę w Oku cyklonu."
+  "about.camp2.8.d": "Ukończenie na Asie odblokowuje Legendę w Oku cyklonu.",
+  "rate.q": "Jak Ci się grało?",
+  "rate.hint": "Dotknij gwiazdki – opcjonalnie",
+  "rate.thx": "Dzięki za ocenę!",
+  "rate.t.hard": "Za trudno",
+  "rate.t.easy": "Za łatwo",
+  "rate.t.dull": "Nudno",
+  "rate.t.bug": "Coś nie działało"
 }

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>DeltaSwarm – oceny graczy</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/oxanium@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/oxanium@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/oxanium@5/800.css">
+<style>
+:root{--bg:#070b18;--fr:#3a4568;--mut:#8590a8;--cy:#3fd0ff;--gold:#ffc61a;--gr:#4cd97b;--red:#ff5a64}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:#e8ecf6;font-family:Oxanium,system-ui,sans-serif;padding:24px 18px 60px;max-width:1100px;margin:0 auto}
+h1{font-size:26px;font-weight:800}.sub{color:var(--mut);font-size:13px;margin:4px 0 18px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;align-items:center}
+select,button{background:#0d1428;color:#e8ecf6;border:1px solid var(--fr);border-radius:8px;padding:7px 10px;font:600 13px Oxanium,sans-serif}
+button{cursor:pointer;border-color:var(--cy);color:var(--cy)}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+.k{background:#0d1428;border:1px solid var(--fr);border-radius:12px;padding:14px}
+.k b{font-size:30px;display:block}.k span{font-size:12px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{background:#0d1428;border:1px solid var(--fr);border-radius:12px;padding:14px 16px}
+.card h3{font-size:14px;color:var(--cy);margin-bottom:10px;font-weight:600}
+.r{display:grid;grid-template-columns:120px 1fr 70px;gap:10px;align-items:center;font-size:13px;margin:6px 0}
+.r .t{height:12px;background:#141c34;border-radius:6px;overflow:hidden}.r .t i{display:block;height:100%;background:var(--gold);border-radius:6px}
+.r em{font-style:normal;text-align:right;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:left;padding:6px 6px;border-bottom:1px solid #141c34}th{color:var(--mut);font-weight:600}
+td.n{text-align:right}
+.st{color:var(--gold);letter-spacing:1px}
+.err{color:var(--red);margin:10px 0}
+@media(max-width:760px){.kpi{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>Oceny graczy</h1>
+<p class="sub">„Jak Ci się grało?” z ekranu końca gry · dane z Firebase, anonimowo (bez nicków) · od v0.131.0</p>
+<div class="bar">
+  <label>Wersja <select id="fv"><option value="">wszystkie</option></select></label>
+  <label>Tryb <select id="fm"><option value="">wszystkie</option><option value="k1">Kampania 1</option><option value="k2">Kampania 2</option><option value="inf">Nieskończoność</option></select></label>
+  <button id="reload">Odśwież</button>
+  <span id="info" class="sub" style="margin:0"></span>
+</div>
+<div id="err" class="err"></div>
+<div class="kpi">
+  <div class="k"><b id="kAvg">–</b><span>średnia ocena</span></div>
+  <div class="k"><b id="kN">–</b><span>liczba ocen</span></div>
+  <div class="k"><b id="kLow">–</b><span>oceny 1–3</span></div>
+  <div class="k"><b id="kTag">–</b><span>najczęstszy powód</span></div>
+</div>
+<div class="grid">
+  <div class="card"><h3>Rozkład gwiazdek</h3><div id="dist"></div></div>
+  <div class="card"><h3>Powody (przy ocenie 1–3)</h3><div id="tags"></div></div>
+  <div class="card"><h3>Wg poziomu trudności</h3><div id="dl"></div></div>
+  <div class="card"><h3>Wg wersji gry</h3><div id="ver"></div></div>
+  <div class="card" style="grid-column:1/-1"><h3>Ostatnie oceny</h3><table><thead><tr><th>Kiedy</th><th>Ocena</th><th>Powód</th><th>Tryb</th><th>Poziom</th><th>Trudność</th><th>Czas gry</th><th>Wersja</th></tr></thead><tbody id="last"></tbody></table></div>
+</div>
+<script>
+const KEY='AIzaSyBd02WW_iAQ3GA0YoXSsgZrahq0J3UphLw', PID='galaxy-a8896';
+const DL=['Kadet','Lotnik','As','Legenda'], MODE={k1:'Kampania 1',k2:'Kampania 2',inf:'Nieskończoność'}, TAG={hard:'Za trudno',easy:'Za łatwo',dull:'Nudno',bug:'Coś nie działało','':'—'};
+let ALL=[];
+async function token(){
+  let t=null; try{t=JSON.parse(sessionStorage.getItem('oc_tok')||'null')}catch(e){}
+  if(t&&t.exp>Date.now())return t.id;
+  const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})});
+  const j=await r.json(); if(!j.idToken)throw new Error('logowanie: '+JSON.stringify(j.error||j));
+  try{sessionStorage.setItem('oc_tok',JSON.stringify({id:j.idToken,exp:Date.now()+50*60e3}))}catch(e){}
+  return j.idToken;
+}
+const dec=f=>{const o={};for(const k in f){const v=f[k];o[k]='integerValue'in v?+v.integerValue:'doubleValue'in v?v.doubleValue:'stringValue'in v?v.stringValue:'booleanValue'in v?v.booleanValue:null}return o};
+async function load(){
+  document.getElementById('err').textContent=''; document.getElementById('info').textContent='Wczytuję…';
+  try{
+    const t=await token();
+    const r=await fetch(`https://firestore.googleapis.com/v1/projects/${PID}/databases/(default)/documents:runQuery`,{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},
+      body:JSON.stringify({structuredQuery:{from:[{collectionId:'rate'}],orderBy:[{field:{fieldPath:'ts'},direction:'DESCENDING'}],limit:5000}})});
+    const j=await r.json(); if(!r.ok)throw new Error((j.error&&j.error.message)||r.status);
+    ALL=(Array.isArray(j)?j:[]).filter(x=>x.document).map(x=>dec(x.document.fields||{}));
+    const vs=[...new Set(ALL.map(x=>x.v))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
+    const fv=document.getElementById('fv'), cur=fv.value; fv.innerHTML='<option value="">wszystkie</option>'+vs.map(v=>`<option>${v}</option>`).join(''); fv.value=cur;
+    document.getElementById('info').textContent='Wczytano '+ALL.length+' ocen · '+new Date().toLocaleTimeString('pl-PL');
+    render();
+  }catch(e){document.getElementById('err').textContent='Błąd: '+e.message+' – sprawdź, czy reguły Firestore z oceną (rate) są wgrane.';document.getElementById('info').textContent=''}
+}
+function bars(el,rows,max){document.getElementById(el).innerHTML=rows.map(([l,n,extra])=>`<div class="r"><span>${l}</span><div class="t"><i style="width:${max?Math.round(100*n/max):0}%"></i></div><em>${extra}</em></div>`).join('')||'<span class="sub">brak danych</span>'}
+const avg=a=>a.length?(a.reduce((s,x)=>s+x.st,0)/a.length):0;
+function render(){
+  const v=document.getElementById('fv').value, m=document.getElementById('fm').value;
+  const D=ALL.filter(x=>(!v||x.v===v)&&(!m||x.m===m));
+  document.getElementById('kAvg').textContent=D.length?avg(D).toFixed(2)+' ★':'–';
+  document.getElementById('kN').textContent=D.length;
+  const low=D.filter(x=>x.st<=3); document.getElementById('kLow').textContent=D.length?Math.round(100*low.length/D.length)+'%':'–';
+  const tc={}; low.forEach(x=>{if(x.tag)tc[x.tag]=(tc[x.tag]||0)+1}); const top=Object.entries(tc).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('kTag').textContent=top?TAG[top[0]]:'–';
+  const dc=[5,4,3,2,1].map(s=>[ '★'.repeat(s), D.filter(x=>x.st===s).length ]); const dm=Math.max(...dc.map(x=>x[1]),1);
+  bars('dist',dc.map(([l,n])=>[l,n,n]),dm);
+  const tg=['hard','easy','dull','bug',''].map(k=>[TAG[k]==='—'?'bez powodu':TAG[k],low.filter(x=>(x.tag||'')===k).length]); const tm=Math.max(...tg.map(x=>x[1]),1);
+  bars('tags',tg.map(([l,n])=>[l,n,n]),tm);
+  const dl=[0,1,2,3].map(i=>{const a=D.filter(x=>x.dl===i);return[DL[i],a.length,a.length?avg(a).toFixed(2)+' ★ · '+a.length:'—']}); bars('dl',dl.map(([l,n,e])=>[l,n?+e.split(' ')[0]:0,e]),5);
+  const vs=[...new Set(D.map(x=>x.v))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true})).slice(0,10);
+  bars('ver',vs.map(x=>{const a=D.filter(y=>y.v===x);return[x,+avg(a).toFixed(2),avg(a).toFixed(2)+' ★ · '+a.length]}),5);
+  document.getElementById('last').innerHTML=D.slice(0,100).map(x=>`<tr><td>${new Date(x.ts).toLocaleString('pl-PL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</td><td class="st">${'★'.repeat(x.st)}</td><td>${TAG[x.tag||'']}</td><td>${MODE[x.m]||x.m}</td><td class="n">${x.l}</td><td>${DL[x.dl]||'–'}</td><td class="n">${Math.floor(x.dur/60)}:${String(x.dur%60).padStart(2,'0')}</td><td>${x.v}</td></tr>`).join('');
+}
+document.getElementById('fv').onchange=render; document.getElementById('fm').onchange=render; document.getElementById('reload').onclick=load;
+load();
+</script>
+</body>
+</html>
