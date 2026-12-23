@@ -965,7 +965,7 @@
   "about.camp.4.t": "Letzte Welle",
   "about.camp.4.d": "Nach Boss 5: LETZTE WELLE und eine Staffel 15 × 5. Schieß sie ab, um die Kampagne abzuschließen.",
   "about.camp.5.t": "Start ab Level",
-  "about.camp.5.d": "Nach einem Boss kannst du das nächste Spiel ab dem Level danach beginnen: Spielen → Start ab Level (10 Pkt., Upgrades je 1 Pkt.).",
+  "about.camp.5.d": "Nach einem Boss kannst du das nächste Spiel ab dem Level danach beginnen: Spielen → Start ab Level (Kosten {10}, jedes Upgrade {1}).",
   "about.camp.6.t": "Belohnung",
   "about.camp.6.d": "Abschluss als Ass schaltet Legende frei, Abschluss als Legende den Modus Unendlich.",
   "about.camp2.0.t": "Ablauf",
@@ -983,7 +983,7 @@
   "about.camp2.6.t": "Zyklon",
   "about.camp2.6.d": "Der Boss dreht sich, fährt seitwärts und feuert Spiralen. Panzerringe schützen den Kern – Details unter Gegner → Bosse.",
   "about.camp2.7.t": "Start ab Level",
-  "about.camp2.7.d": "Nach einem Zyklon kannst du das nächste Spiel ab dem Level danach beginnen: Spielen → Start ab Level.",
+  "about.camp2.7.d": "Nach einem Zyklon kannst du das nächste Spiel ab dem Level danach beginnen: Spielen → Start ab Level (Kosten {10}, jedes Upgrade {1}).",
   "about.camp2.8.t": "Belohnung",
   "about.camp2.8.d": "Abschluss als Ass schaltet Legende im Auge des Wirbelsturms frei."
 }

@@ -965,7 +965,7 @@
   "about.camp.4.t": "Última oleada",
   "about.camp.4.d": "Tras el jefe 5: ÚLTIMA OLEADA y un escuadrón de 15 × 5. Derríbalo para completar la campaña.",
   "about.camp.5.t": "Empezar desde nivel",
-  "about.camp.5.d": "Tras vencer a un jefe puedes empezar la siguiente partida en el nivel posterior: Jugar → Empezar desde nivel (10 pts, mejoras a 1 pt).",
+  "about.camp.5.d": "Tras vencer a un jefe puedes empezar la siguiente partida en el nivel posterior: Jugar → Empezar desde nivel (coste {10}, cada mejora {1}).",
   "about.camp.6.t": "Recompensa",
   "about.camp.6.d": "Completarla como As desbloquea Leyenda; completarla como Leyenda desbloquea el modo Infinito.",
   "about.camp2.0.t": "Desarrollo",
@@ -983,7 +983,7 @@
   "about.camp2.6.t": "Ciclón",
   "about.camp2.6.d": "El jefe gira, se desplaza de lado y dispara en espiral. Anillos de blindaje protegen su núcleo – detalles en Enemigos → Jefes.",
   "about.camp2.7.t": "Empezar desde nivel",
-  "about.camp2.7.d": "Tras vencer a un Ciclón puedes empezar la siguiente partida en el nivel posterior: Jugar → Empezar desde nivel.",
+  "about.camp2.7.d": "Tras vencer a un Ciclón puedes empezar la siguiente partida en el nivel posterior: Jugar → Empezar desde nivel (coste {10}, cada mejora {1}).",
   "about.camp2.8.t": "Recompensa",
   "about.camp2.8.d": "Completarla como As desbloquea Leyenda en Ojo del Ciclón."
 }

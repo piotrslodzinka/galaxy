@@ -969,7 +969,7 @@
   "about.camp.4.t": "Ostatnia fala",
   "about.camp.4.d": "Po Bossie 5: napis OSTATNIA FALA i eskadra 15 × 5. Zestrzel ją, aby ukończyć kampanię.",
   "about.camp.5.t": "Start od poziomu",
-  "about.camp.5.d": "Po pokonaniu bossa kolejną grę możesz zacząć od poziomu za nim: Graj → Start od poziomu (10 pkt i ulepszenia po 1 pkt).",
+  "about.camp.5.d": "Po pokonaniu bossa kolejną grę możesz zacząć od poziomu za nim: Graj → Start od poziomu (koszt {10}, każde ulepszenie {1}).",
   "about.camp.6.t": "Nagroda",
   "about.camp.6.d": "Ukończenie na Asie odblokowuje Legendę, a ukończenie na Legendzie – tryb Nieskończoność.",
   "about.camp2.0.t": "Przebieg",
@@ -987,7 +987,7 @@
   "about.camp2.6.t": "Cyklon",
   "about.camp2.6.d": "Boss obraca się, jeździ na boki i strzela spiralą. Rdzeń chronią pierścienie pancerza – szczegóły w Wrogowie → Bossowie.",
   "about.camp2.7.t": "Start od poziomu",
-  "about.camp2.7.d": "Po pokonaniu Cyklonu kolejną grę możesz zacząć od poziomu za nim: Graj → Start od poziomu.",
+  "about.camp2.7.d": "Po pokonaniu Cyklonu kolejną grę możesz zacząć od poziomu za nim: Graj → Start od poziomu (koszt {10}, każde ulepszenie {1}).",
   "about.camp2.8.t": "Nagroda",
   "about.camp2.8.d": "Ukończenie na Asie odblokowuje Legendę w Oku cyklonu."
 }

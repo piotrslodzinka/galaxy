@@ -965,7 +965,7 @@
   "about.camp.4.t": "Final wave",
   "about.camp.4.d": "After Boss 5: FINAL WAVE and a 15 × 5 squadron. Shoot it down to complete the campaign.",
   "about.camp.5.t": "Start from level",
-  "about.camp.5.d": "After beating a boss you can start your next game from the level after it: Play → Start from level (10 pts, upgrades 1 pt each).",
+  "about.camp.5.d": "After beating a boss you can start your next game from the level after it: Play → Start from level (cost {10}, each upgrade {1}).",
   "about.camp.6.t": "Reward",
   "about.camp.6.d": "Completing it as Ace unlocks Legend; completing it as Legend unlocks Infinity mode.",
   "about.camp2.0.t": "Course",
@@ -983,7 +983,7 @@
   "about.camp2.6.t": "Cyclone",
   "about.camp2.6.d": "The boss spins, slides sideways and fires spirals. Armour rings protect its core – details in Enemies → Bosses.",
   "about.camp2.7.t": "Start from level",
-  "about.camp2.7.d": "After beating a Cyclone you can start your next game from the level after it: Play → Start from level.",
+  "about.camp2.7.d": "After beating a Cyclone you can start your next game from the level after it: Play → Start from level (cost {10}, each upgrade {1}).",
   "about.camp2.8.t": "Reward",
   "about.camp2.8.d": "Completing it as Ace unlocks Legend in Eye of the Cyclone."
 }

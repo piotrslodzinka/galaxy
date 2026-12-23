@@ -965,7 +965,7 @@
   "about.camp.4.t": "Dernière vague",
   "about.camp.4.d": "Après le boss 5 : DERNIÈRE VAGUE et une escadrille 15 × 5. Abats-la pour terminer la campagne.",
   "about.camp.5.t": "Départ d’un niveau",
-  "about.camp.5.d": "Après un boss, ta partie suivante peut commencer au niveau suivant : Jouer → Départ d’un niveau (10 pts, améliorations 1 pt chacune).",
+  "about.camp.5.d": "Après un boss, ta partie suivante peut commencer au niveau suivant : Jouer → Départ d’un niveau (coût {10}, chaque amélioration {1}).",
   "about.camp.6.t": "Récompense",
   "about.camp.6.d": "La terminer en As débloque Légende ; la terminer en Légende débloque le mode Infini.",
   "about.camp2.0.t": "Déroulement",
@@ -983,7 +983,7 @@
   "about.camp2.6.t": "Cyclone",
   "about.camp2.6.d": "Le boss tourne, se déplace sur les côtés et tire en spirale. Des anneaux de blindage protègent son cœur – détails dans Ennemis → Boss.",
   "about.camp2.7.t": "Départ d’un niveau",
-  "about.camp2.7.d": "Après un Cyclone, ta partie suivante peut commencer au niveau suivant : Jouer → Départ d’un niveau.",
+  "about.camp2.7.d": "Après un Cyclone, ta partie suivante peut commencer au niveau suivant : Jouer → Départ d’un niveau (coût {10}, chaque amélioration {1}).",
   "about.camp2.8.t": "Récompense",
   "about.camp2.8.d": "La terminer en As débloque Légende dans L’Œil du Cyclone."
 }

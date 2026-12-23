@@ -965,7 +965,7 @@
   "about.camp.4.t": "Ultima ondata",
   "about.camp.4.d": "Dopo il boss 5: ULTIMA ONDATA e una squadriglia 15 × 5. Abbattila per completare la campagna.",
   "about.camp.5.t": "Inizio da livello",
-  "about.camp.5.d": "Dopo un boss puoi iniziare la partita successiva dal livello seguente: Gioca → Inizio da livello (10 punti, potenziamenti 1 punto l’uno).",
+  "about.camp.5.d": "Dopo un boss puoi iniziare la partita successiva dal livello seguente: Gioca → Inizio da livello (costo {10}, ogni potenziamento {1}).",
   "about.camp.6.t": "Ricompensa",
   "about.camp.6.d": "Completarla in Asso sblocca Leggenda; completarla in Leggenda sblocca la modalità Infinito.",
   "about.camp2.0.t": "Svolgimento",
@@ -983,7 +983,7 @@
   "about.camp2.6.t": "Ciclone",
   "about.camp2.6.d": "Il boss ruota, si sposta di lato e spara a spirale. Anelli corazzati proteggono il nucleo – dettagli in Nemici → Boss.",
   "about.camp2.7.t": "Inizio da livello",
-  "about.camp2.7.d": "Dopo un Ciclone puoi iniziare la partita successiva dal livello seguente: Gioca → Inizio da livello.",
+  "about.camp2.7.d": "Dopo un Ciclone puoi iniziare la partita successiva dal livello seguente: Gioca → Inizio da livello (costo {10}, ogni potenziamento {1}).",
   "about.camp2.8.t": "Ricompensa",
   "about.camp2.8.d": "Completarla in Asso sblocca Leggenda in Occhio del Ciclone."
 }
