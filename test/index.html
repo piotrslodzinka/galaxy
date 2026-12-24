@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.131.1',
+  version: 'v0.132.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -1164,6 +1164,15 @@ function setupLevel() {
 // ---------- v0.117.0: Kampania 2 – prototyp układów (wersja robocza; koło, kolumna, rząd, eskadra standard) ----------
 // Dane: koncepcja/kampania2.json (decyzje 382–388). Grupa: [typ, parametry, myśliwce]; kody: litera typu, cyfra pancerza, S/L wielkość
 const K2_DATA = {"1": {"s": 12.9, "t": 13.1, "g": [["C", [-1, 3, 6, 0, 0], "fL fL fL fL fL fL fL fL fL"], ["C", [1, 3, 6, 1, 0], "f f f f f"]]}, "2": {"s": 17.6, "t": 14.5, "g": [["S", [0, 0], "fL fL fL|fL fL fL|fL fL fL|fL fL fL|fL fL fL"], ["R", [1, 2, 1, 1, 6], "fL fL fL fL"]]}, "3": {"s": 22.3, "t": 16.3, "g": [["R", [1, 1, 2, 1, 4.5], "fL fL fL fL fL fL fL fL fL fL"], ["S", [1, 0], "f g|f f|f g|f f|f g|f f|f g"]]}, "4": {"s": 17.9, "t": 18.2, "g": [["C", [1, 1, 4.5, 0, 1], "f f f f f f f f"], ["S", [1, 1], "g f f|g f f|g f f"]]}, "5": {"s": 26.1, "t": 20.2, "g": [["C", [-1, 1, 4.5, 0, 0], "f g f g f g f g f g"], ["R", [1, 1, 2, 1, 4.5], "fL fL fL fL fL fL fL fL fL fL"], ["C", [-1, 1, 4.5, 0, 0], "f f f f f f f f f"]]}, "6": {"s": 33.4, "t": 20.6, "g": [["S", [1, 0], "f3 t f f|f f f f|f f f f|f f f f|f f f f|f3 t f f"], ["K", [1, 0, 4.5, 0], "f1 f t f f f f f g"]]}, "7": {"s": 33.6, "t": 22.6, "g": [["R", [1, 1, 2, 1, 4.5], "f f1 f f1 f f1 f f1 f f1"], ["S", [1, 0], "f1 t|f f|f1 t|f f|f1 t|f f|f1 t"], ["R", [-1, 1, 2, 1, 4.5], "fL fL gL fL fL fL gL fL fL fL gL fL fL"]]}, "8": {"s": 40.0, "t": 24.4, "g": [["C", [1, 1, 4.5, 0, 0], "f1 f f f t g a1 f f f f"], ["S", [1, 0], "f f f f|f f f2 f|t1 f f1 f|t f f2 a"], ["C", [1, 1, 4.5, 0, 0], "t t1 f f f f f f f f"]]}, "9": {"s": 40.5, "t": 26.2, "g": [["C", [-1, 1, 4.5, 0, 0], "t f f1 f f f f f a1 f f t f1 f"], ["C", [-1, 1, 4.5, 0, 0], "a1 f f2 f f1 f f1 f f2 f t f f"], ["C", [-1, 1, 4.5, 0, 0], "f t f f f1 f a f1 f f f1 f1 f"]]}, "10": {"s": 28.4, "t": 28.1, "g": [["R", [1, 2, 2, 1, 4.5], "f1L f1L f1L sL f1L fL aL fL t1L"], ["S", [1, 0], "f1 g s|f f f|f f f|f f s"], ["R", [-1, 2, 2, 1, 4.5], "f f1 f f f f f1 f f"]]}, "11": {"s": 29.8, "t": 30.1, "g": [["C", [1, 2, 4.5, 0, 0], "f f1 t f f f f g2"], ["K", [2, 1, 4.5, 0], "f s f f"], ["C", [1, 2, 4.5, 0, 0], "f f f f s f1 f"], ["R", [-1, 2, 2, 1, 4.5], "f t1 f1 f2 f f f1 f1 f1 t"]]}, "12": {"s": 31.9, "t": 31.8, "g": [["S", [2, 0], "f f1 f1|f g f1|f f f|f f1 m"], ["K", [2, 0, 4.5, 0], "f f1 m1 f f|f f f1 f s"], ["R", [1, 2, 2, 1, 4.5], "f f f f f f f1 f2 f2 f"]]}, "13": {"s": 33.4, "t": 33.6, "g": [["K", [2, 1, 4.5, 0], "f f m f f f1"], ["K", [2, 1, 4.5, 0], "f f1 f t f f1|f f1 f1 g s a"], ["K", [2, 1, 4.5, 0], "f f m s1 s1 f|f f f a1 s f"]]}, "14": {"s": 36.0, "t": 35.7, "g": [["C", [-1, 2, 4.5, 0, 0], "a f f f1 f1 f1 f1 f"], ["S", [2, 0], "f m2|f m2|f f|f f1|m t1"], ["C", [-1, 2, 4.5, 0, 0], "f f f f f f1 f"], ["R", [1, 2, 1, 1, 4.5], "f f f1 f f f f1"]]}, "15": {"s": 34.9, "t": 34.9, "g": [["R", [-1, 2, 1, 1, 3], "f f t f f m2 f a1 u"], ["R", [1, 2, 1, 1, 3], "u1 f f1 f f f2 f f f1"], ["S", [2, 0], "f1 f|f s|f u1|g u|u f1|f f|f1 f"]]}, "16": {"s": 37.3, "t": 37.0, "g": [["R", [1, 2, 1, 1, 3], "f f a f f1 f1 f f2 f t"], ["S", [2, 0], "f u|u2 f|f m1|f1 f|f f|f f|f f1"], ["K", [2, 0, 3, 0], "f s f f a|f1 f f f f"]]}, "17": {"s": 38.7, "t": 38.8, "g": [["C", [1, 2, 3, 0, 0], "f f f f u1 u1 f1 f"], ["S", [2, 0], "f f|f f|f f|b f|t b"], ["C", [1, 2, 3, 0, 0], "u f1 b f1 u u f1 f"], ["K", [2, 1, 3, 0], "f f f f"]]}, "18": {"s": 40.3, "t": 40.5, "g": [["R", [1, 2, 1, 1, 3], "f t1 f b b f b f f f1"], ["R", [-1, 2, 1, 1, 3], "f g1 f1 f g f b b2 f"], ["R", [1, 2, 1, 1, 3], "f u1 f f f f f1 f f1 f"], ["R", [-1, 2, 1, 1, 3], "b f f2 f a g u a m f"]]}, "19": {"s": 41.8, "t": 41.7, "g": [["C", [-1, 2, 3, 0, 0], "u f b f f1 f1 f1 f2"], ["R", [1, 2, 1, 1, 3], "f2 f1 f f s f1 f"], ["S", [2, 0], "o a|f f|f1 u|o g|f f"], ["K", [2, 0, 3, 0], "f t1 m b s1|f f b f f"]]}, "20": {"s": 86.3, "t": 43.9, "g": [["C", [1, 2, 3, 0, 0], "b f t a f1 f1 f g f f1 f1 s2 t1 f f"], ["S", [2, 0], "a1 s1 f f|o f2 f f|b g f f|f m1 u t|o s g b|f f s a1"], ["C", [1, 2, 3, 0, 0], "f f f f1 b1 f m s f1 b1 m f f1 f"], ["R", [-1, 2, 1, 1, 3], "g f f2 f1 g f b1 f1 f f f1 f1 u1 f t1 f"]]}, "21": {"s": 46.0, "t": 45.9, "g": [["C", [-1, 2, 3, 0, 0], "f b f1 f1 f f1 s"], ["C", [-1, 2, 3, 0, 0], "f f f f f t a"], ["C", [-1, 2, 3, 0, 0], "m f f a f f f"], ["C", [-1, 2, 3, 0, 0], "f f t g b1 f2 u"], ["C", [-1, 2, 3, 0, 0], "f f1 g f f1 f"]]}, "22": {"s": 87.0, "t": 47.7, "g": [["R", [-1, 2, 1, 1, 3], "f3 f f f1 f b f2 f f f f1 k k b1 k1 f1 f2 f"], ["S", [3, 0], "f1 m s2 f1 k f2 f f f|t f k1 f1 f2 f f f f|f1 f f f g1 k f u2 f"], ["R", [1, 2, 1, 1, 3], "f a1 t f a f3 f2 f1 f g f1 k1 m f3 f f f f f"], ["K", [2, 1, 3, 0], "b2 g3 f1 f f g3 f1 f f"]]}, "23": {"s": 95.0, "t": 50.2, "g": [["K", [2, 0, 3, 0], "f f m b f f1 t f f|f f m t f f1 b f f"], ["S", [3, 0], "f f1 s1 f1 f f f f1 k2|k f f f f1 g2 f f b2|f f1 f f1 k1 f2 f f f"], ["K", [2, 0, 3, 0], "o1 t f g1 f f f f f|f m s3 f1 s1 f u1 s3 u"], ["R", [1, 2, 1, 1, 3], "f1 a b1 u1 f2 f1 f f1 u1 f2 m1 g b1 f b1 m1 f2"]]}, "24": {"s": 94.2, "t": 48.8, "g": [["C", [1, 3, 3, 0, 0], "f u k g f1 f m1 u f b1 f1 f"], ["S", [3, 0], "a1 f1 f1 g|o2 f f b1|f1 m b1 f|k f f1 f1|f2 k a2 t"], ["C", [1, 3, 3, 0, 0], "f f g m k f f f2 s f f f"], ["R", [-1, 3, 1, 1, 3], "t f2 f1 m2 f f f k f1 g1 m2 f1 f1"], ["R", [1, 3, 1, 1, 3], "f f1 f g u f2 g f f t g f k"]]}, "25": {"s": 51.3, "t": 51.3, "g": [["S", [3, 0], "o f2 b|u1 z f1|f1 f1 f1|o f1 z2"], ["K", [3, 0, 3, 0], "r2 f1 r1 z|f1 z1 f1 f|f f2 t2 f"], ["R", [1, 3, 1, 1, 3], "f f1 f m u u f f f1"], ["R", [-1, 3, 1, 1, 3], "s f f f1 f f f2 f"]]}, "26": {"s": 53.4, "t": 53.4, "g": [["C", [1, 3, 3, 0, 0], "f2 a1 s1 s s t2 f1 f1"], ["K", [3, 1, 3, 0], "f m f3 s"], ["C", [1, 3, 3, 0, 0], "k s f2 f g1 f1 f2 z"], ["R", [-1, 3, 1, 1, 3], "f f f1 b2 f1 f k f2 u f2"], ["R", [1, 3, 1, 1, 3], "f b z f f1 f a f1 f1 f1"]]}, "27": {"s": 58.5, "t": 58.4, "g": [["C", [1, 3, 3, 0, 0], "f1 f f2 f1 f1 m2 m f1"], ["S", [3, 0], "f f1|g b|z z1|f1 f2|f2 z1"], ["C", [1, 3, 3, 0, 0], "z1 f1 f2 f b f1 g"], ["K", [3, 1, 3, 0], "o1 f1 f f1|z1 s3 g1 u"], ["R", [-1, 3, 1, 1, 3], "b z1 f1 b1 f1 f f"]]}, "28": {"s": 56.6, "t": 56.6, "g": [["R", [1, 3, 1, 1, 3], "f1 r f g2 f b f1 f m f1"], ["R", [-1, 3, 1, 1, 3], "f1 t2 u u1 b1 f2 f2 b1 f f"], ["S", [3, 0], "f s2|s f|f f1|f f|b1 r|t1 f|f2 m"], ["K", [3, 1, 3, 0], "f b f f1 f|f2 f1 g b b"]]}, "29": {"s": 59.3, "t": 59.6, "g": [["C", [1, 3, 3, 0, 0], "b f1 r1 m1 r f1 f1 f1"], ["S", [3, 0], "f1 u|t b1|f2 t|g1 s|f f"], ["C", [1, 3, 3, 0, 0], "f u3 r a1 f1 f1 f1"], ["K", [3, 1, 3, 0], "t2 g f1 f1"], ["K", [3, 1, 3, 0], "g1 f f t"], ["R", [-1, 3, 1, 1, 3], "f s1 s r1 f1 u g"]]}, "30": {"s": 61.9, "t": 62.0, "g": [["K", [3, 1, 3, 0], "f m f a1 t s"], ["K", [3, 1, 3, 0], "o2 f t1 t f2|f f f1 z2 f2"], ["K", [3, 1, 3, 0], "a f m f1 f1|o1 f1 f2 u f|r f f1 f f1"], ["K", [3, 1, 3, 0], "f1 f1 f1 z f|z f1 f2 f b"]]}, "31": {"s": 64.6, "t": 64.6, "g": [["C", [1, 3, 3, 0, 0], "a1 f t3 f1 r f r2 f1"], ["S", [4, 0], "gS s1S|f2S f1S|kS f2S|z1S fS|r1S f1S"], ["C", [1, 3, 3, 0, 0], "f f1 f f1 f k u f"], ["R", [-1, 3, 1, 1, 3], "f f f r t i1 f2"], ["R", [1, 3, 1, 1, 3], "f1 f1 f1 s f1 f2 f1"], ["K", [3, 1, 3, 0], "u1 f1 r2 f"]]}, "32": {"s": 67.9, "t": 67.9, "g": [["R", [1, 3, 1, 1, 2], "f f2 r2 f f m2 a f1"], ["R", [-1, 3, 1, 1, 2], "a3S sS bS f2S iS tS iS i1S"], ["S", [4, 0], "f1 f s1|f2 g1 f|f1 f1 s1|o1 m f"], ["K", [3, 1, 2, 0], "o1 f1 t1 f2|s m t1 b1"], ["C", [-1, 3, 2, 0, 0], "g m f f f1 f1 r f2"]]}, "33": {"s": 65.7, "t": 65.9, "g": [["C", [1, 3, 2, 0, 0], "f f m1 f1 z1 z1 f b"], ["C", [1, 3, 2, 0, 0], "i t1 f1 i u2 m2 a1 i2"], ["R", [-1, 3, 1, 1, 2], "a t f f1 b f1 s2"], ["R", [1, 3, 1, 1, 2], "b f g f u f f a1"], ["S", [4, 0], "z1 f k1|o1 f1 f1|f2 f f2|f1 f f"]]}, "34": {"s": 69.1, "t": 69.4, "g": [["S", [4, 0], "i k i1|o1 f1 f|i2 b2 m|f f1 f1"], ["K", [3, 1, 2, 0], "f1 f z1 f2 f1"], ["K", [3, 1, 2, 0], "f1 f3 i3 g z1|f f2 f1 f f"], ["K", [3, 1, 2, 0], "f1 f1 z1 m f|f1 f1 f1 f u1|f1 f f2 f2 f1"]]}, "35": {"s": 71.7, "t": 72.3, "g": [["C", [1, 3, 2, 0, 0], "f1S aS f2S fS gS f1S iS i2S"], ["S", [4, 0], "f z1 f|f i1 f|f1 u f|n1 f s"], ["C", [1, 3, 2, 0, 0], "f1 t2 f2 k2 k f f r2"], ["R", [-1, 3, 0, 1, 2], "n z f f1 m1 f1 a1 g f1"], ["R", [1, 3, 0, 1, 2], "f f n k1 s3 m i1 f1 f1"]]}, "36": {"s": 75.3, "t": 75.4, "g": [["C", [-1, 3, 2, 0, 0], "aS k2S f1S z1S f2S tS gS"], ["S", [4, 0], "f1S k2S|fS s1S|nS b2S|nS f1S|f1S tS"], ["C", [-1, 3, 2, 0, 0], "b b b b b b b"], ["K", [3, 1, 2, 0], "g g g g|g g g g"], ["K", [3, 1, 2, 0], "g g g g"], ["R", [1, 3, 0, 1, 2], "f1 a m f1 f1 m1 n1"]]}, "37": {"s": 74.8, "t": 77.1, "g": [["C", [-1, 3, 2, 0, 0], "kS f2S fS zS aS rS f1S"], ["C", [-1, 3, 2, 0, 0], "a2 g f2 a1 k f"], ["C", [-1, 3, 2, 0, 0], "f2 f2 k b2 b f1 s"], ["C", [-1, 3, 2, 0, 0], "i n f f m f f"], ["C", [-1, 3, 2, 0, 0], "m1 f1 f n r1 g2 b"], ["C", [-1, 3, 2, 0, 0], "m2 f b m1 k n g"]]}, "38": {"s": 81.3, "t": 81.3, "g": [["R", [-1, 4, 0, 1, 2], "f1 f f f2 f1 u2 f2 f1 z"], ["R", [1, 4, 0, 1, 2], "f1 k2 s1 i2 f f n a1 f r"], ["S", [4, 0], "f2 u1|b1 g1|f1 f2|k u|f f3|f z2|f f"], ["K", [4, 1, 2, 0], "o f1 f f2 i1 r2"], ["K", [4, 1, 2, 0], "z2 f1 f u2 r1|f2 g1 b1 b1 i2"]]}, "39": {"s": 85.1, "t": 84.8, "g": [["C", [-1, 4, 2, 0, 0], "f n f1 z i g a b1"], ["S", [5, 0], "i1 f1|u2 f2|m1 m|z1 u1|f2 z2"], ["C", [-1, 4, 2, 0, 0], "b1S f1S f1S fS m2S i1S g1S f1S"], ["K", [4, 1, 2, 0], "f1 f1 b m1 a1"], ["K", [4, 1, 2, 0], "f1 m1 f r|f m f f1"], ["R", [1, 4, 0, 1, 2], "s2 r f1 a2 f f2 f1"]]}, "40": {"s": 88.9, "t": 88.6, "g": [["C", [1, 4, 2, 0, 0], "tS f2S b1S sS fS k2S fS f1S"], ["C", [1, 4, 2, 0, 0], "f2 g1 g k f1 f1 u s2 f1"], ["R", [-1, 4, 0, 1, 2], "n g1 t f2 t1 g f"], ["R", [1, 4, 0, 1, 2], "u2S b2S tS sS k1S f1S k2S"], ["K", [4, 1, 2, 0], "o i n z1|f f t1 f"], ["S", [5, 0], "f2 n|s1 f|s s|a f2|f1 m3"]]}, "41": {"s": 93.3, "t": 93.4, "g": [["C", [-1, 4, 2, 0, 0], "f1 f1 f b1 k2 k3 f2 s1"], ["S", [5, 0], "f1S f1S m1S|t3S g2S s2S|r2S rS s1S|f1S fS f2S"], ["C", [-1, 4, 2, 0, 0], "a1 f2 i f1 a1 f1 b2 t2"], ["R", [1, 4, 0, 1, 2], "s2 f2 m2 f2 f2 f1 f2 f f1 t2"], ["R", [-1, 4, 0, 1, 2], "i2 a1 k u2 k2 f2 k1 f2 i1 r1"], ["K", [4, 1, 2, 0], "f2S n1S g2S rS"]]}, "42": {"s": 95.9, "t": 96.2, "g": [["C", [-1, 4, 2, 0, 0], "m1 b1 f1 g2 m s2 a1"], ["S", [5, 0], "f2 b1|o f1|f3 f1|n2 f1|a2 s"], ["C", [-1, 4, 2, 0, 0], "gS tS z2S m1S t2S b2S s2S"], ["K", [4, 1, 2, 0], "f1S iS f1S iS"], ["K", [4, 1, 2, 0], "o1 r2 f2 u|r1 f2 f1 f1"], ["K", [4, 1, 2, 0], "g1 f1 b s|z1 r1 n f1|g2 i1 m1 f1"]]}, "43": {"s": 100.9, "t": 100.7, "g": [["C", [1, 4, 2, 0, 0], "f1 u z i2 r g2 f2 i3"], ["S", [5, 0], "g2 s1 z2|b2 z1 k|f z z|f1 t2 k1"], ["C", [1, 4, 2, 0, 0], "u2 f2 b1 t3 g3 n1 a f2"], ["R", [-1, 4, 0, 1, 2], "k m2 f f1 t2 u f2 i2 b1"], ["R", [1, 4, 0, 1, 2], "f1 r1 s k2 m2 r2 t f"], ["K", [4, 1, 2, 0], "t2 g1 g f2 s|u2 b2 f1 f i"]]}, "44": {"s": 104.6, "t": 105.4, "g": [["C", [-1, 4, 2, 0, 0], "r1 b2 z m i2 z1 b2"], ["S", [5, 0], "u2S f1S|o1S i1S|b1S fS|bS m1S|f2S f2S"], ["C", [-1, 4, 2, 0, 0], "f2S gS f2S t2S f2S gS f2S"], ["R", [1, 4, 0, 1, 2], "u3 i2 f3 r z2 g1"], ["R", [-1, 4, 0, 1, 2], "a2S f2S zS f1S f2S f2S"], ["K", [4, 1, 2, 0], "o r g s2"], ["K", [4, 1, 2, 0], "n s f2 i|n s1 f3 i2|n s f2 i"]]}, "45": {"s": 187.9, "t": 108.2, "g": [["C", [1, 4, 2, 0, 0], "f s f s f s f s f s f"], ["S", [5, 0], "n a b k|n m1 m1 u|n m1 m1 u|n a b k"], ["C", [1, 4, 2, 0, 0], "f3 f3 f3 f3 f3 f3 f3 f3 f3 f3"], ["R", [-1, 4, 0, 1, 2], "f3 f3 f3 f3 f3 f3 f3 f3 f3 f3"], ["R", [1, 4, 0, 1, 2], "g2 g2 r g2 g2 g2 r g2 g2"], ["K", [4, 1, 2, 0], "s2 s2 s1 s1 s s"], ["K", [4, 1, 2, 0], "f2 s m1 t1 s t1|f2 s m1 s t1 s"], ["K", [4, 1, 2, 0], "f3S f1S gS sS tS gS|oS m3S gS gS m3S gS|f3S f1S gS sS tS gS"]]}};
+// v0.132.0: prototypy nowych poziomów Oka cyklonu (decyzja 458) – game.html?k2=101/102/103; numery w kampanii wybierzemy później
+// P (spirala): [strona wlotu 1 prawa / −1 lewa, ramiona 1–2, prędkość sznura 1–5, strzał grupy co s]; ramiona „|”, w ramieniu: czoło ~ środek (do 45% spirali, cyklicznie) ~ ogon (cyklicznie)
+const K2_PROTO = {
+  101: { s: 90, t: 90, z: 0.5, g: [["C", [-1, 1, 5, 0, 0], Array(28).fill('f3').join(' ')], ["C", [1, 2, 3, 1, 0], Array.from({ length: 22 }, (_, k) => k % 2 ? 'i' : 'g').join(' ')],
+    ["C", [-1, 2, 4, 1, 0], Array.from({ length: 16 }, (_, k) => k % 4 === 0 ? 'k' : k % 4 === 2 ? 'r' : 'f').join(' ')], ["C", [1, 3, 4, 1, 0], Array(9).fill('f').join(' ')], ["S", [0, 1], "n"]] },
+  102: { s: 120, t: 120, z: 0.5, g: [["P", [1, 1, 3, 3], "n m n n m n m n ~ g r g g r g ~ f f f z f f f f a f"]] },
+  103: { s: 150, t: 150, z: 0.5, g: [["P", [-1, 2, 3, 2.5], "n g r g k g r g ~ g r g k g r ~ g r n g k|o f2 o f2 o f2 ~ o f2 f2 ~ o f2 f2 o f2"]] }
+};
+const K2S = { cross: [2.2, 1.8, 1.4, 1.15, 0.95], extra: 50, pitch: 1.15 };   // v0.132.0: spirala – czas przejazdu sznura przez szerokość pola [s] wg prędkości, +50 w kolejce, odstęp (× szer. myśliwca z odstępem)
 const K2 = {
   rowCross: [8, 6.5, 5.2, 4.2, 3.4],    // rząd: czas przelotu przez szerokość pola [s] wg stopnia prędkości 1–5; kolejne rzędy jadą na zmianę w drugą stronę i ruszają co 0,8 s
   backUp: 0.6,                          // v0.120.1: [× wys. planszy / s] odlot w górę po pętli nurka B z rzędu/kolumny
@@ -1201,7 +1210,7 @@ const K2_CH = { f: 'normal', g: 'gunner', t: 'twin', s: 'split', u: 'slash', k: 
 const K2_DV = { a: 'A', b: 'B', z: 'C' };
 const isK2 = () => !!(g && ((g.test && g.test.unit === 'k2') || g.k2c));
 // v0.118.0: wersja robocza – plansze zmienione w edytorze (Kampania 2) mają pierwszeństwo przed planem
-const k2Level = n => { n = Math.min(K2B.last, Math.max(1, n)); if (k2IsBoss(n)) return k2BossLevel(n); const k = Math.min(K2B.last - 5, k2Plan(n));   /* v0.120.0: co 11. poziom boss – plansze planu przesunięte */ if (DEV_BUILD) { try { const o = JSON.parse(localStorage.getItem('galaxy_editor_k2') || '{}'); if (o.v === 2 && o.levels && o.levels[k] && o.levels[k].g) return o.levels[k];   /* v0.124.0: tylko dane edytora w nowej numeracji (45 plansz) */ } catch (e) { } } return K2_DATA[k]; };
+const k2Level = n => { if (K2_PROTO[n]) return K2_PROTO[n]; n = Math.min(K2B.last, Math.max(1, n)); if (k2IsBoss(n)) return k2BossLevel(n); const k = Math.min(K2B.last - 5, k2Plan(n));   /* v0.120.0: co 11. poziom boss – plansze planu przesunięte */ if (DEV_BUILD) { try { const o = JSON.parse(localStorage.getItem('galaxy_editor_k2') || '{}'); if (o.v === 2 && o.levels && o.levels[k] && o.levels[k].g) return o.levels[k];   /* v0.124.0: tylko dane edytora w nowej numeracji (45 plansz) */ } catch (e) { } } return K2_DATA[k]; };
 function k2Start(level, dl = 2) {   // v0.127.0: dl – poziom trudności (bot edytora)
   if (L) pageShiftSync();
   achGame = []; achGroup = null; endSum = false; TRAIN_NOW = null; trainOpen = null;
@@ -1318,7 +1327,8 @@ function setupK2() {
   const FW = g.FW, FH = g.FH, gp = CFG.gapPct, fh1 = Math.sqrt(3) / 2, bossBot = D.boss ? setupK2Boss(D.boss) : 0;   // v0.120.0: boss Cyklonu – rzędy pod nim
   const groups = D.g.map(([k, p, u]) => {
     const G = { k, p, t: 0, list: [] };
-    G.cols = u.split('|').map(c => c.split(' '));
+    G.cols = u.split('|').map(c => k === 'P' ? c.split('~').map(x => x.trim().split(' ').filter(Boolean)).flat() : c.split(' '));
+    if (k === 'P') G.pat = u.split('|').map(c => c.split('~').map(x => x.trim().split(' ').filter(Boolean)));
     G.units = G.cols.flat();
     G.ms = Math.max(...G.units.map(c => K2.sizes[(c.match(/[SL]$/) || ['M'])[0]]));
     return G;
@@ -1328,7 +1338,7 @@ function setupK2() {
     const ms = G.ms;
     if (G.k === 'C') { G.n = G.units.length; G.r1 = Math.max(1.1 * ms, G.n * K2.circlePitch * ms * (1 + gp) / (2 * Math.PI)); G.W = G.H = 2 * G.r1 + ms; }
     if (G.k === 'S') { const n = G.units.length, dv = [3, 4, 5, 6, 7, 8].filter(w => n % w === 0 && n / w >= 2);   // v0.117.4: pełne rzędy (liczba kolumn dzieli liczebność), bliżej kwadratu
-      const w = dv.length ? dv.reduce((a, b) => Math.abs(b - Math.sqrt(1.2 * n)) < Math.abs(a - Math.sqrt(1.2 * n)) ? b : a) : clamp(Math.ceil(Math.sqrt(n * 1.2)), 3, 8);
+      const w = n < 3 ? n : dv.length ? dv.reduce((a, b) => Math.abs(b - Math.sqrt(1.2 * n)) < Math.abs(a - Math.sqrt(1.2 * n)) ? b : a) : clamp(Math.ceil(Math.sqrt(n * 1.2)), 3, 8);
       if (new Set(G.cols.map(c => c.length)).size > 1 || G.cols.length !== w) G.cols = Array.from({ length: w }, (_, c) => G.units.filter((_, i) => i % w === c));   // dane z planu mają już pełne kolumny (przedni rząd = pierwszy w kolumnie)
       G.w = G.cols.length; G.h = Math.max(...G.cols.map(c => c.length)); G.px1 = (1 + K2.stdGap) * ms; G.py1 = (fh1 + K2.stdGap) * ms; G.W = G.w * G.px1; G.amp1 = (K2.stdWave[0] + K2.stdWave[1] * G.p[0]) * fh1 * ms; G.H = G.h * G.py1 + 2 * G.amp1; }
     if (G.k === 'R') { G.H = ms * (fh1 + 0.8); }
@@ -1350,6 +1360,11 @@ function setupK2() {
       lastC.r1 = Math.max(lastC.r1, hd + 0.9 * lastC.ms); lastC.W = lastC.H = 2 * lastC.r1 + lastC.ms;
     }
   }
+  for (const O of groups.filter(G => G.k === 'C' && !G.parent)) {   // v0.132.0: kilka kół w jednym – każde kolejne co najmniej 1,3 szer. myśliwca dalej od środka
+    const kids = groups.filter(G => G.parent === O).sort((a, b) => a.r1 - b.r1); let r = 0;
+    for (const G of kids) { G.r1 = Math.max(G.r1, r + 1.75 * G.ms); r = G.r1; }
+    if (kids.length) { O.r1 = Math.max(O.r1, r + 1.75 * O.ms); O.W = O.H = 2 * O.r1 + O.ms; }
+  }
   for (const G of groups) if (G.k === 'C' && G.p[4] && !G.parent) { G.mv = true; G.amp1 = (K2.stdWave[0] + K2.stdWave[1] * 2) * fh1 * G.ms; G.H = G.W + 2 * G.amp1; }
   const tops = groups.filter(G => (G.k === 'C' && !G.parent) || (G.k === 'S' && !G.parentC)), rows = groups.filter(G => G.k === 'R'), cols = groups.filter(G => G.k === 'K');
   const per = tops.length <= 3 ? 3 : tops.length === 4 ? 2 : 3, lines = [];
@@ -1369,8 +1384,8 @@ function setupK2() {
   const lineW = ln => ln.reduce((a, G) => a + tokW(G), 0) + (ln.length + 1) * 0.4, lineH = ln => Math.max(0, ...ln.filter(G => G.k !== 'K').map(G => G.H));
   const colsW = cols.reduce((a, G) => a + colW(G), 0) + (cols.length + 1) * 1.0;   // kolumny obok siebie na całej wysokości
   const needW = Math.max(1, colsW, ...lines.map(lineW)), needH = lines.reduce((a, ln) => a + lineH(ln) + 0.5, 0) + rows.reduce((a, G) => a + G.H, 0) + 0.5;
-  const topGap = bossBot || (BTN.size + 2 * BTN.inset) / scale + g.sw * 0.15, availH = FH * (D.boss ? K2B.zone : K2.zoneBottom) - topGap;
-  const fw = clamp(Math.min(FW * 0.98 / needW, availH / needH), K2.fwMin * g.sw, K2.fwMax * g.sw), fh = fw * fh1;
+  const topGap = bossBot || (BTN.size + 2 * BTN.inset) / scale + g.sw * 0.15, availH = FH * (D.boss ? K2B.zone : D.z || K2.zoneBottom) - topGap;
+  const spiral = groups.some(G => G.k === 'P'), fw = spiral ? clamp(FW / 15, K2.fwMin * g.sw, K2.fwMax * g.sw) : clamp(Math.min(FW * 0.98 / needW, availH / needH), K2.fwMin * g.sw, K2.fwMax * g.sw), fh = fw * fh1;
   g.fw = fw; g.fh = fh; g.formW = FW; g.formX = 0; g.formY = 0; g.waveAmp = 0; g.waveY = 0; g.dropLeft = 0;
   g.enemyShotSpeed = FH / CFG.shotCrossTime * CFG.enemyShotSpeedFactor * DLP().shotV;   // v0.127.0: poziom trudności
   let y = topGap;
@@ -1392,6 +1407,7 @@ function setupK2() {
   for (const G of rows) { G.cy = y + G.H * fw / 2; y += G.H * fw; }
   for (const G of groups) { const P0 = G.parent || G.parentC; if (P0) { G.cx = P0.cx; G.cy = P0.cy; } }
   if (!lines.length) cols.forEach((G, i) => { G.cx = FW * (i + 1) / (cols.length + 1); });
+  for (const G of groups) if (G.k === 'P') k2SpiralSetup(G, fw, topGap, availH);
   const fighters = [], enter = [];
   for (const G of groups) {
     const ms = G.ms, p = G.p;
@@ -1406,18 +1422,19 @@ function setupK2() {
     if (G.k === 'K') { G.t = 0; G.run = false; G.v = FH / K2.colCross[p[0] - 1]; G.ret = p[1]; G.fire = p[2]; G.px = (1 + gp) * ms * fw; G.py = (fh1 + 0.6) * ms * fw;
       G.span = Math.max(FH + 3 * ms * fh, Math.max(...G.cols.map(c => c.length)) * G.py); }
     { const D = DLP(); if (G.fire) G.fire /= D.fire; if (G.v) G.v *= D.speed; if (G.k === 'C') G.w *= D.speed; }   // v0.127.0: poziom trudności
-    G.flow = G.k === 'R' || G.k === 'K';
+    G.flow = G.k === 'R' || G.k === 'K' || G.k === 'P';
     G.salvoT = !G.fire ? 0 : G.flow ? rnd(0.3, 1) : G.fire / 2 * rnd(0.3, 1.7);
     if (G.k === 'K') G.cols = G.cols.map(c => c.map(code => code.replace(/^k/, 'r')));   // v0.120.2: kasetowy nie w kolumnie (nie widać spadającej bomby) – rakietowiec (ta sama wycena 1,15)
     if (G.k === 'R' && G.cy > K2.slashMaxY * FH) G.cols = G.cols.map(c => c.map(code => code.replace(/^u/, 's')));   // v0.117.14: ukośnik nie w rzędzie poniżej 40% – rozdzielacz (podobna wycena)
     G.cols.forEach((c, i) => c.forEach((code, j) => {
       const f = k2Fighter(code, G, G.k === 'S' || G.k === 'K' ? i : j, G.k === 'S' || G.k === 'K' ? j : 0);
+      if (G.k === 'P') { f.ga = i; f.ks = G.paths[i].Ledge + G.ms * fw + j * G.sp; }
       if (G.k === 'C' || G.k === 'R') f.gi = G.list.length;
       G.list.push(f); fighters.push(f);
       if (G.k === 'C' || G.k === 'S') enter.push(f);
     }));
   }
-  g.k2 = { groups, score: D.s, flowOnly: groups.every(G => G.k === 'R' || G.k === 'K'), cq: cols.slice() };
+  g.k2 = { groups, score: D.s, flowOnly: groups.every(G => G.k === 'R' || G.k === 'K' || G.k === 'P'), cq: cols.slice() };
   for (const G of groups) if (G.k === 'K') for (const f of G.list) f.ku = -f.gj * G.py;
   g.fighters = fighters; g.N0 = fighters.length;
   for (const f of fighters) { [f.x, f.y] = k2Pos(f); f.sx = f.x; f.sy = f.y; }
@@ -1433,6 +1450,7 @@ const k2Cen = G => G.parent ? k2Cen(G.parent) : G.parentC ? k2Cen(G.parentC) : G
 function k2Pos(f) {
   const G = f.grp, t = G.t;
   f.k2out = 0;
+  if (G.k === 'P') { const [x, y] = G.paths[f.ga].at(f.ks); if (x < -g.fw || x > g.FW + g.fw) f.k2out = 1; return [x, y]; }
   if (G.k === 'C') { const a = G.a0 + f.gi * 2 * Math.PI / G.n + G.dir * G.w * t, [cx, cy] = k2Cen(G); return [cx + G.r * Math.cos(a), cy + G.r * Math.sin(a)]; }
   if (G.k === 'S') { const [cx, cy] = k2Cen(G); return [cx + (f.gi - (G.w - 1) / 2) * G.px, cy + ((G.h - 1) / 2 - f.gj) * G.py + G.wa * Math.sin(t * 2 * Math.PI / CFG.wavePeriod - f.gi / Math.max(1, G.w) * CFG.waveSpread)]; }
   const along = G.k === 'R' ? f.gi : f.gj;
@@ -1446,6 +1464,44 @@ function k2Pos(f) {
   f.k2d = u < edge ? edge - u : u <= Ls + edge ? 0 : G.ret && G.k === 'R' ? G.span - u + edge : Infinity;
   if (G.k === 'R') { const x = u - edge; return [G.dir > 0 ? x : g.FW - x, G.cy]; }
   return [G.cx + (f.gi - (G.cols.length - 1) / 2) * G.px, u - edge];
+}
+// ---------- v0.132.0: spirala (decyzja 458) – sznur wlatuje z boku i zwija się w ciasną spiralę Archimedesa (czoło w środku);
+// po zestrzeleniu wszystkie dalsze myśliwce ramienia przesuwają się o miejsce do środka – spirala się dopełnia, z kolejki dochodzą następni
+function k2SpiralPath(cx, cy, arms, ai, side, rowY, R0, RMAX, endAng, SP, FW) {
+  const b = arms * SP / (2 * Math.PI), r0 = R0 + ai * SP, thMax = (RMAX - R0) / b, off = endAng - thMax, pts = [];
+  for (let th = 0; th <= thMax; th += 0.02) { const r = r0 + b * th; pts.push([cx + Math.cos(th + off) * r, cy + Math.sin(th + off) * r]); }
+  const nSp = pts.length, last = pts[nSp - 1], ex = side > 0 ? FW + 2 * SP : -2 * SP, mid = [(last[0] + ex) / 2, rowY];
+  for (let u = 0.025; u <= 1.0001; u += 0.025) pts.push([(1 - u) * (1 - u) * last[0] + 2 * u * (1 - u) * mid[0] + u * u * ex, (1 - u) * (1 - u) * last[1] + 2 * u * (1 - u) * mid[1] + u * u * rowY]);
+  const nE = pts.length;
+  pts.push([ex + side * 1e5, rowY]);
+  const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, L, cap: Math.floor(L[nSp - 1] / SP) + 1, Ledge: L[nE - 1],
+    at(s) { if (s <= 0) return pts[0]; let lo = 0, hi = L.length - 1; if (s >= L[hi]) return pts[hi]; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] < s) lo = m; else hi = m; }
+      const f = (s - L[lo]) / (L[hi] - L[lo]); return [pts[lo][0] + (pts[hi][0] - pts[lo][0]) * f, pts[lo][1] + (pts[hi][1] - pts[lo][1]) * f]; } };
+}
+function k2SpiralSetup(G, fw, topGap, availH) {
+  const FW = g.FW, arms = clamp(G.p[1] || 1, 1, 2), side = G.p[0] < 0 ? -1 : 1, ms = G.ms, SP = K2S.pitch * (1 + CFG.gapPct) * ms * fw;
+  const RMAX = Math.min(FW / 2 - ms * fw, availH / 2) - (arms - 1) * SP, cx = FW / 2, cy = topGap + availH / 2, R0 = 0.9 * SP;
+  const endAng = side > 0 ? Math.PI * 0.3 : Math.PI * 0.7, rowY = topGap + availH + 1.2 * SP;
+  G.sp = SP; G.v = FW / K2S.cross[clamp(G.p[2] || 3, 1, 5) - 1]; G.fire = G.p[3] || 0; G.cx = cx; G.cy = cy;
+  G.paths = Array.from({ length: arms }, (_, a) => k2SpiralPath(cx, cy, arms, a, side, rowY + a * SP, R0, RMAX, endAng, SP, FW));
+  // ramię 0 – wewnętrzne/górny rząd, ramię 1 – zewnętrzne/dolny rząd (bliżej gracza)
+  const extra = Math.round(K2S.extra / arms);
+  G.cols = G.paths.map((P0, a) => { const [head, mid, tail] = (G.pat[a] || G.pat[0]).concat([[], [], []]).slice(0, 3), n = P0.cap + extra, midEnd = Math.round(P0.cap * 0.45), out = [];
+    for (let j = 0; j < n; j++) out.push(j < head.length ? head[j] : j < midEnd && mid.length ? mid[(j - head.length) % mid.length] : (tail.length ? tail : mid.length ? mid : head)[(j - Math.max(head.length, midEnd)) % (tail.length || mid.length || head.length)] || 'f');
+    return out; });
+  G.units = G.cols.flat();
+}
+function k2SpiralStep(G, dt) {
+  const step = G.v * dt;
+  for (let a = 0; a < G.paths.length; a++) {
+    let idx = 0;
+    for (const f of G.list) {
+      if (f.ga !== a || f.state === 'dead' || f.state === 'dying') continue;
+      const tgt = idx * G.sp; idx++;
+      if (f.ks > tgt) f.ks = Math.max(tgt, f.ks - step);
+    }
+  }
 }
 // v0.117.12: znacznik wlotu rzędu/kolumny – trzy czerwone „nawiasy” > obok siebie przy ramce, mrugają razem
 // (rząd – z boku, z którego wjedzie, na jego wysokości; kolumna – u góry nad każdą podkolumną, grotem w dół).
@@ -1473,7 +1529,7 @@ function drawK2Warn() {
     ctx.stroke();
   };
   for (const G of g.k2.groups) {
-    if (!G.flow) continue;
+    if (!G.flow || G.k === 'P') continue;
     const lanes = G.k === 'R' ? [-1] : G.cols.map((_, i) => i);
     for (const lane of lanes) {
       if (!G.list.some(f => f.state === 'formation' && (lane < 0 || f.gi === lane))) continue;
@@ -1550,6 +1606,7 @@ function k2Update(dt) {
     if (G.k === 'K' && !G.out && G.list.some(f => f.state === 'formation' && f.ku >= g.FH)) G.out = true;   // kolumna doszła do dołu („Zatrzymana lawina”)
     if ((G.k === 'R' || G.k === 'K') && !G.achD && G.list.length && G.list.every(f => f.state === 'dead' || f.state === 'dying')) { G.achD = true; if (!G.out) { achAdd(G.k === 'R' ? 'k2Rows' : 'k2Cols'); taskEv(G.k === 'R' ? 'k2Row' : 'k2Col'); } }
     if (G.k === 'K' && G.run) k2ColStep(G, dt);
+    if (G.k === 'P') k2SpiralStep(G, dt);
     if ((G.k === 'S' || G.mv) && G.hi > G.lo) { G.ph += dt * Math.PI * G.v / (G.hi - G.lo); G.x = G.lo + (G.hi - G.lo) * (0.5 - 0.5 * Math.cos(G.ph)); }   // v0.117.1: od brzegu do brzegu (hamowanie przy brzegach)
     for (const f of G.list) {
       if (f.state === 'formation') {
@@ -6537,7 +6594,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.131.1 · 2026-12-24", "items": ["Legenda jest równiej trudna przez całą kampanię: na pierwszych poziomach łagodniejsza niż dotąd, pod koniec kampanii wyraźnie trudniejsza (wcześniej ostatnie poziomy były niewiele trudniejsze niż na Asie). Dotyczy obu kampanii."]}, {"v": "v0.131.0 · 2026-12-23", "items": ["Po grze (Kampania 1, Kampania 2, Nieskończoność) na ekranie „Koniec gry” możesz ocenić rozgrywkę: „Jak Ci się grało?” – 1 do 5 gwiazdek. Przy ocenie 1–3 możesz dodać powód: za trudno, za łatwo, nudno, coś nie działało. Pytanie jest opcjonalne, pojawia się po grze trwającej co najmniej 2 minuty i nie częściej niż co 3. grę."]}, {"v": "v0.130.0 · 2026-12-23", "items": ["Saldo punktów w prawym górnym rogu pokazuje każdą zmianę: pod licznikiem na chwilę pojawia się zielone „+10” (wejście do gry, zadanie dnia, osiągnięcie, kod) albo czerwone „−10” (nowa gra, trening, start od poziomu)."]}, {"v": "v0.129.1 · 2026-12-23", "items": ["Wyniki i rekordy świata pokazują obecny nick gracza – po zmianie nicku Twoje wcześniejsze wyniki na liście są podpisane nowym nickiem (u innych graczy też)."]}, {"v": "v0.129.0 · 2026-12-23", "items": ["Statystyki → Wszystkie gry: osobne zakładki Kampania 1, Kampania 2 i Nieskończoność (jak w Wynikach). Gry w Oku cyklonu liczą się teraz osobno.", "Statystyki → Ostatnia gra: „Tryb” pokazuje, która to kampania."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.132.0 · 2026-12-24", "items": ["Oko cyklonu: trzy nowe poziomy do sprawdzenia (jeszcze poza kampanią): Pierścienie – cztery koła jedno w drugim ze snajperem w środku; Spirala – sznur wlatuje z prawej i zwija się w ciasną spiralę, a po każdym zestrzeleniu dociąga się do środka; Podwójna spirala – dwa sznury z lewej, dolny osłania górny."]}, {"v": "v0.131.1 · 2026-12-24", "items": ["Legenda jest równiej trudna przez całą kampanię: na pierwszych poziomach łagodniejsza niż dotąd, pod koniec kampanii wyraźnie trudniejsza (wcześniej ostatnie poziomy były niewiele trudniejsze niż na Asie). Dotyczy obu kampanii."]}, {"v": "v0.131.0 · 2026-12-23", "items": ["Po grze (Kampania 1, Kampania 2, Nieskończoność) na ekranie „Koniec gry” możesz ocenić rozgrywkę: „Jak Ci się grało?” – 1 do 5 gwiazdek. Przy ocenie 1–3 możesz dodać powód: za trudno, za łatwo, nudno, coś nie działało. Pytanie jest opcjonalne, pojawia się po grze trwającej co najmniej 2 minuty i nie częściej niż co 3. grę."]}, {"v": "v0.130.0 · 2026-12-23", "items": ["Saldo punktów w prawym górnym rogu pokazuje każdą zmianę: pod licznikiem na chwilę pojawia się zielone „+10” (wejście do gry, zadanie dnia, osiągnięcie, kod) albo czerwone „−10” (nowa gra, trening, start od poziomu)."]}, {"v": "v0.129.1 · 2026-12-23", "items": ["Wyniki i rekordy świata pokazują obecny nick gracza – po zmianie nicku Twoje wcześniejsze wyniki na liście są podpisane nowym nickiem (u innych graczy też)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
