@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.132.0',
+  version: 'v0.132.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -456,7 +456,7 @@ const NT = {
   twinAngleDeg: 14,                 // dwójkowy: pociski ±14° od pionu
   slashWarn: 1.0, slashGap: 1.2, slashAngleDeg: 35, slashTime: 2.0 / 0.7,   // ukośnik: zapowiedź (miganie), kąt toru, czas przelotu przez szerokość ramki (v0.16.5: o 30% wolniej – było 2 s)
   // v0.16.5: zrzut – po 1 pocisku na każdą przeciętą ćwiartkę szerokości ramki (na jej środku); start w 1. lub 4. ćwiartce – 3 pociski, w 2. lub 3. – 2
-  sniperAim: 1.0, sniperLock: 0.3, sniperSpeed: 3.0,                   // snajper: celownik 1 s (ostatnie 0,3 s stoi), pocisk 3× szybszy
+  sniperAim: 1.0, sniperLock: 0.3, sniperSpeed: 3.0, sniperGap: 5,   /* v0.132.1: min. odstęp aktywacji snajperów [s] */                   // snajper: celownik 1 s (ostatnie 0,3 s stoi), pocisk 3× szybszy
   rocketSpeed: 0.375,               // v0.42.4: o 25% wolniej (było 0,5)
   rocketHome: 3.0, rocketTurn: 0.8, rocketHomeUntilPct: 0.5, rocketMaxAngleDeg: 35,   // v0.16.2: skręt 0,8 rad/s (było 1,6), naprowadza tylko w górnej połowie planszy, maks. 35° od pionu – potem leci prosto
   clusterSpeed: 0.5, clusterArmTime: 0.25, clusterArmScale: 3.5 / 2.2, clusterGapPct: 0.1, clusterSpinTime: 0.25, clusterFragScale: 1.4,   // v0.19.0: pięciokątna bomba – uzbrojenie (wzrost ×1,6 w 0,25 s, pęknięcie na 5 trójkątów), odłamki-trójkąty: obrót 0,25 s i ostrzem naprzód
@@ -1170,7 +1170,7 @@ const K2_PROTO = {
   101: { s: 90, t: 90, z: 0.5, g: [["C", [-1, 1, 5, 0, 0], Array(28).fill('f3').join(' ')], ["C", [1, 2, 3, 1, 0], Array.from({ length: 22 }, (_, k) => k % 2 ? 'i' : 'g').join(' ')],
     ["C", [-1, 2, 4, 1, 0], Array.from({ length: 16 }, (_, k) => k % 4 === 0 ? 'k' : k % 4 === 2 ? 'r' : 'f').join(' ')], ["C", [1, 3, 4, 1, 0], Array(9).fill('f').join(' ')], ["S", [0, 1], "n"]] },
   102: { s: 120, t: 120, z: 0.5, g: [["P", [1, 1, 3, 3], "n m n n m n m n ~ g r g g r g ~ f f f z f f f f a f"]] },
-  103: { s: 150, t: 150, z: 0.5, g: [["P", [-1, 2, 3, 2.5], "n g r g k g r g ~ g r g k g r ~ g r n g k|o f2 o f2 o f2 ~ o f2 f2 ~ o f2 f2 o f2"]] }
+  103: { s: 150, t: 150, z: 0.5, g: [["P", [-1, 2, 3, 2.5], "n g r g k g r g ~ g r g k g r ~ g r n g k|f f2 f f2 f f2 ~ f f2 f2 ~ f f2 f2 f f2"]] }
 };
 const K2S = { cross: [2.2, 1.8, 1.4, 1.15, 0.95], extra: 50, pitch: 1.15 };   // v0.132.0: spirala – czas przejazdu sznura przez szerokość pola [s] wg prędkości, +50 w kolejce, odstęp (× szer. myśliwca z odstępem)
 const K2 = {
@@ -1218,6 +1218,7 @@ function k2Start(level, dl = 2) {   // v0.127.0: dl – poziom trudności (bot e
   fitCanvas(); computeLayout(); INF = false;
   TEST_NEXT = { unit: 'k2', level };
   NEXT_DL = dl; newGame(level); NEXT_DL = 2;
+  if (K2_PROTO[level]) g.pods = { left: 1, right: 1 };          // v0.132.1: plansze próbne – statek ze skrzydłowymi
   g.startT = CFG.startRampGame;                 // v0.117.8: prototyp – bez rozpędzania czasu na starcie (akcja od razu)
   state = 'playing';
 }
@@ -2683,7 +2684,8 @@ function updateTypeBehaviour(f, dt) {
       f.aim.t += dt;
       if (f.aim.t < NT.sniperAim - NT.sniperLock) { f.aim.x = g.shipX; f.aim.y = g.shipY; }
       if (f.aim.t >= NT.sniperAim) { fireSniper(f); f.aim = null; }
-    } else { f.gunT -= dt; if (f.gunT <= 0) { f.gunT += TYPE_CFG.sniper.every; f.aim = { t: 0, x: g.shipX, y: g.shipY }; } }
+    } else { f.gunT -= dt; if (f.gunT <= 0) { const now = g.clk || 0;   /* v0.132.1: snajperzy nie celują razem – kolejny najwcześniej NT.sniperGap s po poprzednim */
+      if (now < (g.sniperNext || 0)) f.gunT = g.sniperNext - now + rnd(0.2, 1); else { g.sniperNext = now + NT.sniperGap; f.gunT += TYPE_CFG.sniper.every; f.aim = { t: 0, x: g.shipX, y: g.shipY }; } } }
   } else if (T === 'medic') {
     f.gunT -= dt; if (f.gunT <= 0) { f.gunT += TYPE_CFG.medic.every; medicHeal(f); }
   } else if (T === 'slash') {
@@ -2872,6 +2874,7 @@ function update(dt) {
     if (P.invuln > 0) { P.invulnT += dt; if (P.invulnT >= CFG.invulnTime) P.invuln = 0; }
   }
   if (g.levelTimerOn && !g.transition) g.levelTime += dt;
+  g.clk = (g.clk || 0) + dt;                                     // v0.132.1: zegar gry (odstęp snajperów)
   g.achT = (g.achT || 0) + dt;                                // v0.77.0: zegar osiągnięć (połówki rozdzielacza)
 
   // Odliczanie bonusu: przy zerze napis zamienia się w zielony statek, który dołącza do eskadry
@@ -6594,7 +6597,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.132.0 · 2026-12-24", "items": ["Oko cyklonu: trzy nowe poziomy do sprawdzenia (jeszcze poza kampanią): Pierścienie – cztery koła jedno w drugim ze snajperem w środku; Spirala – sznur wlatuje z prawej i zwija się w ciasną spiralę, a po każdym zestrzeleniu dociąga się do środka; Podwójna spirala – dwa sznury z lewej, dolny osłania górny."]}, {"v": "v0.131.1 · 2026-12-24", "items": ["Legenda jest równiej trudna przez całą kampanię: na pierwszych poziomach łagodniejsza niż dotąd, pod koniec kampanii wyraźnie trudniejsza (wcześniej ostatnie poziomy były niewiele trudniejsze niż na Asie). Dotyczy obu kampanii."]}, {"v": "v0.131.0 · 2026-12-23", "items": ["Po grze (Kampania 1, Kampania 2, Nieskończoność) na ekranie „Koniec gry” możesz ocenić rozgrywkę: „Jak Ci się grało?” – 1 do 5 gwiazdek. Przy ocenie 1–3 możesz dodać powód: za trudno, za łatwo, nudno, coś nie działało. Pytanie jest opcjonalne, pojawia się po grze trwającej co najmniej 2 minuty i nie częściej niż co 3. grę."]}, {"v": "v0.130.0 · 2026-12-23", "items": ["Saldo punktów w prawym górnym rogu pokazuje każdą zmianę: pod licznikiem na chwilę pojawia się zielone „+10” (wejście do gry, zadanie dnia, osiągnięcie, kod) albo czerwone „−10” (nowa gra, trening, start od poziomu)."]}, {"v": "v0.129.1 · 2026-12-23", "items": ["Wyniki i rekordy świata pokazują obecny nick gracza – po zmianie nicku Twoje wcześniejsze wyniki na liście są podpisane nowym nickiem (u innych graczy też)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.132.1 · 2026-12-24", "items": ["Snajperzy nie celują już jednocześnie – kolejny snajper zaczyna celować najwcześniej 5 s po poprzednim (we wszystkich trybach).", "Plansze próbne Oka cyklonu: statek startuje ze skrzydłowymi; w podwójnej spirali zamiast tarczowników są zwykłe myśliwce."]}, {"v": "v0.132.0 · 2026-12-24", "items": ["Oko cyklonu: trzy nowe poziomy do sprawdzenia (jeszcze poza kampanią): Pierścienie – cztery koła jedno w drugim ze snajperem w środku; Spirala – sznur wlatuje z prawej i zwija się w ciasną spiralę, a po każdym zestrzeleniu dociąga się do środka; Podwójna spirala – dwa sznury z lewej, dolny osłania górny."]}, {"v": "v0.131.1 · 2026-12-24", "items": ["Legenda jest równiej trudna przez całą kampanię: na pierwszych poziomach łagodniejsza niż dotąd, pod koniec kampanii wyraźnie trudniejsza (wcześniej ostatnie poziomy były niewiele trudniejsze niż na Asie). Dotyczy obu kampanii."]}, {"v": "v0.131.0 · 2026-12-23", "items": ["Po grze (Kampania 1, Kampania 2, Nieskończoność) na ekranie „Koniec gry” możesz ocenić rozgrywkę: „Jak Ci się grało?” – 1 do 5 gwiazdek. Przy ocenie 1–3 możesz dodać powód: za trudno, za łatwo, nudno, coś nie działało. Pytanie jest opcjonalne, pojawia się po grze trwającej co najmniej 2 minuty i nie częściej niż co 3. grę."]}, {"v": "v0.130.0 · 2026-12-23", "items": ["Saldo punktów w prawym górnym rogu pokazuje każdą zmianę: pod licznikiem na chwilę pojawia się zielone „+10” (wejście do gry, zadanie dnia, osiągnięcie, kod) albo czerwone „−10” (nowa gra, trening, start od poziomu)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
