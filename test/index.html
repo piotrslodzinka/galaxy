@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.131.0',
+  version: 'v0.131.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -922,7 +922,10 @@ const DLV = [
 let NEXT_DL = 2;                                                   // poziom trudności dla tworzonej gry (newGame)
 let lastDL = loadJSON('galaxy_dl_last', { c: 2, k2: 2 });           // ostatnio wybrany poziom w każdej kampanii (gra od poziomu, „Zagraj od nowa”)
 const gDL = () => (g && g.dl != null ? g.dl : 2);
-const DLP = () => DLV[gDL()];
+const LEG_RAMP = { k1: [0.45, 1.8], k2: [0.32, 1.5] };            // v0.131.1: Legenda rośnie z poziomem – na początku kampanii łagodniej, pod koniec mocniej (decyzja 457)
+const DLP = () => { const d = gDL(), D = DLV[d]; if (d !== 3 || !g || INF) return D;
+  const t = Math.max(0, Math.min(1, ((g.level || 1) - 1) / 49)), R = LEG_RAMP[isK2() ? 'k2' : 'k1'], f = R[0] + (R[1] - R[0]) * t;
+  return { fire: 1 + (D.fire - 1) * f, shotV: 1 + (D.shotV - 1) * f, dive: 1 + (D.dive - 1) * f, speed: 1 + (D.speed - 1) * f, bonus: D.bonus }; };
 const dlName = i => Tx('dl.n.' + i);
 const dlUnlocked = (k2, i) => i < 3 || DEV_BUILD || (k2 ? ACHV.k2Camp : ACHV.camp) >= 3;
 const INF_CP_EVERY = 10;
@@ -6534,7 +6537,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.131.0 · 2026-12-23", "items": ["Po grze (Kampania 1, Kampania 2, Nieskończoność) na ekranie „Koniec gry” możesz ocenić rozgrywkę: „Jak Ci się grało?” – 1 do 5 gwiazdek. Przy ocenie 1–3 możesz dodać powód: za trudno, za łatwo, nudno, coś nie działało. Pytanie jest opcjonalne, pojawia się po grze trwającej co najmniej 2 minuty i nie częściej niż co 3. grę."]}, {"v": "v0.130.0 · 2026-12-23", "items": ["Saldo punktów w prawym górnym rogu pokazuje każdą zmianę: pod licznikiem na chwilę pojawia się zielone „+10” (wejście do gry, zadanie dnia, osiągnięcie, kod) albo czerwone „−10” (nowa gra, trening, start od poziomu)."]}, {"v": "v0.129.1 · 2026-12-23", "items": ["Wyniki i rekordy świata pokazują obecny nick gracza – po zmianie nicku Twoje wcześniejsze wyniki na liście są podpisane nowym nickiem (u innych graczy też)."]}, {"v": "v0.129.0 · 2026-12-23", "items": ["Statystyki → Wszystkie gry: osobne zakładki Kampania 1, Kampania 2 i Nieskończoność (jak w Wynikach). Gry w Oku cyklonu liczą się teraz osobno.", "Statystyki → Ostatnia gra: „Tryb” pokazuje, która to kampania."]}, {"v": "v0.128.6 · 2026-12-23", "items": ["O grze → Kampanie, „Start od poziomu”: koszt pokazany na różowo z symbolem punktów – start 10, każde ulepszenie 1 (w obu kampaniach)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.131.1 · 2026-12-24", "items": ["Legenda jest równiej trudna przez całą kampanię: na pierwszych poziomach łagodniejsza niż dotąd, pod koniec kampanii wyraźnie trudniejsza (wcześniej ostatnie poziomy były niewiele trudniejsze niż na Asie). Dotyczy obu kampanii."]}, {"v": "v0.131.0 · 2026-12-23", "items": ["Po grze (Kampania 1, Kampania 2, Nieskończoność) na ekranie „Koniec gry” możesz ocenić rozgrywkę: „Jak Ci się grało?” – 1 do 5 gwiazdek. Przy ocenie 1–3 możesz dodać powód: za trudno, za łatwo, nudno, coś nie działało. Pytanie jest opcjonalne, pojawia się po grze trwającej co najmniej 2 minuty i nie częściej niż co 3. grę."]}, {"v": "v0.130.0 · 2026-12-23", "items": ["Saldo punktów w prawym górnym rogu pokazuje każdą zmianę: pod licznikiem na chwilę pojawia się zielone „+10” (wejście do gry, zadanie dnia, osiągnięcie, kod) albo czerwone „−10” (nowa gra, trening, start od poziomu)."]}, {"v": "v0.129.1 · 2026-12-23", "items": ["Wyniki i rekordy świata pokazują obecny nick gracza – po zmianie nicku Twoje wcześniejsze wyniki na liście są podpisane nowym nickiem (u innych graczy też)."]}, {"v": "v0.129.0 · 2026-12-23", "items": ["Statystyki → Wszystkie gry: osobne zakładki Kampania 1, Kampania 2 i Nieskończoność (jak w Wynikach). Gry w Oku cyklonu liczą się teraz osobno.", "Statystyki → Ostatnia gra: „Tryb” pokazuje, która to kampania."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
