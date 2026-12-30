@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.134.0',
+  version: 'v0.135.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -1235,7 +1235,7 @@ function k2Fighter(code, grp, i, j) {
 // ---------- v0.120.0: Kampania 2 „Cyklon” – boss co 11. poziom (L11, 22, 33, 44, 55; decyzje 387, 414, 416) ----------
 // Sześciokąt obraca się, jeździ lewo–prawo i faluje; pierścienie pancerza z płyt-trójkątów; spiralna salwa; rzędy myśliwców pod nim.
 const K2B = {
-  every: 10, last: 52,                  // v0.134.0 (decyzja 469): 44 plansze planu (bez 25) + 3 dodatkowe (pierścienie L29, spirala L40, podwójna spirala L51) – bossy na 10, 20, 30, 41, 52 (K2_ORDER)
+  every: 10, last: 51,                  // v0.135.0 (decyzja 470): 43 plansze planu (bez 25 i 31) + 3 dodatkowe (pierścienie L29, spirala L39, podwójna spirala L50) – bossy na 10, 20, 30, 40, 51 (K2_ORDER)
   rings: [1, 1, 2, 2, 3],               // pierścienie pancerza
   plateHits: [1, 2, 1, 2, 2],           // trafień na płytę
   arms: [3, 4, 5, 6, 6],                // ramiona spirali
@@ -1256,15 +1256,17 @@ const K2B = {
     [['f1 f1 f1 f1 f1 f1 f1 f1 f1 f1 f1', 4, 3], ['g g g g g g g g g', 4, 3], ['b b b b b b b', 4, 4.5]]]
 };
 // v0.133.0: kolejność poziomów Kampanii 2 – po 9 plansz planu, przed Bossem 3–5 dodatkowa plansza (101–103), potem boss
-const K2_DROP = [25];   /* v0.134.0 (decyzja 469): plansze planu wycofane z kampanii (25 = dawny L27, za łatwa) */
-const K2_ORDER = (() => { const o = []; let p = 0; for (let b = 1; b <= 5; b++) { for (let i = 0; i < 9; i++) { ++p; if (!K2_DROP.includes(p)) o.push({ p }); } if (b >= 3) o.push({ x: 98 + b }); o.push({ boss: b }); } return o; })();
+const K2_DROP = [25, 31];   /* v0.134.0–v0.135.0 (decyzje 469, 470): plansze planu wycofane z kampanii (25 = L27, 31 = L35 w v0.133.0) */
+const k2OrderOf = drop => { const o = []; let p = 0; for (let b = 1; b <= 5; b++) { for (let i = 0; i < 9; i++) { ++p; if (!drop.includes(p)) o.push({ p }); } if (b >= 3) o.push({ x: 98 + b }); o.push({ boss: b }); } return o; };
+const K2_ORDER = k2OrderOf(K2_DROP);
 const k2Ent = n => K2_ORDER[Math.min(K2B.last, Math.max(1, n)) - 1];
 const k2IsBoss = n => !!k2Ent(n).boss;
 const k2BossNo = n => k2Ent(n).boss || 0;
 const k2Plan = n => k2Ent(n).p || 0;                            // numer planszy z planu (1–45) dla poziomu gry (0 – boss / plansza dodatkowa)
 const k2GameLv = p => K2_ORDER.findIndex(e => e.p === p) + 1;   // odwrotnie: plansza planu → poziom gry
 const k2NumV2 = o => o < 30 ? o : o < 40 ? o + 1 : o < 50 ? o + 2 : 53;
-const k2NumV3 = o => o <= 27 ? o : o - 1;   // v0.134.0: numeracja v0.133 → bez planszy 25 (k2NumV2: v0.133.0, stara numeracja co 10. → v0.133)
+/* v0.135.0: przeliczenie poziomu z wcześniejszej kolejności (lista wycofanych plansz) na obecną – ten sam element, a za wycofaną planszą następny (k2NumV2: stara numeracja co 10. → v0.133) */
+const k2Remap = (o, drop) => { const A = k2OrderOf(drop), key = e => JSON.stringify(e); for (let i = Math.max(1, o) - 1; i < A.length; i++) { const j = K2_ORDER.findIndex(e => key(e) === key(A[i])); if (j >= 0) return j + 1; } return K2B.last; };
 function k2BossLevel(n) {
   const b = k2BossNo(n) || 5, R = K2B.rows[b - 1];
   return { s: 0, boss: b, g: R.map(([u, sp, fire], i) => ['R', [i % 2 ? -1 : 1, sp, 1, 1, fire], u]) };
@@ -2842,7 +2844,7 @@ function updateDive(f, dt) {
       D.phase = 'return'; D.t = 0;
       D.path = [[f.x, f.y], [f.x, f.y - g.FH * 0.2]];
     }
-  } else if (D.phase === 'return' && f.grp && f.grp.flow) {   // v0.117.14: Kampania 2 – rząd/kolumna: bez pościgu za uciekającym miejscem
+  } else if (D.phase === 'return' && f.grp && f.grp.flow && f.grp.k !== 'P') {   /* v0.135.0: spirala ma stałe miejsca – nurek wraca na nie jak w szyku (wcześniej czekał za ramką bez końca) */   // v0.117.14: Kampania 2 – rząd/kolumna: bez pościgu za uciekającym miejscem
     if (f.y > -1.5 * g.fh) { f.y -= g.FH * K2.backUp * dt; return; }   // v0.120.1: nurek B po pętli odlatuje w górę za planszę (wcześniej znikał w miejscu)
     const t = slotPos(f), off = t[0] < -g.fw || t[0] > g.FW + g.fw || t[1] < -g.fh || t[1] > g.FH + g.fh;
     if (off) { f.state = 'formation'; f.dive = null; [f.x, f.y] = t; }   // miejsce za planszą – dołącza niewidocznie
@@ -6609,7 +6611,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.134.0 · 2026-12-30", "items": ["Oko cyklonu: usunęliśmy planszę z poziomu 27 (była za łatwa) – jej miejsce zajmują Pierścienie na L29. Kampania ma 52 poziomy, bossy są na 10, 20, 30, 41 i 52.", "Twój najwyższy osiągnięty poziom i zapisana gra („Kontynuuj”) w Oku cyklonu zostały przeliczone na nową numerację."]}, {"v": "v0.133.0 · 2026-12-30", "items": ["Oko cyklonu ma 53 poziomy: przed Bossem 3, 4 i 5 doszła dodatkowa plansza – L30 Pierścienie, L41 Spirala, L52 Podwójna spirala. Bossy są teraz na poziomach 10, 20, 31, 42 i 53.", "Twój najwyższy osiągnięty poziom i zapisana gra („Kontynuuj”) w Oku cyklonu zostały przeliczone na nową numerację."]}, {"v": "v0.132.9 · 2026-12-30", "items": ["Plansze próbne Oka cyklonu: bez działek rakietowych (zostają oba skrzydła i maksymalne przyspieszenie strzelania); działka – tylko gdy są włączone w ulepszeniach."]}, {"v": "v0.132.8 · 2026-12-30", "items": ["Plansze próbne Oka cyklonu (101–103): statek startuje w pełnym uzbrojeniu – oba skrzydła i maksymalne przyspieszenie strzelania."]}, {"v": "v0.132.7 · 2026-12-30", "items": ["Plansza próbna „Podwójna spirala”: spirala wyżej (odstęp od góry ramki o połowę mniejszy); dwa rzędy wlatują poziomo na wysokości najniższych miejsc swoich ramion; bomby kasetowe wybuchają o wysokość myśliwca pod zewnętrznym zwojem."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.135.0 · 2026-12-30", "items": ["Oko cyklonu: usunęliśmy też planszę z poziomu 35 (w wersji v0.133.0) – jej miejsce zajmuje Spirala. Kampania ma 51 poziomów: L29 Pierścienie, L39 Spirala, L50 Podwójna spirala; bossy na 10, 20, 30, 40 i 51.", "Spirala i Podwójna spirala już się nie zawieszają: myśliwiec, który zanurkował i wyleciał dołem, wraca na swoje miejsce w spirali (wcześniej czekał niewidoczny nad planszą i poziom się nie kończył).", "Twój najwyższy osiągnięty poziom i zapisana gra („Kontynuuj”) w Oku cyklonu zostały przeliczone na nową numerację."]}, {"v": "v0.134.0 · 2026-12-30", "items": ["Oko cyklonu: usunęliśmy planszę z poziomu 27 (była za łatwa) – jej miejsce zajmują Pierścienie na L29. Kampania ma 52 poziomy, bossy są na 10, 20, 30, 41 i 52.", "Twój najwyższy osiągnięty poziom i zapisana gra („Kontynuuj”) w Oku cyklonu zostały przeliczone na nową numerację."]}, {"v": "v0.133.0 · 2026-12-30", "items": ["Oko cyklonu ma 53 poziomy: przed Bossem 3, 4 i 5 doszła dodatkowa plansza – L30 Pierścienie, L41 Spirala, L52 Podwójna spirala. Bossy są teraz na poziomach 10, 20, 31, 42 i 53.", "Twój najwyższy osiągnięty poziom i zapisana gra („Kontynuuj”) w Oku cyklonu zostały przeliczone na nową numerację."]}, {"v": "v0.132.9 · 2026-12-30", "items": ["Plansze próbne Oka cyklonu: bez działek rakietowych (zostają oba skrzydła i maksymalne przyspieszenie strzelania); działka – tylko gdy są włączone w ulepszeniach."]}, {"v": "v0.132.8 · 2026-12-30", "items": ["Plansze próbne Oka cyklonu (101–103): statek startuje w pełnym uzbrojeniu – oba skrzydła i maksymalne przyspieszenie strzelania."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -7204,7 +7206,7 @@ const trainOpt = Object.assign({ lv: 1, mode: 'basic', set: null, setLv: 0, camp
 let trainRec = loadJSON('galaxy_train_rec', {});                // { poziom: { classic: s, basic: s, premium: s } }
 let trainMax = loadJSON('galaxy_max_lv', null);
 let trainMaxK2 = loadJSON('galaxy_k2_max_lv', 1);
-if (!loadJSON('galaxy_k2_num3', false)) { const v2 = loadJSON('galaxy_k2_num2', false), mig = o => k2NumV3(v2 ? o : k2NumV2(o)); trainMaxK2 = Math.min(K2B.last, mig(trainMaxK2)); saveJSON('galaxy_k2_max_lv', trainMaxK2); try { const r = loadJSON('galaxy_k2_resume', null); if (r && r.level) { r.level = Math.min(K2B.last, mig(r.level)); saveJSON('galaxy_k2_resume', r); k2Resume = r; } } catch (e) { } saveJSON('galaxy_k2_num2', true); saveJSON('galaxy_k2_num3', true); }   // v0.133.0: przeliczenie zapisanych poziomów Kampanii 2 na nową numerację                // v0.119.0: najwyższy osiągnięty poziom Kampanii 2
+if (loadJSON('galaxy_k2_ordv', 0) < 4) { const v = loadJSON('galaxy_k2_ordv', 0) || (loadJSON('galaxy_k2_num3', false) ? 3 : loadJSON('galaxy_k2_num2', false) ? 2 : 1), mig = o => v === 3 ? k2Remap(o, [25]) : k2Remap(v === 2 ? o : k2NumV2(o), []); trainMaxK2 = Math.min(K2B.last, mig(trainMaxK2)); saveJSON('galaxy_k2_max_lv', trainMaxK2); try { const r = loadJSON('galaxy_k2_resume', null); if (r && r.level) { r.level = Math.min(K2B.last, mig(r.level)); saveJSON('galaxy_k2_resume', r); k2Resume = r; } } catch (e) { } saveJSON('galaxy_k2_num2', true); saveJSON('galaxy_k2_num3', true); saveJSON('galaxy_k2_ordv', 4); }   // v0.133.0: przeliczenie zapisanych poziomów Kampanii 2 na nową numerację                // v0.119.0: najwyższy osiągnięty poziom Kampanii 2
 const trainKey = (lv, c = trainOpt.camp) => c === 2 ? 'k2_' + lv : lv;   // rekordy treningu Kampanii 2 – osobne klucze (bez rekordów świata)                // najwyższy poziom, do którego gracz doszedł w grze (null – do wyliczenia z zapisów)
 function trainMaxLv(c = trainOpt.camp) {
   if (c === 2) return DEV_BUILD ? K2B.last : clamp(trainMaxK2, 1, K2B.last);   // v0.120.0: 55 poziomów   // v0.119.0
