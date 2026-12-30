@@ -895,6 +895,7 @@ function k2Warnings(L) {
     if (k === 'S' && new Set(cols.map(c => c.length)).size > 1) w.push(`${nm}: niepełne rzędy.`);
     if (k === 'S' && cols.some((c, ci) => c.some((x, j) => T(x) === 'o' && (j > 0 || ci % 2 === 0)))) w.push(`${nm}: tarczownik tylko w pierwszym rzędzie, na 2., 4., 6. … miejscu.`);
     if (k === 'K') { const front = cols.map(c => c[0] && T(c[0]) === 'o'); if (cols.some(c => c.some((x, j) => j > 0 && T(x) === 'o')) || front.filter(Boolean).length > 1 || (cols.length === 3 && (front[0] || front[2]))) w.push(`${nm}: tarczownik tylko na pierwszej pozycji (przy 3 podkolumnach – w środkowej).`); }
+    if (k === 'K' && cols.flat().some(c => T(c) === 'n')) w.push(`${nm}: snajper w kolumnie niedozwolony (w grze będzie zwykłym myśliwcem) – przenieś go do eskadry.`);   /* v0.137.3 */
     if ((k === 'C' || k === 'R') && cols.flat().some(c => T(c) === 'o')) w.push(`${nm}: tarczownik w kole/rzędzie nie działa (osłona liczona tylko w eskadrze i kolumnie).`);
     if (k === 'C' && p[3] && !(gi && L.g[gi - 1][0] === 'C')) w.push(`${nm}: „koło w kole” wymaga koła tuż przed nim.`);
     if (k === 'S' && p[1] && !L.g.slice(0, gi).some(G => G[0] === 'C')) w.push(`${nm}: „w kole” wymaga koła wcześniej na liście.`);
