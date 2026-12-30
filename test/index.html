@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.132.7',
+  version: 'v0.132.8',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -1218,7 +1218,7 @@ function k2Start(level, dl = 2) {   // v0.127.0: dl – poziom trudności (bot e
   fitCanvas(); computeLayout(); INF = false;
   TEST_NEXT = { unit: 'k2', level };
   NEXT_DL = dl; newGame(level); NEXT_DL = 2;
-  if (K2_PROTO[level]) g.pods = { left: 1, right: 1 };          // v0.132.1: plansze próbne – statek ze skrzydłowymi
+  if (K2_PROTO[level]) equipFull();                              // v0.132.8: plansze próbne – pełne uzbrojenie: oba skrzydła, maks. przyspieszenie strzelania, działka rakietowe
   g.startT = CFG.startRampGame;                 // v0.117.8: prototyp – bez rozpędzania czasu na starcie (akcja od razu)
   state = 'playing';
 }
@@ -6602,7 +6602,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.132.7 · 2026-12-30", "items": ["Plansza próbna „Podwójna spirala”: spirala wyżej (odstęp od góry ramki o połowę mniejszy); dwa rzędy wlatują poziomo na wysokości najniższych miejsc swoich ramion; bomby kasetowe wybuchają o wysokość myśliwca pod zewnętrznym zwojem."]}, {"v": "v0.132.6 · 2026-12-30", "items": ["Plansza próbna „Pierścienie”: zamiast 3 podwójnych – 3 rozdzielacze."]}, {"v": "v0.132.5 · 2026-12-30", "items": ["Plansza próbna „Pierścienie”: połowa minowców zamieniona na podwójne (3 minowce + 3 podwójne); koła wyżej – odstęp od górnej krawędzi ramki o połowę mniejszy (wielkość kół bez zmian)."]}, {"v": "v0.132.4 · 2026-12-30", "items": ["Oko cyklonu: bomby kasetowe są rysowane nad myśliwcami – nie chowają się już za eskadrą, widać je od chwili zrzutu.", "Plansza próbna „Pierścienie”: koła ciaśniej (odstęp między nimi o 15% mniejszy)."]}, {"v": "v0.132.3 · 2026-12-30", "items": ["Plansza próbna „Spirala”: bez medyków (zamiast nich zwykłe myśliwce).", "W spiralach snajperzy zaczynają celować dopiero, gdy dotrą na swoje miejsce – nie w czasie wlotu ani dociągania sznura."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.132.8 · 2026-12-30", "items": ["Plansze próbne Oka cyklonu (101–103): statek startuje w pełnym uzbrojeniu – oba skrzydła i maksymalne przyspieszenie strzelania."]}, {"v": "v0.132.7 · 2026-12-30", "items": ["Plansza próbna „Podwójna spirala”: spirala wyżej (odstęp od góry ramki o połowę mniejszy); dwa rzędy wlatują poziomo na wysokości najniższych miejsc swoich ramion; bomby kasetowe wybuchają o wysokość myśliwca pod zewnętrznym zwojem."]}, {"v": "v0.132.6 · 2026-12-30", "items": ["Plansza próbna „Pierścienie”: zamiast 3 podwójnych – 3 rozdzielacze."]}, {"v": "v0.132.5 · 2026-12-30", "items": ["Plansza próbna „Pierścienie”: połowa minowców zamieniona na podwójne (3 minowce + 3 podwójne); koła wyżej – odstęp od górnej krawędzi ramki o połowę mniejszy (wielkość kół bez zmian)."]}, {"v": "v0.132.4 · 2026-12-30", "items": ["Oko cyklonu: bomby kasetowe są rysowane nad myśliwcami – nie chowają się już za eskadrą, widać je od chwili zrzutu.", "Plansza próbna „Pierścienie”: koła ciaśniej (odstęp między nimi o 15% mniejszy)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
