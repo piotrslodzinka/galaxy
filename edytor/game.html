@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.137.0',
+  version: 'v0.137.1',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -2191,7 +2191,7 @@ function bombExplode(x, y) {
     if (f.type === 'shield') shatterShield(f);
     f.hitDx = clamp((x - f.x) / (R * 0.5), -1, 1);           // v0.54.3: odłamki odpychane od wybuchu bomby
     f.hp -= dmg;
-    if (f.hp <= 0) { f.hp = 1; destroyFighter(f); if (f.type === 'split') spawnMinis(f); killScore(f); }
+    if (f.hp <= 0) { f.hp = 1; destroyFighter(f); if (f.type === 'split') spawnMinis(f); killScore(f, true); }   // v0.137.1: bomba – punkty bez serii (seria ani nie rośnie, ani się nie przerywa)
   }
   for (const o of g.shots) if (o.owner === 'enemy' && !o.dead && Math.hypot(o.x - x, o.y - y) <= R) { o.dead = true; if (o.shootable) shotDownFx(o); }
   const B = g.boss;
@@ -2394,9 +2394,9 @@ const rapidGuardNow = () => upgOn('guard') ? Math.min(rapidMaxNow(), (g.rapidGua
 // Od v0.14.0 główny licznik w czasie gry liczy tylko strącenia (1 pkt za myśliwiec + 1 za każdy poziom pancerności, w chwili strącenia);
 // pozostałe punkty trafiają do puli poziomu i są doliczane na ekranie przejścia
 function emptyPool() { return { time: 0, streak: 0, dive: 0, caps: 0, boss: 0 }; }
-function killScore(f) {                                     // strącenie: licznik + seria do puli (łącznie tyle samo co dawniej)
+function killScore(f, noStreak) {                           // strącenie: licznik + seria do puli (łącznie tyle samo co dawniej); v0.137.1: noStreak – bomba, aura, taran: punkty bez serii
   const pts = (f.maxHp || 1) + ((TYPE_CFG[f.type] && TYPE_CFG[f.type].bonus) || 0); addScore(pts); if (!g.test) ST().pts.kills += pts;   // od v0.15.0 + premia typu; v0.39.0 statystyki
-  g.pool.streak += (g.streak - 1) + (g.streak % 5 === 0 ? 10 : 0);
+  if (!noStreak) g.pool.streak += (g.streak - 1) + (g.streak % 5 === 0 ? 10 : 0);
 }
 const poolTotal = p => p.time + p.streak + p.dive + p.caps + p.boss;
 function flushPool() { const t = poolTotal(g.pool); if (t) addScore(t); if (!g.test) { const P = ST().pts; for (const k of ['streak', 'dive', 'time', 'caps', 'boss']) P[k] += g.pool[k] || 0; } g.pool = emptyPool(); }
@@ -3410,7 +3410,7 @@ function update(dt) {
         const dv = f.state === 'diving' && f.dive ? f.dive.variant : null;   // v0.26.1: nurkowce – kolor nurkowania (A fiolet, B róż, kamikaze pomarańcz), inne – swój kolor
         const col = dv && dv !== 'S' ? diveColor(dv) : fighterLook(f).color;
         const vx = dt > 0 && f.px != null ? (f.x - f.px) / dt : 0, vy = dt > 0 && f.py != null ? (f.y - f.py) / dt : 0;   // im mocniej uderzy, tym bardziej się rozpryskuje
-        destroyFighter(f); f.splash = true; if (!g.test) ST().auraFighters += 1;                      // v0.26.0: zamiast zwykłego znikania – rozprysk na aurze
+        destroyFighter(f); killScore(f, true); f.splash = true; if (!g.test) ST().auraFighters += 1;                      // v0.26.0: zamiast zwykłego znikania – rozprysk na aurze
         splash(f.x, f.y, vx, vy, col, g.fw * 0.34 * (f.scale || 1), NT.splashFighterN, NT.splashFighterSpreadDeg, NT.splashFighterSpeed, NT.splashFighterTime);
       }
       // aura rani kadłub bossa: 1 jednostka życia na sekundę kontaktu
@@ -3422,7 +3422,7 @@ function update(dt) {
       const shipPoly = shipHitPoly();
       for (const f of g.fighters) {
         if (isAliveFighter(f) && polysOverlap(shipPoly, fighterPoly(f))) {
-          destroyFighter(f); destroyPlayer('taran:' + f.type);
+          destroyFighter(f); killScore(f, true); destroyPlayer('taran:' + f.type);   // v0.137.1: taran – punkty za myśliwca, bez serii
           if (!B && !isK2()) regroup();                      // przy bossie nie ma przegrupowania (v0.117.0: ani w Kampanii 2)
           break;
         }
@@ -3433,7 +3433,7 @@ function update(dt) {
         if (!hasPod(side) || P.state !== 'alive') continue;
         const pp = podGeom(side).poly;
         const f = g.fighters.find(f => isAliveFighter(f) && polysOverlap(pp, fighterPoly(f)));
-        if (f) { destroyFighter(f); hitPod(side); continue; }
+        if (f) { destroyFighter(f); killScore(f, true); hitPod(side); continue; }
         if (B) {
           const lz = laserFighter();
           if ((B.laser.phase === 'fire' && lz && isAliveFighter(lz) &&
@@ -6669,7 +6669,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.137.0 · 2026-12-30", "items": ["Statek, który stoi w miejscu 2 minuty, wybucha – przez ostatnie 30 s nad dziobem widać odliczanie „RUSZ SIĘ” (ostatnie 5 s na czerwono). Każdy ruch zeruje licznik.", "FURIA: gdy przez minutę nie zestrzelisz żadnego myśliwca do końca, wszystkie pozostałe lecą w dół i znikają za planszą (zderzenie niszczy statek, uciekające nie dają punktów). Koniec z planszami bez końca i nabijaniem punktów na bombach, minach, rakietach i leczonych nurkach. Nie dotyczy bossów ani samouczka."]}, {"v": "v0.136.0 · 2026-12-30", "items": ["Oko cyklonu: usunęliśmy planszę z poziomu 45 (powtarzała układ L47 i miała snajpera w kolumnie). Kampania znów ma 50 poziomów: L29 Pierścienie, L39 Spirala, L49 Podwójna spirala; bossy na 10, 20, 30, 40 i 50.", "Twój najwyższy osiągnięty poziom i zapisana gra („Kontynuuj”) w Oku cyklonu zostały przeliczone na nową numerację."]}, {"v": "v0.135.1 · 2026-12-30", "items": ["Oko cyklonu, plansza z L46 (w v0.133.0; teraz L44): snajper z kolumny przeniesiony do szyku, obok drugiego snajpera – już nie strzela z samej góry ramki, zanim zdążysz zareagować. Jego miejsce w kolumnie zajął zwykły myśliwiec."]}, {"v": "v0.135.0 · 2026-12-30", "items": ["Oko cyklonu: usunęliśmy też planszę z poziomu 35 (w wersji v0.133.0) – jej miejsce zajmuje Spirala. Kampania ma 51 poziomów: L29 Pierścienie, L39 Spirala, L50 Podwójna spirala; bossy na 10, 20, 30, 40 i 51.", "Spirala i Podwójna spirala już się nie zawieszają: myśliwiec, który zanurkował i wyleciał dołem, wraca na swoje miejsce w spirali (wcześniej czekał niewidoczny nad planszą i poziom się nie kończył).", "Twój najwyższy osiągnięty poziom i zapisana gra („Kontynuuj”) w Oku cyklonu zostały przeliczone na nową numerację."]}, {"v": "v0.134.0 · 2026-12-30", "items": ["Oko cyklonu: usunęliśmy planszę z poziomu 27 (była za łatwa) – jej miejsce zajmują Pierścienie na L29. Kampania ma 52 poziomy, bossy są na 10, 20, 30, 41 i 52.", "Twój najwyższy osiągnięty poziom i zapisana gra („Kontynuuj”) w Oku cyklonu zostały przeliczone na nową numerację."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.137.1 · 2026-12-31", "items": ["Myśliwiec zniszczony aurą, zderzeniem ze statkiem albo ze skrzydłowym daje teraz punkty za strącenie (wcześniej 0). Seria się nie zmienia.", "Bomba zagłady: punkty za zniszczone myśliwce jak dotąd, ale bez dopisywania premii za serię (wcześniej każdy myśliwiec z bomby dostawał premię serii). Seria się nie przerywa i nie rośnie."]}, {"v": "v0.137.0 · 2026-12-30", "items": ["Statek, który stoi w miejscu 2 minuty, wybucha – przez ostatnie 30 s nad dziobem widać odliczanie „RUSZ SIĘ” (ostatnie 5 s na czerwono). Każdy ruch zeruje licznik.", "FURIA: gdy przez minutę nie zestrzelisz żadnego myśliwca do końca, wszystkie pozostałe lecą w dół i znikają za planszą (zderzenie niszczy statek, uciekające nie dają punktów). Koniec z planszami bez końca i nabijaniem punktów na bombach, minach, rakietach i leczonych nurkach. Nie dotyczy bossów ani samouczka."]}, {"v": "v0.136.0 · 2026-12-30", "items": ["Oko cyklonu: usunęliśmy planszę z poziomu 45 (powtarzała układ L47 i miała snajpera w kolumnie). Kampania znów ma 50 poziomów: L29 Pierścienie, L39 Spirala, L49 Podwójna spirala; bossy na 10, 20, 30, 40 i 50.", "Twój najwyższy osiągnięty poziom i zapisana gra („Kontynuuj”) w Oku cyklonu zostały przeliczone na nową numerację."]}, {"v": "v0.135.1 · 2026-12-30", "items": ["Oko cyklonu, plansza z L46 (w v0.133.0; teraz L44): snajper z kolumny przeniesiony do szyku, obok drugiego snajpera – już nie strzela z samej góry ramki, zanim zdążysz zareagować. Jego miejsce w kolumnie zajął zwykły myśliwiec."]}, {"v": "v0.135.0 · 2026-12-30", "items": ["Oko cyklonu: usunęliśmy też planszę z poziomu 35 (w wersji v0.133.0) – jej miejsce zajmuje Spirala. Kampania ma 51 poziomów: L29 Pierścienie, L39 Spirala, L50 Podwójna spirala; bossy na 10, 20, 30, 40 i 51.", "Spirala i Podwójna spirala już się nie zawieszają: myśliwiec, który zanurkował i wyleciał dołem, wraca na swoje miejsce w spirali (wcześniej czekał niewidoczny nad planszą i poziom się nie kończył).", "Twój najwyższy osiągnięty poziom i zapisana gra („Kontynuuj”) w Oku cyklonu zostały przeliczone na nową numerację."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
