@@ -992,5 +992,8 @@
   "rate.t.hard": "Muy difícil",
   "rate.t.easy": "Muy fácil",
   "rate.t.dull": "Aburrido",
-  "rate.t.bug": "Algo falló"
+  "rate.t.bug": "Algo falló",
+  "idle.move": "¡MUÉVETE!",
+  "fury.title": "FURIA",
+  "fury.sub": "los enemigos restantes atacan"
 }

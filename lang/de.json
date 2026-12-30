@@ -992,5 +992,8 @@
   "rate.t.hard": "Zu schwer",
   "rate.t.easy": "Zu leicht",
   "rate.t.dull": "Langweilig",
-  "rate.t.bug": "Etwas ging nicht"
+  "rate.t.bug": "Etwas ging nicht",
+  "idle.move": "BEWEG DICH!",
+  "fury.title": "RASEREI",
+  "fury.sub": "die übrigen Gegner greifen an"
 }

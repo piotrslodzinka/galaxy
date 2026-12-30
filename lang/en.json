@@ -992,5 +992,8 @@
   "rate.t.hard": "Too hard",
   "rate.t.easy": "Too easy",
   "rate.t.dull": "Boring",
-  "rate.t.bug": "Something broke"
+  "rate.t.bug": "Something broke",
+  "idle.move": "MOVE!",
+  "fury.title": "FURY",
+  "fury.sub": "remaining enemies attack"
 }
