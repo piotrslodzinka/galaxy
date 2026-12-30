@@ -681,7 +681,7 @@
   "hint.full.t": "Capsule : armement complet",
   "hint.full.d": "La récompense pour le dernier boss : tir 200 % plus rapide, les deux canons d'aile et deux lance-roquettes. L'armement complet reste jusqu'à la fin de la campagne – même après la perte du vaisseau.",
   "hint.lastWave.t": "Dernière vague",
-  "hint.lastWave.d": "Les lance-roquettes sur les ailes de ton vaisseau tirent tout seuls des roquettes qui filent vers l'ennemi le plus proche et le détruisent en une touche. Les plaques des Boucliers les arrêtent. Abats toute l'escadrille pour terminer la campagne !",
+  "hint.lastWave.d": "Les lance-roquettes sur les ailes de ton vaisseau tirent tout seuls des roquettes qui filent vers l'ennemi le plus proche et lui retirent un niveau de blindage. Les plaques des Boucliers les arrêtent. Abats toute l'escadrille pour terminer la campagne !",
   "hint.type_gunner.t": "Nouvel ennemi : Tireur",
   "hint.type_gunner.d": "Le Tireur est une unité améliorée qui encaisse plus de tirs. Les points au-dessus de ce chasseur indiquent son niveau de blindage – chaque point est une touche de plus pour l'abattre. Toutes les 5 s, le Tireur tire verticalement vers le bas.",
   "hint.type_twin.t": "Nouvel ennemi : Jumeau",

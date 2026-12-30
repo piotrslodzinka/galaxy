@@ -681,7 +681,7 @@
   "hint.full.t": "Capsule: full armament",
   "hint.full.d": "The reward for defeating the last boss: 200% faster shooting, both wing guns and two rocket launchers. Full armament stays until the end of the campaign – even after you lose a ship.",
   "hint.lastWave.t": "Final wave",
-  "hint.lastWave.d": "The rocket launchers on your ship's wings fire rockets on their own, which fly to the nearest enemy and destroy it with one hit. Shielder plates stop them. Shoot down the whole squadron to complete the campaign!",
+  "hint.lastWave.d": "The rocket launchers on your ship's wings fire rockets on their own, which fly to the nearest enemy and strip one armor level. Shielder plates stop them. Shoot down the whole squadron to complete the campaign!",
   "hint.type_gunner.t": "New enemy: Gunner",
   "hint.type_gunner.d": "The Gunner is an upgraded unit that can take more hits. The dots above this fighter show its armor level – each dot is an extra hit needed to shoot it down. Every 5 s the Gunner fires straight down.",
   "hint.type_twin.t": "New enemy: Twin",

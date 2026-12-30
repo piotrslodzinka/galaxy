@@ -681,7 +681,7 @@
   "hint.full.t": "Kapsel: volle Bewaffnung",
   "hint.full.d": "Die Belohnung für den letzten Boss: 200% schnelleres Schießen, beide Flügelgeschütze und zwei Raketenwerfer. Die volle Bewaffnung bleibt bis zum Ende der Kampagne – auch nach einem Schiffsverlust.",
   "hint.lastWave.t": "Letzte Welle",
-  "hint.lastWave.d": "Die Raketenwerfer an den Flügeln deines Schiffs feuern selbstständig Raketen, die zum nächsten Gegner fliegen und ihn mit einem Treffer zerstören. Schildträger-Platten halten sie auf. Schieß die ganze Staffel ab, um die Kampagne zu schaffen!",
+  "hint.lastWave.d": "Die Raketenwerfer an den Flügeln deines Schiffs feuern selbstständig Raketen, die zum nächsten Gegner fliegen und ihm eine Panzerstufe abziehen. Schildträger-Platten halten sie auf. Schieß die ganze Staffel ab, um die Kampagne zu schaffen!",
   "hint.type_gunner.t": "Neuer Gegner: Schütze",
   "hint.type_gunner.d": "Der Schütze ist eine verbesserte Einheit, die mehr Treffer aushält. Die Punkte über diesem Jäger zeigen seine Panzerstufe – jeder Punkt ist ein Extratreffer, um ihn abzuschießen. Alle 5 s schießt der Schütze senkrecht nach unten.",
   "hint.type_twin.t": "Neuer Gegner: Zwilling",

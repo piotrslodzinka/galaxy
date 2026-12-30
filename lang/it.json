@@ -681,7 +681,7 @@
   "hint.full.t": "Capsula: armamento completo",
   "hint.full.d": "Il premio per aver sconfitto l'ultimo boss: fuoco più veloce del 200%, entrambi i cannoni d'ala e due lanciarazzi. L'armamento completo resta fino alla fine della campagna – anche dopo aver perso la nave.",
   "hint.lastWave.t": "Ultima ondata",
-  "hint.lastWave.d": "I lanciarazzi sulle ali della tua nave sparano da soli razzi che volano verso il nemico più vicino e lo distruggono con un colpo. Le piastre degli Scudieri li fermano. Abbatti l'intera squadriglia per completare la campagna!",
+  "hint.lastWave.d": "I lanciarazzi sulle ali della tua nave sparano da soli razzi che volano verso il nemico più vicino e gli tolgono un livello di corazza. Le piastre degli Scudieri li fermano. Abbatti l'intera squadriglia per completare la campagna!",
   "hint.type_gunner.t": "Nuovo nemico: Artigliere",
   "hint.type_gunner.d": "L'Artigliere è un'unità potenziata che regge più colpi. I punti sopra questo caccia indicano il livello di corazza – ogni punto è un colpo in più per abbatterlo. Ogni 5 s l'Artigliere spara in verticale verso il basso.",
   "hint.type_twin.t": "Nuovo nemico: Gemello",

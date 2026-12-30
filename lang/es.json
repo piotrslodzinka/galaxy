@@ -681,7 +681,7 @@
   "hint.full.t": "Cápsula: armamento completo",
   "hint.full.d": "El premio por derrotar al último jefe: disparo un 200% más rápido, los dos cañones de ala y dos lanzacohetes. El armamento completo dura hasta el final de la campaña – incluso al perder la nave.",
   "hint.lastWave.t": "Última oleada",
-  "hint.lastWave.d": "Los lanzacohetes de las alas de tu nave disparan solos cohetes que vuelan al enemigo más cercano y lo destruyen de un impacto. Las placas del Escudero los detienen. ¡Derriba todo el escuadrón para completar la campaña!",
+  "hint.lastWave.d": "Los lanzacohetes de las alas de tu nave disparan solos cohetes que vuelan al enemigo más cercano y le quitan un nivel de blindaje. Las placas del Escudero los detienen. ¡Derriba todo el escuadrón para completar la campaña!",
   "hint.type_gunner.t": "Nuevo enemigo: Artillero",
   "hint.type_gunner.d": "El Artillero es una unidad mejorada que aguanta más disparos. Los puntos sobre este caza indican su nivel de blindaje – cada punto es un impacto extra para derribarlo. Cada 5 s el Artillero dispara en vertical hacia abajo.",
   "hint.type_twin.t": "Nuevo enemigo: Gemelo",
