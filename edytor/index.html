@@ -661,7 +661,7 @@ $('bSend').onclick = async () => {
 let MODE = 'camp';
 const isInf = () => MODE === 'inf';
 const INF_LAST = 200;
-const curLast = () => isInf() ? INF_LAST : MODE === 'k2' ? 50 : LAST;
+const curLast = () => isInf() ? INF_LAST : MODE === 'k2' ? K2B_LAST : LAST;
 const INF_LS = 'galaxy_editor_inf';
 let infData = { levels: {}, scores: {} };                       // levels: N -> układ ręczny; scores: N -> wynik testu
 try { Object.assign(infData, JSON.parse(localStorage.getItem(INF_LS) || '{}')); } catch (e) { }
@@ -828,7 +828,11 @@ $('bSendI').onclick = async () => {
 // ---------------- v0.118.0: Kampania 2 (prototyp) – edycja plansz z układami (koło, rząd, kolumna, eskadra standard) ----------------
 // Dane poziomu jak w grze (K2_DATA): { s: wycena, g: [[typ, parametry, myśliwce]] }; myśliwce: kody „litera + cyfra pancerza + S/L”,
 // kolumny eskadry i podkolumny kolumny rozdzielone „|” (pierwszy w kolumnie = przód, najbliżej statku).
-const k2GameLv = p => p + Math.floor((p - 1) / 9);   // v0.124.0: plansza planu (1–45) → poziom gry (co 10. poziom boss)
+// v0.133.0: kolejność jak w grze – po 9 plansz, przed Bossem 3–5 plansza dodatkowa (101 Pierścienie, 102 Spirala, 103 Podwójna spirala), bossy na 10, 20, 31, 42, 53
+const K2_ORD = (() => { const o = []; let p = 0; for (let b = 1; b <= 5; b++) { for (let i = 0; i < 9; i++) o.push({ p: ++p }); if (b >= 3) o.push({ x: 98 + b }); o.push({ boss: b }); } return o; })();
+const K2_XNAME = { 101: 'Pierścienie', 102: 'Spirala', 103: 'Podwójna spirala' };
+const k2GameLv = p => K2_ORD.findIndex(e => e.p === p) + 1;
+const k2E = gl => K2_ORD[gl - 1] || {};
 const K2_LS = 'galaxy_editor_k2', K2_LAST = 45;
 // v0.124.0 (decyzja 428): wycofane plansze 10, 20, 29, 40, 46 – stara numeracja (1–50) → nowa (1–45)
 const K2_OLD2NEW = (() => { const m = {}; let k = 0; for (let o = 1; o <= 50; o++) if (![10, 20, 29, 40, 46].includes(o)) m[o] = ++k; return m; })();
@@ -852,8 +856,8 @@ const k2Lv = n => k2Data.levels[n] || k2Base(n);
 // v0.121.0: ocena botem – klucz = poziom gry (1–50); wynik nieaktualny po zmianie planszy albo przy innych ulepszeniach
 let k2B = 0;   // v0.123.1: wybrany boss (poziom gry 11, 22 …), 0 – plansza
 const k2Cur = () => k2B || k2GameLv(N);
-const K2B_LAST = 50, k2BotOf = gl => (k2Data.bot || {})[gl];
-const k2Sig = gl => gl % 10 === 0 ? 'boss' : JSON.stringify((k2Lv(gl - Math.floor(gl / 10)) || {}).g || null);
+const K2B_LAST = 53, k2BotOf = gl => (k2Data.bot || {})[gl];
+const k2Sig = gl => k2E(gl).boss ? 'boss' : k2E(gl).x ? 'x' + k2E(gl).x : JSON.stringify((k2Lv(k2E(gl).p) || {}).g || null);
 const k2Fresh = gl => { const s = k2BotOf(gl); return !!(s && s.sig === k2Sig(gl) && fresh(s)); };
 function k2Push() { const G = GW.__galaxy; G.setUpgrades(UPGSEL); G.infMode = false; try { GW.localStorage.setItem(K2_LS, JSON.stringify(k2Data)); } catch (e) { } }
 function k2Edit() { if (!k2Data.levels[N]) k2Data.levels[N] = JSON.parse(JSON.stringify(k2Base(N))); return k2Data.levels[N]; }
@@ -898,13 +902,13 @@ function k2Warnings(L) {
 }
 // --- widok ---
 function k2Label(n) { const L = k2Lv(n); return `Poziom ${k2GameLv(n)} (plansza ${n}) · ${k2Units(L)} myśl. · ${k2Score(L).toFixed(1).replace('.', ',')} pkt${k2Data.levels[n] ? ' · zmieniony' : ''}`; }
-function k2RenderLvSel() { let h = ''; for (let n = 1; n <= K2_LAST; n++) { if (n > 1 && (n - 1) % 9 === 0) { const bg = k2GameLv(n) - 1; h += `<option value="b${bg}"${k2B === bg ? ' selected' : ''}>Poziom ${bg} · BOSS ${bg / 10}</option>`; } h += `<option value="${n}"${n === N && !k2B ? ' selected' : ''}>${esc(k2Label(n))}</option>`; } h += `<option value="b50"${k2B === 50 ? ' selected' : ''}>Poziom 50 · BOSS 5</option>`; $('lvSel').innerHTML = h; }   // v0.120.2: numeracja jak w grze (co 11. poziom boss)
+function k2RenderLvSel() { let h = ''; for (let n = 1; n <= K2_LAST; n++) { if (n > 1 && (n - 1) % 9 === 0) { const bg = k2GameLv(n) - 1; if (k2E(bg - 1).x) h += `<option value="b${bg - 1}"${k2B === bg - 1 ? ' selected' : ''}>Poziom ${bg - 1} · dodatkowa: ${K2_XNAME[k2E(bg - 1).x]}</option>`; h += `<option value="b${bg}"${k2B === bg ? ' selected' : ''}>Poziom ${bg} · BOSS ${k2E(bg).boss}</option>`; } h += `<option value="${n}"${n === N && !k2B ? ' selected' : ''}>${esc(k2Label(n))}</option>`; } h += `<option value="b${K2B_LAST - 1}"${k2B === K2B_LAST - 1 ? ' selected' : ''}>Poziom ${K2B_LAST - 1} · dodatkowa: ${K2_XNAME[103]}</option><option value="b${K2B_LAST}"${k2B === K2B_LAST ? ' selected' : ''}>Poziom ${K2B_LAST} · BOSS 5</option>`; $('lvSel').innerHTML = h; }   // v0.120.2: numeracja jak w grze (co 11. poziom boss)
 function k2RenderMap() {   // v0.121.0: model (plansze 1–45) albo bot (poziomy gry 1–50 z bossami)
   const bot = $('k2MapMode').value === 'bot'; let h = '';
-  if (!bot) for (let n = 1; n <= K2_LAST; n++) { if (n > 1 && (n - 1) % 9 === 0) { const bg = k2GameLv(n) - 1; h += `<div data-n="0" data-gl="${bg}" class="${k2B === bg ? 'cur' : ''}" title="Poziom ${bg} · boss ${bg / 10} (bez wyceny z modelu)">B${bg / 10}<small>–</small></div>`; } const v = k2Score(k2Lv(n)); h += `<div data-n="${n}" class="${n === N && !k2B ? 'cur' : ''}" style="background:${heat(Math.max(1, Math.min(100, v / 2.2)))};color:#111" title="Poziom ${k2GameLv(n)} (plansza ${n}) · ${v.toFixed(1)} pkt (cel ${k2Target(n).toFixed(1)})">${k2GameLv(n)}<small>${Math.round(v)}</small></div>`; }
-  if (!bot) h += `<div data-n="0" data-gl="50" class="${k2B === 50 ? 'cur' : ''}" title="Poziom 50 · boss 5">B5<small>–</small></div>`;
-  else for (let gl = 1; gl <= K2B_LAST; gl++) { const s = k2BotOf(gl), ok = k2Fresh(gl), b = gl % 10 === 0, n = b ? 0 : gl - Math.floor(gl / 10);
-    h += `<div data-n="${n}" data-gl="${gl}" class="${(b ? k2B === gl : n === N && !k2B) ? 'cur' : ''}" style="${ok ? `background:${heat(s.value)};color:#111` : ''}" title="Poziom ${gl}${b ? ' · boss ' + gl / 10 : ' (plansza ' + n + ')'}${s ? ' · bot ' + s.value + (ok ? '' : ' – nieaktualny') + dlTip(s) : ' · bez testu'}">${b ? 'B' + gl / 10 : gl}<small>${s ? s.value : '·'}</small>${ok ? dlStrip(s) : ''}</div>`; }
+  if (!bot) for (let n = 1; n <= K2_LAST; n++) { if (n > 1 && (n - 1) % 9 === 0) { const bg = k2GameLv(n) - 1; if (k2E(bg - 1).x) h += `<div data-n="0" data-gl="${bg - 1}" class="${k2B === bg - 1 ? 'cur' : ''}" title="Poziom ${bg - 1} · dodatkowa: ${K2_XNAME[k2E(bg - 1).x]}">P${k2E(bg - 1).x - 100}<small>–</small></div>`; h += `<div data-n="0" data-gl="${bg}" class="${k2B === bg ? 'cur' : ''}" title="Poziom ${bg} · boss ${k2E(bg).boss} (bez wyceny z modelu)">B${k2E(bg).boss}<small>–</small></div>`; } const v = k2Score(k2Lv(n)); h += `<div data-n="${n}" class="${n === N && !k2B ? 'cur' : ''}" style="background:${heat(Math.max(1, Math.min(100, v / 2.2)))};color:#111" title="Poziom ${k2GameLv(n)} (plansza ${n}) · ${v.toFixed(1)} pkt (cel ${k2Target(n).toFixed(1)})">${k2GameLv(n)}<small>${Math.round(v)}</small></div>`; }
+  if (!bot) h += `<div data-n="0" data-gl="${K2B_LAST - 1}" class="${k2B === K2B_LAST - 1 ? 'cur' : ''}" title="Poziom ${K2B_LAST - 1} · dodatkowa: ${K2_XNAME[103]}">P3<small>–</small></div><div data-n="0" data-gl="${K2B_LAST}" class="${k2B === K2B_LAST ? 'cur' : ''}" title="Poziom ${K2B_LAST} · boss 5">B5<small>–</small></div>`;
+  else for (let gl = 1; gl <= K2B_LAST; gl++) { const s = k2BotOf(gl), ok = k2Fresh(gl), E = k2E(gl), b = !!(E.boss || E.x), n = b ? 0 : E.p;
+    h += `<div data-n="${n}" data-gl="${gl}" class="${(b ? k2B === gl : n === N && !k2B) ? 'cur' : ''}" style="${ok ? `background:${heat(s.value)};color:#111` : ''}" title="Poziom ${gl}${E.boss ? ' · boss ' + E.boss : E.x ? ' · dodatkowa: ' + K2_XNAME[E.x] : ' (plansza ' + n + ')'}${s ? ' · bot ' + s.value + (ok ? '' : ' – nieaktualny') + dlTip(s) : ' · bez testu'}">${E.boss ? 'B' + E.boss : E.x ? 'P' + (E.x - 100) : gl}<small>${s ? s.value : '·'}</small>${ok ? dlStrip(s) : ''}</div>`; }
   $('map').innerHTML = h;
   $('map').querySelectorAll('div').forEach(d => d.onclick = async () => {
     if (+d.dataset.n) { k2B = 0; N = +d.dataset.n; } else k2B = +d.dataset.gl;   // v0.123.1: boss też się wybiera (karta bossa, test, podgląd)
@@ -925,7 +929,7 @@ const k2Icon = (c, s = 24) => { const q = k2Parse(c); return icon(q.t + q.a, s);
 function renderK2() {
   for (const id of ['k2Regen', 'k2Restore', 'k2AddKind', 'k2Add']) $(id).style.display = k2B ? 'none' : '';
   if (k2B) {   // v0.123.1: karta bossa – bez edycji (boss według gry), ocena botem, podgląd i gra
-    const b = k2B / 10; $('k2Score').innerHTML = `<b style="color:#fff">Boss ${b}</b> · poziom ${k2B}`; $('lvInfo').textContent = 'boss z gry';
+    const E = k2E(k2B); $('k2Score').innerHTML = E.x ? `<b style="color:#fff">Dodatkowa: ${K2_XNAME[E.x]}</b> · poziom ${k2B}` : `<b style="color:#fff">Boss ${E.boss}</b> · poziom ${k2B}`; $('lvInfo').textContent = E.x ? 'plansza dodatkowa z gry (bez edycji)' : 'boss z gry';
     showScore(k2BotOf(k2B) && { ...k2BotOf(k2B), stale: !k2Fresh(k2B) }); $('bTest').disabled = $('bTestAll').disabled = testing || !gameReady;
     $('k2Groups').innerHTML = `<div class="muted" style="margin:10px 0">Boss Cyklonu (sześciokąt z pancerzem, spirala kul, rzędy myśliwców pod nim) – układ ustala gra, w edytorze na razie bez zmian. „Testuj poziom” ocenia go botem, „Podgląd” i „Zagraj” uruchamiają poziom ${k2B}.</div>`;
     $('k2warn').innerHTML = ''; return;

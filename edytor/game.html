@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.132.9',
+  version: 'v0.133.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -924,7 +924,7 @@ let lastDL = loadJSON('galaxy_dl_last', { c: 2, k2: 2 });           // ostatnio 
 const gDL = () => (g && g.dl != null ? g.dl : 2);
 const LEG_RAMP = { k1: [0.45, 1.8], k2: [0.32, 1.5] };            // v0.131.1: Legenda rośnie z poziomem – na początku kampanii łagodniej, pod koniec mocniej (decyzja 457)
 const DLP = () => { const d = gDL(), D = DLV[d]; if (d !== 3 || !g || INF) return D;
-  const t = Math.max(0, Math.min(1, ((g.level || 1) - 1) / 49)), R = LEG_RAMP[isK2() ? 'k2' : 'k1'], f = R[0] + (R[1] - R[0]) * t;
+  const t = Math.max(0, Math.min(1, ((g.level || 1) - 1) / ((isK2() ? K2B.last : 50) - 1))), R = LEG_RAMP[isK2() ? 'k2' : 'k1'], f = R[0] + (R[1] - R[0]) * t;
   return { fire: 1 + (D.fire - 1) * f, shotV: 1 + (D.shotV - 1) * f, dive: 1 + (D.dive - 1) * f, speed: 1 + (D.speed - 1) * f, bonus: D.bonus }; };
 const dlName = i => Tx('dl.n.' + i);
 const dlUnlocked = (k2, i) => i < 3 || DEV_BUILD || (k2 ? ACHV.k2Camp : ACHV.camp) >= 3;
@@ -1210,7 +1210,7 @@ const K2_CH = { f: 'normal', g: 'gunner', t: 'twin', s: 'split', u: 'slash', k: 
 const K2_DV = { a: 'A', b: 'B', z: 'C' };
 const isK2 = () => !!(g && ((g.test && g.test.unit === 'k2') || g.k2c));
 // v0.118.0: wersja robocza – plansze zmienione w edytorze (Kampania 2) mają pierwszeństwo przed planem
-const k2Level = n => { if (K2_PROTO[n]) return K2_PROTO[n]; n = Math.min(K2B.last, Math.max(1, n)); if (k2IsBoss(n)) return k2BossLevel(n); const k = Math.min(K2B.last - 5, k2Plan(n));   /* v0.120.0: co 11. poziom boss – plansze planu przesunięte */ if (DEV_BUILD) { try { const o = JSON.parse(localStorage.getItem('galaxy_editor_k2') || '{}'); if (o.v === 2 && o.levels && o.levels[k] && o.levels[k].g) return o.levels[k];   /* v0.124.0: tylko dane edytora w nowej numeracji (45 plansz) */ } catch (e) { } } return K2_DATA[k]; };
+const k2Level = n => { if (K2_PROTO[n]) return K2_PROTO[n]; n = Math.min(K2B.last, Math.max(1, n)); if (k2IsBoss(n)) return k2BossLevel(n); if (k2Ent(n).x) return K2_PROTO[k2Ent(n).x]; const k = Math.min(45, k2Plan(n));   /* v0.120.0: co 11. poziom boss – plansze planu przesunięte */ if (DEV_BUILD) { try { const o = JSON.parse(localStorage.getItem('galaxy_editor_k2') || '{}'); if (o.v === 2 && o.levels && o.levels[k] && o.levels[k].g) return o.levels[k];   /* v0.124.0: tylko dane edytora w nowej numeracji (45 plansz) */ } catch (e) { } } return K2_DATA[k]; };
 function k2Start(level, dl = 2) {   // v0.127.0: dl – poziom trudności (bot edytora)
   if (L) pageShiftSync();
   achGame = []; achGroup = null; endSum = false; TRAIN_NOW = null; trainOpen = null;
@@ -1235,7 +1235,7 @@ function k2Fighter(code, grp, i, j) {
 // ---------- v0.120.0: Kampania 2 „Cyklon” – boss co 11. poziom (L11, 22, 33, 44, 55; decyzje 387, 414, 416) ----------
 // Sześciokąt obraca się, jeździ lewo–prawo i faluje; pierścienie pancerza z płyt-trójkątów; spiralna salwa; rzędy myśliwców pod nim.
 const K2B = {
-  every: 10, last: 50,                  // v0.124.0 (decyzja 428): co 10. poziom boss; ostatni poziom (50) = Boss 5; 45 plansz planu (było co 11., 55 poziomów)
+  every: 10, last: 53,                  // v0.133.0 (decyzja 468): 45 plansz planu + 3 dodatkowe (pierścienie L30, spirala L41, podwójna spirala L52) – bossy na 10, 20, 31, 42, 53 (K2_ORDER)
   rings: [1, 1, 2, 2, 3],               // pierścienie pancerza
   plateHits: [1, 2, 1, 2, 2],           // trafień na płytę
   arms: [3, 4, 5, 6, 6],                // ramiona spirali
@@ -1255,11 +1255,16 @@ const K2B = {
     [['f f f f f f f f f f', 3, 3], ['g g g g g g g g', 3, 4.5], ['a a a a a a', 3, 4.5]],
     [['f1 f1 f1 f1 f1 f1 f1 f1 f1 f1 f1', 4, 3], ['g g g g g g g g g', 4, 3], ['b b b b b b b', 4, 4.5]]]
 };
-const k2IsBoss = n => n % K2B.every === 0;
-const k2Plan = n => n - Math.floor(n / K2B.every);           // numer planszy z planu (1–45) dla poziomu gry
-const k2GameLv = p => p + Math.floor((p - 1) / (K2B.every - 1));   // odwrotnie: plansza planu → poziom gry
+// v0.133.0: kolejność poziomów Kampanii 2 – po 9 plansz planu, przed Bossem 3–5 dodatkowa plansza (101–103), potem boss
+const K2_ORDER = (() => { const o = []; let p = 0; for (let b = 1; b <= 5; b++) { for (let i = 0; i < 9; i++) o.push({ p: ++p }); if (b >= 3) o.push({ x: 98 + b }); o.push({ boss: b }); } return o; })();
+const k2Ent = n => K2_ORDER[Math.min(K2B.last, Math.max(1, n)) - 1];
+const k2IsBoss = n => !!k2Ent(n).boss;
+const k2BossNo = n => k2Ent(n).boss || 0;
+const k2Plan = n => k2Ent(n).p || 0;                            // numer planszy z planu (1–45) dla poziomu gry (0 – boss / plansza dodatkowa)
+const k2GameLv = p => K2_ORDER.findIndex(e => e.p === p) + 1;   // odwrotnie: plansza planu → poziom gry
+const k2NumV2 = o => o < 30 ? o : o < 40 ? o + 1 : o < 50 ? o + 2 : K2B.last;   // v0.133.0: stara numeracja (co 10.) → nowa
 function k2BossLevel(n) {
-  const b = Math.min(5, n / K2B.every), R = K2B.rows[b - 1];
+  const b = k2BossNo(n) || 5, R = K2B.rows[b - 1];
   return { s: 0, boss: b, g: R.map(([u, sp, fire], i) => ['R', [i % 2 ? -1 : 1, sp, 1, 1, fire], u]) };
 }
 function setupK2Boss(b) {
@@ -6602,7 +6607,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.132.9 · 2026-12-30", "items": ["Plansze próbne Oka cyklonu: bez działek rakietowych (zostają oba skrzydła i maksymalne przyspieszenie strzelania); działka – tylko gdy są włączone w ulepszeniach."]}, {"v": "v0.132.8 · 2026-12-30", "items": ["Plansze próbne Oka cyklonu (101–103): statek startuje w pełnym uzbrojeniu – oba skrzydła i maksymalne przyspieszenie strzelania."]}, {"v": "v0.132.7 · 2026-12-30", "items": ["Plansza próbna „Podwójna spirala”: spirala wyżej (odstęp od góry ramki o połowę mniejszy); dwa rzędy wlatują poziomo na wysokości najniższych miejsc swoich ramion; bomby kasetowe wybuchają o wysokość myśliwca pod zewnętrznym zwojem."]}, {"v": "v0.132.6 · 2026-12-30", "items": ["Plansza próbna „Pierścienie”: zamiast 3 podwójnych – 3 rozdzielacze."]}, {"v": "v0.132.5 · 2026-12-30", "items": ["Plansza próbna „Pierścienie”: połowa minowców zamieniona na podwójne (3 minowce + 3 podwójne); koła wyżej – odstęp od górnej krawędzi ramki o połowę mniejszy (wielkość kół bez zmian)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.133.0 · 2026-12-30", "items": ["Oko cyklonu ma 53 poziomy: przed Bossem 3, 4 i 5 doszła dodatkowa plansza – L30 Pierścienie, L41 Spirala, L52 Podwójna spirala. Bossy są teraz na poziomach 10, 20, 31, 42 i 53.", "Twój najwyższy osiągnięty poziom i zapisana gra („Kontynuuj”) w Oku cyklonu zostały przeliczone na nową numerację."]}, {"v": "v0.132.9 · 2026-12-30", "items": ["Plansze próbne Oka cyklonu: bez działek rakietowych (zostają oba skrzydła i maksymalne przyspieszenie strzelania); działka – tylko gdy są włączone w ulepszeniach."]}, {"v": "v0.132.8 · 2026-12-30", "items": ["Plansze próbne Oka cyklonu (101–103): statek startuje w pełnym uzbrojeniu – oba skrzydła i maksymalne przyspieszenie strzelania."]}, {"v": "v0.132.7 · 2026-12-30", "items": ["Plansza próbna „Podwójna spirala”: spirala wyżej (odstęp od góry ramki o połowę mniejszy); dwa rzędy wlatują poziomo na wysokości najniższych miejsc swoich ramion; bomby kasetowe wybuchają o wysokość myśliwca pod zewnętrznym zwojem."]}, {"v": "v0.132.6 · 2026-12-30", "items": ["Plansza próbna „Pierścienie”: zamiast 3 podwójnych – 3 rozdzielacze."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -7196,7 +7201,8 @@ let trainOpen = null;                                          // null | 'grid' 
 const trainOpt = Object.assign({ lv: 1, mode: 'basic', set: null, setLv: 0, camp: 1 }, loadJSON('galaxy_train_opt', {}));   // v0.119.0: camp – kampania 1 / 2   // v0.55.1: tryb i ustawienia Basic / Premium
 let trainRec = loadJSON('galaxy_train_rec', {});                // { poziom: { classic: s, basic: s, premium: s } }
 let trainMax = loadJSON('galaxy_max_lv', null);
-let trainMaxK2 = loadJSON('galaxy_k2_max_lv', 1);                // v0.119.0: najwyższy osiągnięty poziom Kampanii 2
+let trainMaxK2 = loadJSON('galaxy_k2_max_lv', 1);
+if (!loadJSON('galaxy_k2_num2', false)) { trainMaxK2 = k2NumV2(trainMaxK2); saveJSON('galaxy_k2_max_lv', trainMaxK2); try { const r = loadJSON('galaxy_k2_resume', null); if (r && r.level) { r.level = k2NumV2(r.level); saveJSON('galaxy_k2_resume', r); k2Resume = r; } } catch (e) { } saveJSON('galaxy_k2_num2', true); }   // v0.133.0: przeliczenie zapisanych poziomów Kampanii 2 na nową numerację                // v0.119.0: najwyższy osiągnięty poziom Kampanii 2
 const trainKey = (lv, c = trainOpt.camp) => c === 2 ? 'k2_' + lv : lv;   // rekordy treningu Kampanii 2 – osobne klucze (bez rekordów świata)                // najwyższy poziom, do którego gracz doszedł w grze (null – do wyliczenia z zapisów)
 function trainMaxLv(c = trainOpt.camp) {
   if (c === 2) return DEV_BUILD ? K2B.last : clamp(trainMaxK2, 1, K2B.last);   // v0.120.0: 55 poziomów   // v0.119.0
@@ -7291,10 +7297,10 @@ function drawTrainGrid() {
     const on = r.lv <= mx, boss = trainOpt.camp === 1 ? r.lv % CFG.bossEvery === 0 : k2IsBoss(r.lv), cy = r.y + r.h / 2, rec = trainRec[trainKey(r.lv)] || {};   /* v0.119.0: bossy Kampanii 2 – później */
     roundRectPath(x0 - 20, r.y + 8, L.fw - 100, r.h - 16, 22); ctx.lineWidth = boss ? 4 : 3;
     ctx.strokeStyle = boss ? (on ? CFG.colors.boss : '#4a2226') : on ? '#2a3352' : '#161c30'; ctx.stroke();
-    if (!on) { text(String(r.lv), x0 + 46, cy - (boss ? 14 : 0), 54, '#3a4568', '800'); if (boss) text(Tx('train.boss', { n: trainOpt.camp === 2 ? r.lv / K2B.every : r.lv / CFG.bossEvery }), x0 + 46, cy + 32, 22, '#4a2226', '800'); }
+    if (!on) { text(String(r.lv), x0 + 46, cy - (boss ? 14 : 0), 54, '#3a4568', '800'); if (boss) text(Tx('train.boss', { n: trainOpt.camp === 2 ? k2BossNo(r.lv) : r.lv / CFG.bossEvery }), x0 + 46, cy + 32, 22, '#4a2226', '800'); }
     // v0.68.0: u góry numer i układ eskadry, pod spodem tabela: tryb · rekord świata (czas, nick) · Twój rekord · miejsce na świecie
     const top = on ? r.y + 8 : r.y, hh = on ? 176 : r.h, ccy = top + hh / 2, mxL = x0 + 110, mw = xr - (on ? 10 : 230) - mxL;
-    if (on) { text(String(r.lv), x0 + 46, ccy - (boss ? 14 : 0), 54, CFG.colors.text, '800'); if (boss) text(Tx('train.boss', { n: trainOpt.camp === 2 ? r.lv / K2B.every : r.lv / CFG.bossEvery }), x0 + 46, ccy + 32, 22, CFG.colors.boss, '800'); }
+    if (on) { text(String(r.lv), x0 + 46, ccy - (boss ? 14 : 0), 54, CFG.colors.text, '800'); if (boss) text(Tx('train.boss', { n: trainOpt.camp === 2 ? k2BossNo(r.lv) : r.lv / CFG.bossEvery }), x0 + 46, ccy + 32, 22, CFG.colors.boss, '800'); }
     drawTrainMini(r.lv, mxL, top + 22, mw, hh - (boss && trainOpt.camp === 1 ? 82 : 44), on ? 1 : 0.22);
     if (boss && trainOpt.camp === 1) { const w = Math.floor(r.lv / CFG.bossEvery); text(Tx('train.waves', { n: w }), mxL + mw / 2, top + hh - 32, 24, on ? CFG.colors.muted : '#3a4568', '600'); }
     if (!on) { text(Tx('train.locked1'), xr - 10, cy - 18, 24, '#4a5573', '600', 'right'); text(Tx('train.locked2'), xr - 10, cy + 16, 24, '#4a5573', '600', 'right'); continue; }
