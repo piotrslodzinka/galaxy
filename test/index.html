@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.132.6',
+  version: 'v0.132.7',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -1170,7 +1170,7 @@ const K2_PROTO = {
   101: { s: 90, t: 90, z: 0.5, rg: 1.49, tg: 0.5, g: [["C", [-1, 1, 5, 0, 0], Array(28).fill('f3').join(' ')], ["C", [1, 2, 3, 1, 0], Array.from({ length: 22 }, (_, k) => k % 8 === 1 ? 'i' : k % 4 === 1 ? 's' : k % 2 ? 'f' : 'g').join(' ')],
     ["C", [-1, 2, 4, 1, 0], Array.from({ length: 16 }, (_, k) => k % 8 === 0 ? 'k' : k % 4 === 2 ? 'r' : 'f').join(' ')], ["C", [1, 3, 4, 1, 0], Array(9).fill('f').join(' ')], ["S", [0, 1], "n"]] },
   102: { s: 120, t: 120, z: 0.5, g: [["P", [1, 1, 3, 3], "n f n n f n f n ~ g r g g r g ~ f f f z f f f f a f"]] },
-  103: { s: 150, t: 150, z: 0.5, g: [["P", [-1, 2, 3, 2.5], "n g r g k g r g ~ g r g k g r ~ g r n g k|f f2 f f2 f f2 ~ f f2 f2 ~ f f2 f2 f f2"]] }
+  103: { s: 150, t: 150, z: 0.5, tg: 0.5, g: [["P", [-1, 2, 3, 2.5, 1], "n g r g k g r g ~ g r g k g r ~ g r n g k|f f2 f f2 f f2 ~ f f2 f2 ~ f f2 f2 f f2"]] }
 };
 const K2S = { cross: [2.2, 1.8, 1.4, 1.15, 0.95], extra: 50, pitch: 1.15 };   // v0.132.0: spirala – czas przejazdu sznura przez szerokość pola [s] wg prędkości, +50 w kolejce, odstęp (× szer. myśliwca z odstępem)
 const K2 = {
@@ -1468,30 +1468,31 @@ function k2Pos(f) {
 }
 // ---------- v0.132.0: spirala (decyzja 458) – sznur wlatuje z boku i zwija się w ciasną spiralę Archimedesa (czoło w środku);
 // po zestrzeleniu wszystkie dalsze myśliwce ramienia przesuwają się o miejsce do środka – spirala się dopełnia, z kolejki dochodzą następni
-function k2SpiralPath(cx, cy, arms, ai, side, rowY, R0, RMAX, endAng, SP, FW) {
+function k2SpiralPath(cx, cy, arms, ai, side, rowY, R0, RMAX, endAng, SP, FW, flat) {
   const b = arms * SP / (2 * Math.PI), r0 = R0 + ai * SP, thMax = (RMAX - R0) / b, off = endAng - thMax, pts = [];
   for (let th = 0; th <= thMax; th += 0.02) { const r = r0 + b * th; pts.push([cx + Math.cos(th + off) * r, cy + Math.sin(th + off) * r]); }
-  const nSp = pts.length, last = pts[nSp - 1], ex = side > 0 ? FW + 2 * SP : -2 * SP, mid = [(last[0] + ex) / 2, rowY];
-  for (let u = 0.025; u <= 1.0001; u += 0.025) pts.push([(1 - u) * (1 - u) * last[0] + 2 * u * (1 - u) * mid[0] + u * u * ex, (1 - u) * (1 - u) * last[1] + 2 * u * (1 - u) * mid[1] + u * u * rowY]);
+  const nSp = pts.length, last = pts[nSp - 1], ex = side > 0 ? FW + 2 * SP : -2 * SP, mid = [(last[0] + ex) / 2, rowY], spBot = Math.max(...pts.map(q => q[1]));
+  if (flat) pts.push([ex, last[1]]);                             // v0.132.7: wlot poziomy na wysokości najniższego miejsca spirali (koniec spirali na dole, styczna pozioma)
+  else for (let u = 0.025; u <= 1.0001; u += 0.025) pts.push([(1 - u) * (1 - u) * last[0] + 2 * u * (1 - u) * mid[0] + u * u * ex, (1 - u) * (1 - u) * last[1] + 2 * u * (1 - u) * mid[1] + u * u * rowY]);
   const nE = pts.length;
-  pts.push([ex + side * 1e5, rowY]);
+  pts.push([ex + side * 1e5, flat ? last[1] : rowY]);
   const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  return { pts, L, cap: Math.floor(L[nSp - 1] / SP) + 1, Ledge: L[nE - 1],
+  return { pts, L, spBot, cap: Math.floor(L[nSp - 1] / SP) + 1, Ledge: L[nE - 1],
     at(s) { if (s <= 0) return pts[0]; let lo = 0, hi = L.length - 1; if (s >= L[hi]) return pts[hi]; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] < s) lo = m; else hi = m; }
       const f = (s - L[lo]) / (L[hi] - L[lo]); return [pts[lo][0] + (pts[hi][0] - pts[lo][0]) * f, pts[lo][1] + (pts[hi][1] - pts[lo][1]) * f]; } };
 }
 function k2SpiralSetup(G, fw, topGap, availH) {
   const FW = g.FW, arms = clamp(G.p[1] || 1, 1, 2), side = G.p[0] < 0 ? -1 : 1, ms = G.ms, SP = K2S.pitch * (1 + CFG.gapPct) * ms * fw;
   const RMAX = Math.min(FW / 2 - ms * fw, availH / 2) - (arms - 1) * SP, cx = FW / 2, cy = topGap + availH / 2, R0 = 0.9 * SP;
-  const endAng = side > 0 ? Math.PI * 0.3 : Math.PI * 0.7, rowY = topGap + availH + 1.2 * SP;
+  const flat = !!G.p[4] && side < 0, endAng = flat ? Math.PI / 2 : side > 0 ? Math.PI * 0.3 : Math.PI * 0.7, rowY = topGap + availH + 1.2 * SP;   // p[4] = 1: wlot prostopadle do najniższego miejsca (tylko z lewej)
   G.sp = SP; G.v = FW / K2S.cross[clamp(G.p[2] || 3, 1, 5) - 1]; G.fire = G.p[3] || 0; G.cx = cx; G.cy = cy;
-  G.paths = Array.from({ length: arms }, (_, a) => k2SpiralPath(cx, cy, arms, a, side, rowY + a * SP, R0, RMAX, endAng, SP, FW));
+  G.paths = Array.from({ length: arms }, (_, a) => k2SpiralPath(cx, cy, arms, a, side, rowY + a * SP, R0, RMAX, endAng, SP, FW, flat));
   // ramię 0 – wewnętrzne/górny rząd, ramię 1 – zewnętrzne/dolny rząd (bliżej gracza)
   const extra = Math.round(K2S.extra / arms);
   G.cols = G.paths.map((P0, a) => { const [head, mid, tail] = (G.pat[a] || G.pat[0]).concat([[], [], []]).slice(0, 3), n = P0.cap + extra, midEnd = Math.round(P0.cap * 0.45), out = [];
     for (let j = 0; j < n; j++) out.push(j < head.length ? head[j] : j < midEnd && mid.length ? mid[(j - head.length) % mid.length] : (tail.length ? tail : mid.length ? mid : head)[(j - Math.max(head.length, midEnd)) % (tail.length || mid.length || head.length)] || 'f');
     return out; });
-  G.units = G.cols.flat();
+  G.units = G.cols.flat(); G.yBot = Math.max(...G.paths.map(q => q.spBot));
 }
 function k2SpiralStep(G, dt) {
   const step = G.v * dt;
@@ -2463,7 +2464,7 @@ function fireFrom(f) {
       break;
     }
     case 'rocket': if (rocketLoad(f) < 1) return; f.cLoad = 0; f.cPer = Math.max(0.6, f.gunT); addEnemyShot({ x, y: f.y + ROCK.dy * g.fh * 0.92 - g.shotH, vy: v * NT.rocketSpeed, kind: 'rocket', color: c, home: NT.rocketHome, shootable: true }); break;
-    case 'cluster': if (clusterPieces(f) < 5) return; if (f.grp) { const r = g.shotW * 2.2 * NT.clusterArmScale / 2 * (1 + NT.clusterSpreadPct) + g.shotW * NT.clusterFragScale; if (f.x < r || f.x > g.FW - r) return; }   /* v0.120.6: Kampania 2 – bomba cała w polu gry (kasetowy przy ramce nie zrzuca) */ f.cLoad = 0; f.cPer = Math.max(0.6, f.gunT); addEnemyShot({ x, y: f.y + g.fh * 0.33 - bombBaseD({}) / 2, vy: v * NT.clusterSpeed, kind: 'bomb', color: c, shootable: true }); break;   // v0.59.0: bomba spada sprzed dzioba, a dziób zaczyna się ładować
+    case 'cluster': if (clusterPieces(f) < 5) return; if (f.grp) { const r = g.shotW * 2.2 * NT.clusterArmScale / 2 * (1 + NT.clusterSpreadPct) + g.shotW * NT.clusterFragScale; if (f.x < r || f.x > g.FW - r) return; }   /* v0.120.6: Kampania 2 – bomba cała w polu gry (kasetowy przy ramce nie zrzuca) */ f.cLoad = 0; f.cPer = Math.max(0.6, f.gunT); addEnemyShot({ x, y: f.y + g.fh * 0.33 - bombBaseD({}) / 2, vy: v * NT.clusterSpeed, kind: 'bomb', color: c, shootable: true, src: f }); break;   // v0.59.0: bomba spada sprzed dzioba, a dziób zaczyna się ładować
     case 'miner': addEnemyShot({ x, y: f.y - g.fh * 0.1, vy: v * NT.mineSpeed, kind: 'mine', color: c, shootable: true, src: f, life: 0 }); break;
     case 'split': case 'slash': addEnemyShot({ x, y, vy: v, kind: 'line', color: c }); break;
     default: enemyShot(x, y); return;
@@ -2557,7 +2558,7 @@ function updateProjectile(s, dt) {
     const lim = NT.rocketMaxAngleDeg * Math.PI / 180, na = clamp(a + clamp(d, -NT.rocketTurn * dt, NT.rocketTurn * dt), -lim, lim);
     s.vx = Math.sin(na) * sp; s.vy = Math.cos(na) * sp;
   } else if (s.kind === 'bomb' && (s.hold === undefined || s.hold < NT.clusterHoldTime + NT.clusterSpreadTime + NT.clusterPauseTime)) {
-    s.burstY ??= Math.max(FH * NT.clusterBurstPct, s.y + FH * NT.clusterMinFallPct); if (isK2()) s.burstY = Math.max(s.y, Math.min(s.burstY, FH * K2.bombMaxY)); s.v0 ??= s.vy;   // v0.120.2: Kampania 2 – bomba wybucha najniżej na połowie planszy
+    s.burstY ??= Math.max(FH * NT.clusterBurstPct, s.y + FH * NT.clusterMinFallPct); if (isK2()) s.burstY = Math.max(s.y, Math.min(s.burstY, FH * K2.bombMaxY)); if (s.src && s.src.grp && s.src.grp.k === 'P' && s.hold === undefined && !s.burstP) { s.burstP = true; s.burstY = Math.max(s.y, s.src.grp.yBot + g.fh); }   /* v0.132.7: spirala – wybuch o wysokość myśliwca pod zewnętrznym zwojem */ s.v0 ??= s.vy;   // v0.120.2: Kampania 2 – bomba wybucha najniżej na połowie planszy
     // v0.19.0: uzbrojenie – bomba rośnie (środek w miejscu) i pęka na 5 trójkątów
     // v0.19.1: hamowanie (stałe opóźnienie) do miejsca rozpadu, potem zawiśnięcie
     if (s.hold === undefined) {
@@ -6601,7 +6602,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.132.6 · 2026-12-30", "items": ["Plansza próbna „Pierścienie”: zamiast 3 podwójnych – 3 rozdzielacze."]}, {"v": "v0.132.5 · 2026-12-30", "items": ["Plansza próbna „Pierścienie”: połowa minowców zamieniona na podwójne (3 minowce + 3 podwójne); koła wyżej – odstęp od górnej krawędzi ramki o połowę mniejszy (wielkość kół bez zmian)."]}, {"v": "v0.132.4 · 2026-12-30", "items": ["Oko cyklonu: bomby kasetowe są rysowane nad myśliwcami – nie chowają się już za eskadrą, widać je od chwili zrzutu.", "Plansza próbna „Pierścienie”: koła ciaśniej (odstęp między nimi o 15% mniejszy)."]}, {"v": "v0.132.3 · 2026-12-30", "items": ["Plansza próbna „Spirala”: bez medyków (zamiast nich zwykłe myśliwce).", "W spiralach snajperzy zaczynają celować dopiero, gdy dotrą na swoje miejsce – nie w czasie wlotu ani dociągania sznura."]}, {"v": "v0.132.2 · 2026-12-30", "items": ["Plansza próbna „Pierścienie”: o połowę mniej minowców (6 zamiast 11) i kasetowych (2 zamiast 4) – w ich miejsce zwykłe myśliwce."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.132.7 · 2026-12-30", "items": ["Plansza próbna „Podwójna spirala”: spirala wyżej (odstęp od góry ramki o połowę mniejszy); dwa rzędy wlatują poziomo na wysokości najniższych miejsc swoich ramion; bomby kasetowe wybuchają o wysokość myśliwca pod zewnętrznym zwojem."]}, {"v": "v0.132.6 · 2026-12-30", "items": ["Plansza próbna „Pierścienie”: zamiast 3 podwójnych – 3 rozdzielacze."]}, {"v": "v0.132.5 · 2026-12-30", "items": ["Plansza próbna „Pierścienie”: połowa minowców zamieniona na podwójne (3 minowce + 3 podwójne); koła wyżej – odstęp od górnej krawędzi ramki o połowę mniejszy (wielkość kół bez zmian)."]}, {"v": "v0.132.4 · 2026-12-30", "items": ["Oko cyklonu: bomby kasetowe są rysowane nad myśliwcami – nie chowają się już za eskadrą, widać je od chwili zrzutu.", "Plansza próbna „Pierścienie”: koła ciaśniej (odstęp między nimi o 15% mniejszy)."]}, {"v": "v0.132.3 · 2026-12-30", "items": ["Plansza próbna „Spirala”: bez medyków (zamiast nich zwykłe myśliwce).", "W spiralach snajperzy zaczynają celować dopiero, gdy dotrą na swoje miejsce – nie w czasie wlotu ani dociągania sznura."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
