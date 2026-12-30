@@ -829,7 +829,7 @@ $('bSendI').onclick = async () => {
 // Dane poziomu jak w grze (K2_DATA): { s: wycena, g: [[typ, parametry, myśliwce]] }; myśliwce: kody „litera + cyfra pancerza + S/L”,
 // kolumny eskadry i podkolumny kolumny rozdzielone „|” (pierwszy w kolumnie = przód, najbliżej statku).
 // v0.133.0: kolejność jak w grze – po 9 plansz, przed Bossem 3–5 plansza dodatkowa (101 Pierścienie, 102 Spirala, 103 Podwójna spirala), bossy na 10, 20, 31, 42, 53
-const K2_DROP = [25, 31];   /* v0.134.0–v0.135.0: plansze wycofane z kampanii */
+const K2_DROP = [25, 31, 41];   /* v0.134.0–v0.136.0: plansze wycofane z kampanii */
 const K2_ORD = (() => { const o = []; let p = 0; for (let b = 1; b <= 5; b++) { for (let i = 0; i < 9; i++) { ++p; if (!K2_DROP.includes(p)) o.push({ p }); } if (b >= 3) o.push({ x: 98 + b }); o.push({ boss: b }); } return o; })();
 const K2_XNAME = { 101: 'Pierścienie', 102: 'Spirala', 103: 'Podwójna spirala' };
 const k2GameLv = p => K2_ORD.findIndex(e => e.p === p) + 1;
@@ -857,7 +857,7 @@ const k2Lv = n => k2Data.levels[n] || k2Base(n);
 // v0.121.0: ocena botem – klucz = poziom gry (1–50); wynik nieaktualny po zmianie planszy albo przy innych ulepszeniach
 let k2B = 0;   // v0.123.1: wybrany boss (poziom gry 11, 22 …), 0 – plansza
 const k2Cur = () => k2B || k2GameLv(N);
-const K2B_LAST = 51, k2BotOf = gl => (k2Data.bot || {})[gl];
+const K2B_LAST = 50, k2BotOf = gl => (k2Data.bot || {})[gl];
 const k2Sig = gl => k2E(gl).boss ? 'boss' : k2E(gl).x ? 'x' + k2E(gl).x : JSON.stringify((k2Lv(k2E(gl).p) || {}).g || null);
 const k2Fresh = gl => { const s = k2BotOf(gl); return !!(s && s.sig === k2Sig(gl) && fresh(s)); };
 function k2Push() { const G = GW.__galaxy; G.setUpgrades(UPGSEL); G.infMode = false; try { GW.localStorage.setItem(K2_LS, JSON.stringify(k2Data)); } catch (e) { } }
