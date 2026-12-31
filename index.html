@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.143.1',
+  version: 'v0.143.2',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -5647,7 +5647,7 @@ function flingStep(dt) {
 function menuReset() { menu.open = null; menu.sub = null; menu.sub2 = null; menu.page = null; menu.scroll = 0; menu.pos = {}; menu.ms = menu.msT = 0; }
 const MENU_RING = () => { const R = L.fw * 0.27, cy = L.fy + CFG.menuRingTop + R * Math.cos(CFG.menuRingTiltDeg * Math.PI / 180) + L.fw * 0.085; return { cx: L.fx + L.fw / 2, cy, R, s: L.fw * 0.085 }; };   // v0.64.0: okrąg typów myśliwców nad menu
 const menuArea = () => { const G = MENU_RING(); return { top: G.cy + G.R * Math.cos(CFG.menuRingTiltDeg * Math.PI / 180) + G.s * 1.4 + 50, bottom: L.fy + L.fh - 40 }; };   // v0.64.4: pod spłaszczonym okręgiem   // v0.64.0: menu pod okręgiem, przewijane gdy się nie mieści
-const MENU_TYPES = ['normal', 'gunner', 'bonus', 'twin', 'cluster', 'split', 'shield'];   // v0.64.11: zielony statek i dwójkowy zamienione; bez ukośnika
+const MENU_TYPES = ['normal', 'gunner', 'miner', 'sniper', 'cluster', 'split', 'shield'];   // v0.64.11: zielony statek i dwójkowy zamienione; bez ukośnika; v0.143.2: Trening – Minowiec (zamiast zielonego), Wyniki – Snajper (zamiast dwójkowego)
 // v0.65.0: każdy myśliwiec niesie pozycję menu; okrąg kręci się palcem (przeciąganie w lewo/prawo), po puszczeniu wytraca prędkość i staje na pozycji
 const MENU_KEYS = ['graj', 'premium', 'trening', 'wyniki', 'stats', 'settings', 'about'];
 const MENU_LABEL = {}; for (const key of MENU_KEYS) Object.defineProperty(MENU_LABEL, key, { get: () => Tx('menu.' + key), enumerable: true });   // v0.80.0
@@ -6676,7 +6676,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.143.1 · 2026-12-31", "items": ["Skin 3D: zwykły myśliwiec znów soczyście czerwony – matowy jak dawniej (nowy model wyglądał na metaliczny i bladł)."]}, {"v": "v0.143.0 · 2026-12-31", "items": ["Skin 3D: Snajper jest teraz bryłą 3D (nowy model z Blendera) – wszystkie myśliwce wroga są już w 3D."]}, {"v": "v0.142.0 · 2026-12-31", "items": ["Dane testowe (za zgodą): po każdym poziomie także pomiar płynności – najgorsza klatka, liczba przycięć, jakość Skin 3D i model telefonu – żeby sprawdzić, czy Skin 3D gdzieś zwalnia grę."]}, {"v": "v0.141.0 · 2026-12-31", "items": ["Ukośnik w nowym kształcie: grot z wcięciem, dziobem w dół (w Skin 3D z nowego modelu, w 2D ten sam kształt).", "W przelocie Ukośnik obraca się o 45° w stronę lotu, a po powrocie znów ustawia się dziobem w dół. Kropki pancerza się nie obracają."]}, {"v": "v0.140.0 · 2026-12-31", "items": ["Medyk w nowym wyglądzie: biały, matowy, z czerwonym krzyżem i czerwoną ramką (w Skin 3D z nowego modelu, w 2D – czerwona obwódka).", "Krzyż zostaje przez cały czas; gdy medyk straci cały pancerz, odpada mu czerwona ramka – od tej chwili nie leczy po skosie (jak dotąd po utracie krzyża)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.143.2 · 2026-12-31", "items": ["Menu: przy „Trening” jest teraz Minowiec (zamiast zielonego myśliwca), a przy „Wyniki” – Snajper; kreski do podmenu mają ich kolory."]}, {"v": "v0.143.1 · 2026-12-31", "items": ["Skin 3D: zwykły myśliwiec znów soczyście czerwony – matowy jak dawniej (nowy model wyglądał na metaliczny i bladł)."]}, {"v": "v0.143.0 · 2026-12-31", "items": ["Skin 3D: Snajper jest teraz bryłą 3D (nowy model z Blendera) – wszystkie myśliwce wroga są już w 3D."]}, {"v": "v0.142.0 · 2026-12-31", "items": ["Dane testowe (za zgodą): po każdym poziomie także pomiar płynności – najgorsza klatka, liczba przycięć, jakość Skin 3D i model telefonu – żeby sprawdzić, czy Skin 3D gdzieś zwalnia grę."]}, {"v": "v0.141.0 · 2026-12-31", "items": ["Ukośnik w nowym kształcie: grot z wcięciem, dziobem w dół (w Skin 3D z nowego modelu, w 2D ten sam kształt).", "W przelocie Ukośnik obraca się o 45° w stronę lotu, a po powrocie znów ustawia się dziobem w dół. Kropki pancerza się nie obracają."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
