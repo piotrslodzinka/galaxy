@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.141.0',
+  version: 'v0.142.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -3703,7 +3703,7 @@ const R3 = (() => {
     return renderGL(items, bx, by, bw, bh, into);
   }
   function renderGL(items, bx, by, bw, bh, into) {
-    STAT.gl++;
+    STAT.gl++; STAT.all++;
     const X2 = into || ctx, zd = 4 * (bw + bh);            // v0.63.1: głębia liczona z całego pola (nie z przyciętego obszaru) – inaczej lecący „znikali”
     if (!into) {      // v0.63.0: tylko obszar zajęty przez bryły (mniej pikseli); v0.113.0: także rozsypanie (zasięg lotu kawałków)
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -3771,7 +3771,7 @@ const R3 = (() => {
   // v0.63.0: gotowe obrazki brył stojących w szyku – render 3D raz, potem tylko kopiowanie (światło stałe, rzut prostokątny)
   const SPR = new Map();
   let SHADE_C = null;
-  const STAT = { gl: 0, glF: 0, frames: 0, t: 0 };                 // v0.113.0: ile razy na klatkę liczone jest 3D (licznik w pasku)
+  const STAT = { gl: 0, glF: 0, frames: 0, t: 0, all: 0 };                 // v0.113.0: ile razy na klatkę liczone jest 3D (licznik w pasku)
   const sget = key => { const S = SPR.get(key); if (S) { SPR.delete(key); SPR.set(key, S); } return S; };   // najdawniej użyte – na początku
   const sput = (key, S) => { SPR.set(key, S); if (SPR.size > CFG.skin3dSpriteCap) { let n = 40; for (const k0 of SPR.keys()) { SPR.delete(k0); if (--n <= 0) break; } } };
   // v0.113.0: jedna bryła z obrazka; kąty zaokrąglone (przechył: co 2° przy małych, co 6° przy dużych; obrót co 5°; pochylenie co ~1,7°)
@@ -3819,7 +3819,7 @@ const R3 = (() => {
     if (a < 1) ctx.restore();
   }
   return { render, sprite, proj, clear: () => SPR.clear(), ok: () => { if (ok === null) init(); return ok; },
-    get stat() { return { gl: STAT.glF, spr: SPR.size }; }, tick(dt) { STAT.frames++; STAT.t += dt; if (STAT.t >= 1) { STAT.glF = STAT.gl / STAT.frames; STAT.gl = 0; STAT.frames = 0; STAT.t = 0; } } };   // v0.113.0
+    get stat() { return { gl: STAT.glF, spr: SPR.size }; }, get glAll() { return STAT.all; }, glInfo() { try { if (ok === null) init(); if (!gl) return ''; const e = gl.getExtension('WEBGL_debug_renderer_info'); return String(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).slice(0, 80); } catch (e) { return ''; } }, tick(dt) { STAT.frames++; STAT.t += dt; if (STAT.t >= 1) { STAT.glF = STAT.gl / STAT.frames; STAT.gl = 0; STAT.frames = 0; STAT.t = 0; } } };   // v0.113.0
 })();
 // v0.63.0: płynność – średni czas klatki; przy spóźnieniach rozdzielczość 3D maleje, przy płynnej grze wraca
 const R3Q = { q: 1, acc: 0, n: 0, t: 0, fps: 60, upT: 0,
@@ -6676,7 +6676,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.141.0 · 2026-12-31", "items": ["Ukośnik w nowym kształcie: grot z wcięciem, dziobem w dół (w Skin 3D z nowego modelu, w 2D ten sam kształt).", "W przelocie Ukośnik obraca się o 45° w stronę lotu, a po powrocie znów ustawia się dziobem w dół. Kropki pancerza się nie obracają."]}, {"v": "v0.140.0 · 2026-12-31", "items": ["Medyk w nowym wyglądzie: biały, matowy, z czerwonym krzyżem i czerwoną ramką (w Skin 3D z nowego modelu, w 2D – czerwona obwódka).", "Krzyż zostaje przez cały czas; gdy medyk straci cały pancerz, odpada mu czerwona ramka – od tej chwili nie leczy po skosie (jak dotąd po utracie krzyża)."]}, {"v": "v0.139.3 · 2026-12-31", "items": ["Skin 3D: Minowiec bez czerwonego rdzenia – otwór w kadłubie jest pusty, jak w 2D."]}, {"v": "v0.139.2 · 2026-12-31", "items": ["Skin 3D: poprawione modele zwykłego myśliwca (wyższy grzbiet) i Ukośnika (niższy grzbiet)."]}, {"v": "v0.139.1 · 2026-12-31", "items": ["Skin 3D: Minowiec jest teraz bryłą 3D (nowy model z Blendera) – kadłub w kolorze Minowca, w otworze czerwony rdzeń."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.142.0 · 2026-12-31", "items": ["Dane testowe (za zgodą): po każdym poziomie także pomiar płynności – najgorsza klatka, liczba przycięć, jakość Skin 3D i model telefonu – żeby sprawdzić, czy Skin 3D gdzieś zwalnia grę."]}, {"v": "v0.141.0 · 2026-12-31", "items": ["Ukośnik w nowym kształcie: grot z wcięciem, dziobem w dół (w Skin 3D z nowego modelu, w 2D ten sam kształt).", "W przelocie Ukośnik obraca się o 45° w stronę lotu, a po powrocie znów ustawia się dziobem w dół. Kropki pancerza się nie obracają."]}, {"v": "v0.140.0 · 2026-12-31", "items": ["Medyk w nowym wyglądzie: biały, matowy, z czerwonym krzyżem i czerwoną ramką (w Skin 3D z nowego modelu, w 2D – czerwona obwódka).", "Krzyż zostaje przez cały czas; gdy medyk straci cały pancerz, odpada mu czerwona ramka – od tej chwili nie leczy po skosie (jak dotąd po utracie krzyża)."]}, {"v": "v0.139.3 · 2026-12-31", "items": ["Skin 3D: Minowiec bez czerwonego rdzenia – otwór w kadłubie jest pusty, jak w 2D."]}, {"v": "v0.139.2 · 2026-12-31", "items": ["Skin 3D: poprawione modele zwykłego myśliwca (wyższy grzbiet) i Ukośnika (niższy grzbiet)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -6854,6 +6854,7 @@ function teleRec(outcome) {
     ships0: T.ships0, ships1: (g.reserve || 0) + (g.player && (g.player.state === 'alive' || g.player.state === 'arriving') ? 1 : 0),        // v0.45.1: zapas statków na starcie / końcu
     shots: T.shots, hits: T.hits, acc: T.shots ? Math.round(100 * T.hits / T.shots) : null,             // celność gracza
     fps: T.rt > 0 ? Math.round(T.frames / T.rt) : null,                                                // płynność
+    perf: T.pf && T.pf.n ? { sk: T.pf.sk > T.pf.n / 2 ? 1 : 0, worst: Math.round(T.pf.w), h33: T.pf.h33, h50: T.pf.h50, h100: T.pf.h100, q: Math.round(100 * T.pf.q / T.pf.n), gl: Math.round(100 * (R3.glAll - T.pf.gl0) / T.pf.n) / 100, spr: R3.stat.spr, dev: TELE_DEV } : null,   // v0.142.0: Skin 3D (1/0), najgorsza klatka [ms], klatki dłuższe niż 33/50/100 ms (pierwsze 30 klatek pominięte), średnia jakość 3D [%], liczenia 3D na klatkę, zapamiętane kadry, urządzenie
     bossWave: B ? B.calls || 0 : null, bossHp: B ? Math.round(100 * Math.max(0, B.hp) / B.maxHp) : null, // postęp na bossie
     hints: T.hints.slice(0, 20), hintsOn: settings.hints !== false, os: TELE_OS,
     premium: PREM_KEYS.filter(k => premium[k]).join(',') || 'brak' };   // v0.49.0: włączone opcje premium
@@ -7071,6 +7072,7 @@ const FB = (() => {
     _enc: encF, _dec: decF,
   };
 })();
+const TELE_DEV = (() => { const u = navigator.userAgent || '', m = u.match(/Android [\d.]+; ([^;)]+)/); let gpu = ''; try { gpu = R3.glInfo(); } catch (e) { } return { model: m ? m[1].trim().slice(0, 40) : '', gpu, dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100, cores: navigator.hardwareConcurrency || 0, mem: navigator.deviceMemory || 0 }; })();   // v0.142.0: model telefonu, układ graficzny, gęstość ekranu, rdzenie, pamięć (GB)
 const TELE_OS = (() => { const u = navigator.userAgent || ''; return /Android/i.test(u) ? 'android' : /iPhone|iPad|iPod/i.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'ios' : 'desktop'; })();
 // v0.45.1: porzucenie – karta/aplikacja schowana w trakcie poziomu: wpis „abandon” (raz na poziom; jeśli gracz wróci i skończy, przyjdzie też zwykły wpis)
 document.addEventListener('visibilitychange', () => {
@@ -9331,7 +9333,9 @@ function frame(now) {
   if (g) g.realDt = dt;
   R3Q.tick((now - last0) / 1000); R3.tick((now - last0) / 1000);   // v0.63.0; v0.113.0: licznik 3D
   flingStep((now - last0) / 1000);                        // v0.68.2: rozpęd list
-  if (state === 'playing' && !paused && !hint && g && g.tl && !g.tl.sent) { g.tl.frames++; g.tl.rt += (now - last0) / 1000; }   // v0.45.1: średnie FPS poziomu
+  if (state === 'playing' && !paused && !hint && g && g.tl && !g.tl.sent) { g.tl.frames++; g.tl.rt += (now - last0) / 1000;   // v0.45.1: średnie FPS poziomu
+    const T = g.tl, ms = now - last0, P = T.pf ||= { w: 0, h33: 0, h50: 0, h100: 0, q: 0, gl0: R3.glAll, n: 0, sk: 0 };   // v0.142.0 (decyzja 487): pomiar płynności – najgorsza klatka, przycięcia, jakość i liczenie 3D
+    P.n++; if (T.frames > 30) { P.w = Math.max(P.w, ms); if (ms > 33) P.h33++; if (ms > 50) P.h50++; if (ms > 100) P.h100++; } P.q += R3Q.q; if (skin3d()) P.sk++; }
   if (state === 'loading') { loadT += dt; if (loadProgress(loadT) >= 1) { state = 'start'; startFadeT = 0; introStart(); INTRO.after = () => { if (TELE.undecided || !TELE.nick) openConsent(false); else nickCheckStart(); }; } }
   else if (INTRO.t !== null) { const was = introOn(); introStep(dt); if (was && !introOn() && INTRO.after) { INTRO.after(); INTRO.after = null; } }   // v0.40.0: ekran ładowania; v0.45.0: potem zgoda na dane testowe
   else if (startFadeT > 0) startFadeT = Math.max(0, startFadeT - dt);
