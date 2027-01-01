@@ -949,6 +949,7 @@ function renderK2() {
     h += `<div class="row" style="margin-bottom:6px"><b>${gi + 1}. ${K2_KIND[k]}</b><span class="muted small">${cols.flat().length} myśl. · ${k2GroupScore(G).toFixed(1).replace('.', ',')} pkt</span><span class="sp"></span>`;
     h += `${k2Sel('sz', z, [['S', 'wielkość S'], ['M', 'wielkość M'], ['L', 'wielkość L']])}<button data-a="up" title="Wyżej na liście"${gi ? '' : ' disabled'}>↑</button><button data-a="down" title="Niżej na liście"${gi < L.g.length - 1 ? '' : ' disabled'}>↓</button><button data-a="del" class="danger" title="Usuń grupę">✕</button></div>`;
     h += `<div class="row" style="margin-bottom:8px">${k2Params(G, gi)}</div>`;
+    if (k === 'R' || k === 'K') { const T = G[3]; h += `<div class="row small" style="margin-bottom:8px"><label><input type="checkbox" data-k="tOn"${T ? ' checked' : ''}> wlot z opóźnieniem</label>${T ? `<label>po <input type="number" data-k="tAt" min="0" max="120" step="1" value="${T.at}" style="width:56px"> s</label><label>albo po zestrzeleniu <input type="number" data-k="tPct" min="0" max="100" step="5" value="${Math.round(T.pct * 100)}" style="width:56px"> % myśliwców z grup startowych</label><span class="muted">(co pierwsze; czas od chwili, gdy statek może strzelać)</span>` : ''}</div>`; }   // v0.153.1: wlot z opóźnieniem (decyzja 513)
     if (k === 'C' || k === 'R') {
       h += `<div class="row" style="gap:2px">${cols.flat().map((c, i) => `<span class="iunit k2u" style="position:static" data-i="${i}" title="${esc(U[k2Parse(c).t].name)}">${k2Icon(c)}</span>`).join('')}<button data-a="addu" title="Dodaj myśliwiec">+</button><button data-a="delu" title="Usuń ostatni"${cols.flat().length > 1 ? '' : ' disabled'}>−</button></div>`;
       if (k === 'R') h += '<div class="muted small">od lewej: pierwszy wjeżdżający … ostatni</div>';
@@ -974,6 +975,9 @@ function k2Changed() { k2Data.levels[N].s = +k2Score(k2Data.levels[N]).toFixed(1
 function k2SetParam(gi, key, v) {
   const L = k2Edit(), G = L.g[gi], cols = k2Cols(G[2]);
   if (key === 'sz') { G[2] = cols.map(c => c.map(x => { const q = k2Parse(x); q.z = v; return k2Code(q); }).join(' ')).join('|'); return k2Changed(); }
+  if (key === 'tOn') { if (+v) G[3] = { at: 15, pct: 0.5 }; else G.length = 3; return k2Changed(); }   // v0.153.1
+  if (key === 'tAt') { G[3].at = Math.max(0, +v || 0); return k2Changed(); }
+  if (key === 'tPct') { G[3].pct = Math.min(1, Math.max(0, (+v || 0) / 100)); return k2Changed(); }
   const idx = +key.slice(1); G[1][idx] = +v; k2Changed();
 }
 function k2Act(gi, a) {
