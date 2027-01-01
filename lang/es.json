@@ -258,7 +258,7 @@
   "nick.playSend": "Jugar y enviar datos de prueba",
   "nick.cancel": "Cancelar",
   "nick.playNoSend": "Jugar sin datos de prueba",
-  "nick.changeLater": "Puedes cambiar de opinión en Ajustes.",
+  "nick.changeLater": "Puedes cambiar el envío de datos de prueba más tarde en Ajustes.",
   "set.title": "Ajustes",
   "set.axis": "Mostrar eje de la nave",
   "set.axisD": "línea fina sobre la nave",
@@ -996,5 +996,13 @@
   "idle.move": "¡MUÉVETE!",
   "fury.title": "FURIA",
   "fury.sub": "los enemigos restantes atacan",
-  "set.voice": "Avisos de voz"
+  "set.voice": "Avisos de voz",
+  "tr.fly": "Columnas y filas",
+  "wel.sub": "Elige un apodo: con él aparecerás en los rankings mundiales.",
+  "wel.data": "También puedes ayudarnos a pulir el juego: con tu permiso, el juego enviará el desarrollo de cada nivel (tiempo, naves perdidas, equipo, puntuación) – solo lo ve el equipo del juego.",
+  "wel.helloNick": "¡Bienvenido, {n}!",
+  "wel.bonus": "Para empezar te regalamos {n} puntos",
+  "wel.daily": "Cada día que abras el juego te daremos {n} puntos.",
+  "wel.fun": "¡Diviértete!",
+  "wel.tap": "Toca para empezar"
 }

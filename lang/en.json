@@ -258,7 +258,7 @@
   "nick.playSend": "Play and send test data",
   "nick.cancel": "Cancel",
   "nick.playNoSend": "Play without test data",
-  "nick.changeLater": "You can change your mind in Settings.",
+  "nick.changeLater": "You can change test data sharing later in Settings.",
   "set.title": "Settings",
   "set.axis": "Show ship axis",
   "set.axisD": "thin line above the ship",
@@ -996,5 +996,13 @@
   "idle.move": "MOVE!",
   "fury.title": "FURY",
   "fury.sub": "remaining enemies attack",
-  "set.voice": "Voice announcements"
+  "set.voice": "Voice announcements",
+  "tr.fly": "Columns & rows",
+  "wel.sub": "Pick a nickname – it will represent you in the world rankings.",
+  "wel.data": "You can also help us polish the game: with your consent, the game sends the course of each level (time, ships lost, equipment, score) – only the game team can see it.",
+  "wel.helloNick": "Welcome, {n}!",
+  "wel.bonus": "Here's {n} points to get you started",
+  "wel.daily": "Every day you open the game, we'll add {n} points.",
+  "wel.fun": "Have fun!",
+  "wel.tap": "Tap to start"
 }

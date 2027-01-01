@@ -258,7 +258,7 @@
   "nick.playSend": "Spielen und Testdaten senden",
   "nick.cancel": "Abbrechen",
   "nick.playNoSend": "Ohne Testdaten spielen",
-  "nick.changeLater": "Du kannst das in den Einstellungen ändern.",
+  "nick.changeLater": "Das Senden von Testdaten kannst du später in den Einstellungen ändern.",
   "set.title": "Einstellungen",
   "set.axis": "Schiffsachse zeigen",
   "set.axisD": "dünne Linie über dem Schiff",
@@ -996,5 +996,13 @@
   "idle.move": "BEWEG DICH!",
   "fury.title": "RASEREI",
   "fury.sub": "die übrigen Gegner greifen an",
-  "set.voice": "Sprachansagen"
+  "set.voice": "Sprachansagen",
+  "tr.fly": "Kolonnen & Reihen",
+  "wel.sub": "Wähle einen Namen – unter ihm erscheinst du in den Weltranglisten.",
+  "wel.data": "Du kannst uns auch helfen, das Spiel zu verbessern: Mit deiner Zustimmung sendet das Spiel den Verlauf jedes Levels (Zeit, verlorene Schiffe, Ausrüstung, Punkte) – nur das Spielteam sieht ihn.",
+  "wel.helloNick": "Willkommen, {n}!",
+  "wel.bonus": "Zum Start schenken wir dir {n} Punkte",
+  "wel.daily": "Jeden Tag, an dem du das Spiel öffnest, bekommst du {n} Punkte.",
+  "wel.fun": "Viel Spaß!",
+  "wel.tap": "Tippen zum Starten"
 }

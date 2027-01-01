@@ -260,7 +260,7 @@
   "nick.playSend": "Gram i wysyłam dane testowe",
   "nick.cancel": "Anuluj",
   "nick.playNoSend": "Gram bez danych testowych",
-  "nick.changeLater": "Zdanie zmienisz w Ustawieniach.",
+  "nick.changeLater": "Zgodę na wysyłanie danych testowych zmienisz w Ustawieniach.",
   "set.title": "Ustawienia",
   "set.axis": "Pokaż oś statku",
   "set.axisD": "cienka linia nad statkiem",
@@ -1000,5 +1000,13 @@
   "idle.move": "RUSZ SIĘ",
   "fury.title": "FURIA",
   "fury.sub": "pozostali wrogowie atakują",
-  "set.voice": "Komunikaty głosowe"
+  "set.voice": "Komunikaty głosowe",
+  "tr.fly": "Kolumny i rzędy",
+  "wel.sub": "Wybierz nick – pod nim trafisz do rankingów świata.",
+  "wel.data": "Możesz pomóc dopracować grę: za Twoją zgodą gra wyśle przebieg każdego poziomu (czas, utracone statki, wyposażenie, wynik) – widzi go tylko zespół gry.",
+  "wel.helloNick": "Witaj, {n}!",
+  "wel.bonus": "Na start przyznajemy Ci {n} punktów",
+  "wel.daily": "Codziennie za wejście do gry dodamy Ci {n} punktów.",
+  "wel.fun": "Dobrej zabawy!",
+  "wel.tap": "Dotknij, aby zacząć"
 }

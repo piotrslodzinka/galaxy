@@ -258,7 +258,7 @@
   "nick.playSend": "Jouer et envoyer les données de test",
   "nick.cancel": "Annuler",
   "nick.playNoSend": "Jouer sans données de test",
-  "nick.changeLater": "Tu peux changer d'avis dans les Réglages.",
+  "nick.changeLater": "Tu pourras modifier l'envoi des données de test plus tard dans les Réglages.",
   "set.title": "Réglages",
   "set.axis": "Afficher l'axe du vaisseau",
   "set.axisD": "fine ligne au-dessus du vaisseau",
@@ -996,5 +996,13 @@
   "idle.move": "BOUGE !",
   "fury.title": "FUREUR",
   "fury.sub": "les ennemis restants attaquent",
-  "set.voice": "Annonces vocales"
+  "set.voice": "Annonces vocales",
+  "tr.fly": "Colonnes et rangées",
+  "wel.sub": "Choisis un pseudo – il te représentera dans les classements mondiaux.",
+  "wel.data": "Tu peux aussi nous aider à peaufiner le jeu : avec ton accord, le jeu envoie le déroulement de chaque niveau (temps, vaisseaux perdus, équipement, score) – seule l'équipe du jeu le voit.",
+  "wel.helloNick": "Bienvenue, {n} !",
+  "wel.bonus": "Pour commencer, on t’offre {n} points",
+  "wel.daily": "Chaque jour où tu ouvres le jeu, on t’ajoute {n} points.",
+  "wel.fun": "Amuse-toi bien !",
+  "wel.tap": "Touche pour commencer"
 }
