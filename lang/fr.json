@@ -1004,5 +1004,6 @@
   "wel.bonus": "Pour commencer, on t’offre {n} points",
   "wel.daily": "Chaque jour où tu ouvres le jeu, on t’ajoute {n} points.",
   "wel.fun": "Amuse-toi bien !",
-  "wel.tap": "Touche pour commencer"
+  "wel.tap": "Touche pour commencer",
+  "dl.costLater": "Les points ne sont débités qu’après le niveau {n}."
 }

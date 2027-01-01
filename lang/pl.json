@@ -1008,5 +1008,6 @@
   "wel.bonus": "Na start przyznajemy Ci {n} punktów",
   "wel.daily": "Codziennie za wejście do gry dodamy Ci {n} punktów.",
   "wel.fun": "Dobrej zabawy!",
-  "wel.tap": "Dotknij, aby zacząć"
+  "wel.tap": "Dotknij, aby zacząć",
+  "dl.costLater": "Punkty pobierzemy dopiero po ukończeniu poziomu {n}."
 }

@@ -1004,5 +1004,6 @@
   "wel.bonus": "Here's {n} points to get you started",
   "wel.daily": "Every day you open the game, we'll add {n} points.",
   "wel.fun": "Have fun!",
-  "wel.tap": "Tap to start"
+  "wel.tap": "Tap to start",
+  "dl.costLater": "Points are only taken once you complete level {n}."
 }
