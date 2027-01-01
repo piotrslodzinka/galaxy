@@ -1042,5 +1042,13 @@
   "add.sub": "before level {n}",
   "add.ok": "CONFIRM",
   "add.skip": "No extras",
-  "add.btn": "Extras"
+  "add.btn": "Extras",
+  "bd.findT": "Find a player or place",
+  "bd.findPh": "nickname or place number",
+  "bd.findGo": "Search",
+  "bd.findCancel": "Cancel",
+  "bd.findWait": "Searching…",
+  "bd.findNo": "No player named “{n}”",
+  "bd.findNoHere": "{n} has no score in this ranking",
+  "bd.findFar": "The list has {n} places – showing the last one"
 }

@@ -1042,5 +1042,13 @@
   "add.sub": "vor Level {n}",
   "add.ok": "BESTÄTIGEN",
   "add.skip": "Ohne Extras",
-  "add.btn": "Extras"
+  "add.btn": "Extras",
+  "bd.findT": "Spieler oder Platz suchen",
+  "bd.findPh": "Nickname oder Platznummer",
+  "bd.findGo": "Suchen",
+  "bd.findCancel": "Abbrechen",
+  "bd.findWait": "Suche…",
+  "bd.findNo": "Kein Spieler mit dem Nick „{n}“",
+  "bd.findNoHere": "{n} hat kein Ergebnis in dieser Rangliste",
+  "bd.findFar": "Die Liste hat {n} Plätze – zeige den letzten"
 }

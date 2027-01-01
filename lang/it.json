@@ -1042,5 +1042,13 @@
   "add.sub": "prima del livello {n}",
   "add.ok": "CONFERMA",
   "add.skip": "Senza extra",
-  "add.btn": "Extra"
+  "add.btn": "Extra",
+  "bd.findT": "Cerca giocatore o posizione",
+  "bd.findPh": "nickname o numero di posizione",
+  "bd.findGo": "Cerca",
+  "bd.findCancel": "Annulla",
+  "bd.findWait": "Cerco…",
+  "bd.findNo": "Nessun giocatore «{n}»",
+  "bd.findNoHere": "{n} non ha risultati in questa classifica",
+  "bd.findFar": "La lista ha {n} posizioni – mostro l’ultima"
 }

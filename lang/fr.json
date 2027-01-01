@@ -1042,5 +1042,13 @@
   "add.sub": "avant le niveau {n}",
   "add.ok": "CONFIRMER",
   "add.skip": "Sans extras",
-  "add.btn": "Extras"
+  "add.btn": "Extras",
+  "bd.findT": "Chercher un joueur ou une place",
+  "bd.findPh": "pseudo ou numéro de place",
+  "bd.findGo": "Chercher",
+  "bd.findCancel": "Annuler",
+  "bd.findWait": "Recherche…",
+  "bd.findNo": "Aucun joueur nommé « {n} »",
+  "bd.findNoHere": "{n} n’a pas de score dans ce classement",
+  "bd.findFar": "La liste a {n} places – voici la dernière"
 }
