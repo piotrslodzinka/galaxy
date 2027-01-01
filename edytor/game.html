@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.152.3', menuSeq: [0.2, 0.6, 0.5, 2.5],   // v0.152.3: wejście menu – opóźnienie karty zadania, jej wjazd, wjazd premii dziennej, przerwa do nazwy utworu (s)
+  version: 'v0.152.4', menuSeq: [0.2, 0.6, 0.5, 2.5],   // v0.152.3: wejście menu – opóźnienie karty zadania, jej wjazd, wjazd premii dziennej, przerwa do nazwy utworu (s)
    playerHold: 3, playerSlide: 0.5, playerOutT: 0.8, playerInT: 1.2,   // v0.152.1: odtwarzacz w menu – ikony zostają po zmianie (s), wjazd/odjazd ikon (s), wyciszenie starego i wejście nowego utworu (s)
    feeLevel: 5,   // v0.152.0: nowa gra w kampanii – opłata pobierana po ukończeniu tego poziomu
    trackToast: [0.7, 5, 0.6],   // v0.151.0: nazwa utworu w menu – wjazd, postój, odjazd (s)
@@ -4323,11 +4323,12 @@ const SFX = (() => {
   let menuIdx = Math.max(0, MENU_LIST.indexOf(MENU_TRACK)), userPause = false, swDir = 0, swIdx = -1;
   function menuSwitch(dir) {
     if (!menuA || !menuPlaying) return; swIdx = ((swIdx >= 0 ? swIdx : menuIdx) + dir + MENU_LIST.length) % MENU_LIST.length; swDir = dir; userPause = false;
+    const nm = trackName(MENU_LIST[swIdx]);   /* v0.152.4: nazwa przed zamianą (po zamianie swIdx = -1 – był „Undefined”) */
     if (menuA.paused) { menuK = 0; swapNow(); }
-    const now = performance.now(); if (trackToast) { trackToast.name = trackName(MENU_LIST[swIdx]); trackToast.iconsOut = now + CFG.playerHold * 1000; trackToast.t0 = trackToast.iconsOut + CFG.playerSlide * 1000; }
+    const now = performance.now(); if (trackToast) { trackToast.name = nm; trackToast.iconsOut = now + CFG.playerHold * 1000; trackToast.t0 = trackToast.iconsOut + CFG.playerSlide * 1000; }
   }
-  function swapNow() { menuIdx = swIdx; swIdx = -1; swDir = 0; menuA.src = MENU_LIST[menuIdx]; try { menuA.currentTime = 0; } catch (e) { } const pr = menuA.play(); if (pr && pr.catch) pr.catch(() => { }); }
-  function menuToggle() { if (!menuA || !menuPlaying) return; userPause = !userPause; if (userPause) menuA.pause(); else { const pr = menuA.play(); if (pr && pr.catch) pr.catch(() => { }); } }
+  function swapNow(noPlay) { if (swIdx < 0) return; menuIdx = swIdx; swIdx = -1; swDir = 0; menuA.src = MENU_LIST[menuIdx]; try { menuA.currentTime = 0; } catch (e) { } if (noPlay) return; const pr = menuA.play(); if (pr && pr.catch) pr.catch(() => { }); }
+  function menuToggle() { if (!menuA || !menuPlaying) return; userPause = !userPause; if (userPause) { if (swDir) { swapNow(true); menuK = 0; } menuA.pause(); } else { menuK = Math.min(menuK, 0.05); const pr = menuA.play(); if (pr && pr.catch) pr.catch(() => { }); } }
 
   function play(id) {
     if (muted || !sfxOn || !ac || ac.state !== 'running') return;
@@ -6797,7 +6798,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.152.3 · 2027-01-01", "items": ["Wejście do menu: karta „Zadanie dnia” płynnie wjeżdża z lewej, po niej informacja o premii dziennej (też z lewej), a 2,5 s później nazwa grającego utworu."]}, {"v": "v0.152.2 · 2027-01-01", "items": ["Menu: informacja „Za wejście do gry +10” (i „Zadanie dnia +10”) pojawia się tuż nad kartą zadania dnia – tak samo długo jak dotąd, potem znika."]}, {"v": "v0.152.1 · 2027-01-01", "items": ["Menu: po nazwie utworu na dole ekranu wjeżdżają zielone przyciski odtwarzacza – poprzedni utwór, pauza / odtwarzanie, następny utwór. Lista to wszystkie 11 utworów w kolejności alfabetycznej; pierwszy wybierany jak dotąd.", "Zmiana utworu: obecny cichnie, wchodzi następny; po 3 s przyciski odjeżdżają, wjeżdża nazwa nowego utworu, a po niej znów przyciski."]}, {"v": "v0.152.0 · 2027-01-01", "items": ["Nowa gra w kampanii (Kampania 1 i Oko cyklonu): 10 punktów pobieramy dopiero po ukończeniu poziomu 5 – gdy gra skończy się wcześniej (także po wyjściu z gry), punkty zostają. Informacja o tym jest przy wyborze poziomu trudności."]}, {"v": "v0.151.1 · 2027-01-01", "items": ["Komunikaty głosowe nie przyciszają już muzyki – gra ona cały czas tak samo głośno."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.152.4 · 2027-01-01", "items": ["Odtwarzacz w menu: po zmianie utworu w czasie pauzy pokazywała się nazwa „Undefined” – poprawione. Pauza w trakcie zmiany utworu zatrzymuje już nowy utwór, a po wznowieniu muzyka wchodzi płynnie."]}, {"v": "v0.152.3 · 2027-01-01", "items": ["Wejście do menu: karta „Zadanie dnia” płynnie wjeżdża z lewej, po niej informacja o premii dziennej (też z lewej), a 2,5 s później nazwa grającego utworu."]}, {"v": "v0.152.2 · 2027-01-01", "items": ["Menu: informacja „Za wejście do gry +10” (i „Zadanie dnia +10”) pojawia się tuż nad kartą zadania dnia – tak samo długo jak dotąd, potem znika."]}, {"v": "v0.152.1 · 2027-01-01", "items": ["Menu: po nazwie utworu na dole ekranu wjeżdżają zielone przyciski odtwarzacza – poprzedni utwór, pauza / odtwarzanie, następny utwór. Lista to wszystkie 11 utworów w kolejności alfabetycznej; pierwszy wybierany jak dotąd.", "Zmiana utworu: obecny cichnie, wchodzi następny; po 3 s przyciski odjeżdżają, wjeżdża nazwa nowego utworu, a po niej znów przyciski."]}, {"v": "v0.152.0 · 2027-01-01", "items": ["Nowa gra w kampanii (Kampania 1 i Oko cyklonu): 10 punktów pobieramy dopiero po ukończeniu poziomu 5 – gdy gra skończy się wcześniej (także po wyjściu z gry), punkty zostają. Informacja o tym jest przy wyborze poziomu trudności."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
