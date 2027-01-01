@@ -995,5 +995,6 @@
   "rate.t.bug": "Something broke",
   "idle.move": "MOVE!",
   "fury.title": "FURY",
-  "fury.sub": "remaining enemies attack"
+  "fury.sub": "remaining enemies attack",
+  "set.voice": "Voice announcements"
 }

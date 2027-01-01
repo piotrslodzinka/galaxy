@@ -995,5 +995,6 @@
   "rate.t.bug": "Etwas ging nicht",
   "idle.move": "BEWEG DICH!",
   "fury.title": "RASEREI",
-  "fury.sub": "die übrigen Gegner greifen an"
+  "fury.sub": "die übrigen Gegner greifen an",
+  "set.voice": "Sprachansagen"
 }

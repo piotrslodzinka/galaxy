@@ -999,5 +999,6 @@
   "rate.t.bug": "Coś nie działało",
   "idle.move": "RUSZ SIĘ",
   "fury.title": "FURIA",
-  "fury.sub": "pozostali wrogowie atakują"
+  "fury.sub": "pozostali wrogowie atakują",
+  "set.voice": "Komunikaty głosowe"
 }

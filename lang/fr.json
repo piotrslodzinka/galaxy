@@ -995,5 +995,6 @@
   "rate.t.bug": "Un bug",
   "idle.move": "BOUGE !",
   "fury.title": "FUREUR",
-  "fury.sub": "les ennemis restants attaquent"
+  "fury.sub": "les ennemis restants attaquent",
+  "set.voice": "Annonces vocales"
 }

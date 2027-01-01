@@ -995,5 +995,6 @@
   "rate.t.bug": "Qualcosa non va",
   "idle.move": "MUOVITI!",
   "fury.title": "FURIA",
-  "fury.sub": "i nemici rimasti attaccano"
+  "fury.sub": "i nemici rimasti attaccano",
+  "set.voice": "Annunci vocali"
 }
