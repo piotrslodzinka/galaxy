@@ -69,7 +69,8 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.152.0', feeLevel: 5,   // v0.152.0: nowa gra w kampanii – opłata pobierana po ukończeniu tego poziomu
+  version: 'v0.152.1', playerHold: 3, playerSlide: 0.5, playerOutT: 0.8, playerInT: 1.2,   // v0.152.1: odtwarzacz w menu – ikony zostają po zmianie (s), wjazd/odjazd ikon (s), wyciszenie starego i wejście nowego utworu (s)
+   feeLevel: 5,   // v0.152.0: nowa gra w kampanii – opłata pobierana po ukończeniu tego poziomu
    trackToast: [0.7, 5, 0.6],   // v0.151.0: nazwa utworu w menu – wjazd, postój, odjazd (s)
    welcomeHold: 6,   // v0.150.0: karta bonusu startowego – po tylu sekundach znika sama (albo po dotknięciu)
    k2PassBonus: 10,   // v0.150.0: premia za całą kolumnę / rząd zestrzelone w pierwszym przelocie
@@ -4308,13 +4309,24 @@ const SFX = (() => {
   function applyMusicVol() { const d = duckK; if (bgm) { const v = 0.45 * musicVol * lvlK * gOut * d; if (Math.abs(bgm.volume - v) > 0.001) bgm.volume = v; } if (menuA) { const v = 0.45 * musicVol * menuK * d; if (Math.abs(menuA.volume - v) > 0.001) menuA.volume = v; } }
   function musicTick(dt) {
     if (fadingOut) { gOut = Math.max(0, gOut - dt / CFG.musicOutT); if (gOut <= 0) { fadingOut = false; stopMusic(); gOut = 1; } }
-    if (menuPlaying && menuK < 1) menuK = Math.min(1, menuK + dt / CFG.menuInT);
+    if (menuPlaying && swDir) { menuK = Math.max(0, menuK - dt / CFG.playerOutT); if (menuK <= 0) swapNow(); }   // v0.152.1: zmiana utworu – wyciszenie, potem nowy
+    else if (menuPlaying && menuK < 1) menuK = Math.min(1, menuK + dt / (userPause ? 1e9 : CFG.playerInT));
     applyMusicVol();
   }
   let menuTry = -1e9, trackToast = null;   /* v0.151.0 (decyzja 506): nazwa utworu na dole menu */
   const trackName = src => String(src).split('/').pop().replace(/\.mp3$/, '').split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-  function startMenu() { if (!menuA || menuPlaying || !musicOn) return; const now = performance.now(); if (now - menuTry < 1000) return; menuTry = now; menuPlaying = true; menuA.muted = muted; menuK = playing ? 0 : menuK; applyMusicVol(); const pr = menuA.play(); const ok = () => { if (!muted) trackToast = { name: trackName(MENU_TRACK), t0: null }; }; if (pr && pr.then) pr.then(ok, () => { menuPlaying = false; }); else ok(); }   // v0.151.0: próba od razu po uruchomieniu (bez dotknięcia); przeglądarka może zablokować – ponowna próba co 1 s i po dotknięciu
-  function stopMenu() { if (!menuA) return; menuPlaying = false; menuA.pause(); }
+  function startMenu() { if (!menuA || menuPlaying || !musicOn) return; const now = performance.now(); if (now - menuTry < 1000) return; menuTry = now; menuPlaying = true; menuA.muted = muted; menuK = playing ? 0 : menuK; applyMusicVol(); const pr = menuA.play(); const ok = () => { if (!muted) trackToast = { name: trackName(MENU_LIST[menuIdx]), t0: null }; }; if (pr && pr.then) pr.then(ok, () => { menuPlaying = false; }); else ok(); }   // v0.151.0: próba od razu po uruchomieniu (bez dotknięcia); przeglądarka może zablokować – ponowna próba co 1 s i po dotknięciu
+  function stopMenu() { if (!menuA) return; menuPlaying = false; menuA.pause(); userPause = false; swDir = 0; }
+  /* v0.152.1 (decyzja 509): odtwarzacz w menu – lista wszystkich utworów alfabetycznie, poprzedni / pauza / następny; zmiana: wyciszenie i wejście nowego */
+  const MENU_LIST = [...new Set([...MENU_TRACKS, ...TRACKS])].sort((a, b) => trackName(a).localeCompare(trackName(b)));
+  let menuIdx = Math.max(0, MENU_LIST.indexOf(MENU_TRACK)), userPause = false, swDir = 0, swIdx = -1;
+  function menuSwitch(dir) {
+    if (!menuA || !menuPlaying) return; swIdx = ((swIdx >= 0 ? swIdx : menuIdx) + dir + MENU_LIST.length) % MENU_LIST.length; swDir = dir; userPause = false;
+    if (menuA.paused) { menuK = 0; swapNow(); }
+    const now = performance.now(); if (trackToast) { trackToast.name = trackName(MENU_LIST[swIdx]); trackToast.iconsOut = now + CFG.playerHold * 1000; trackToast.t0 = trackToast.iconsOut + CFG.playerSlide * 1000; }
+  }
+  function swapNow() { menuIdx = swIdx; swIdx = -1; swDir = 0; menuA.src = MENU_LIST[menuIdx]; try { menuA.currentTime = 0; } catch (e) { } const pr = menuA.play(); if (pr && pr.catch) pr.catch(() => { }); }
+  function menuToggle() { if (!menuA || !menuPlaying) return; userPause = !userPause; if (userPause) menuA.pause(); else { const pr = menuA.play(); if (pr && pr.catch) pr.catch(() => { }); } }
 
   function play(id) {
     if (muted || !sfxOn || !ac || ac.state !== 'running') return;
@@ -4351,7 +4363,8 @@ const SFX = (() => {
       if (on === 'menu' && musicOn) startMenu(); else if (on !== 'menu' && menuPlaying) stopMenu();
     },
     newTrack(loop) { setTrack(loop); },
-    get trackToast() { return trackToast; },                              // v0.101.0: nowa gra / po bossie (kampania – w pętli), Nieskończoność – bez pętli, kolejne po kolei
+    get trackToast() { return trackToast; },
+    menuSwitch, menuToggle, get menuPaused() { return userPause; }, get menuOn() { return menuPlaying; },                              // v0.101.0: nowa gra / po bossie (kampania – w pętli), Nieskończoność – bez pętli, kolejne po kolei
     get track() { return cur; },
     voicePick(key, ids) { if (!ids.length) return; const last = ls('galaxy_vlast_' + key, ''); const pool = ids.length > 1 ? ids.filter(x => x !== last) : ids; const id = pool[Math.floor(Math.random() * pool.length)]; lsSet('galaxy_vlast_' + key, id); this.voice(id); },   /* v0.147.0: losowy komunikat z grupy, nie ten sam co ostatnio */
     voice(id) { if (!ac || !VOICE_SRC[id] || !voiceOn || muted) return; if (VQ.includes(id)) return; if (VQ.length >= 3) VQ.shift(); VQ.push(id); vNext(); },   // v0.144.0: komunikat głosowy (kolejka – najwyżej 2 czekające)
@@ -6033,12 +6046,26 @@ function drawSubmenu(i, alpha, grow) {                           // v0.76.0: ga�
 }
 let loginDayC = null;
 const TASK_SLIDE = { off: 0, hide: 0, t: 0 };   /* v0.149.0 (decyzja 501): karta zjeżdża w dół, gdy menu na nią nachodzi; wraca, gdy nad nią jest co najmniej 30% jej wysokości wolnego miejsca */
-function drawTrackToast() {   /* v0.151.0 (decyzja 506): nazwa utworu wjeżdża z lewej na wysokości numeru wersji, stoi CFG.trackToastHold s, odjeżdża w lewo */
-  const T = SFX.trackToast; if (!T) return; if (T.t0 == null) T.t0 = performance.now();   /* czas liczy się od pierwszego pokazania (np. po ekranie ładowania) */
-  const [ti, th, to] = CFG.trackToast, t = (performance.now() - T.t0) / 1000; if (t > ti + th + to) return;
-  ctx.font = `400 ${L.verFont}px ${FONT}`; const w = ctx.measureText(T.name).width, x1 = L.fx + 12, x0 = L.fx - w - 40;
-  const u = t < ti ? 1 - Math.pow(1 - t / ti, 3) : t < ti + th ? 1 : 1 - Math.pow((t - ti - th) / to, 3), x = x0 + (x1 - x0) * u;
-  text(T.name, x, L.fy + L.fh - L.verFont, L.verFont, CFG.colors.bonus, '400', 'left');
+let PLAYER_HIT = null;   /* v0.152.1: pola dotyku ikon odtwarzacza (gdy widoczne) */
+function drawTrackToast() {   /* v0.151.0 (decyzja 506): nazwa utworu wjeżdża z lewej na wysokości numeru wersji, stoi, odjeżdża; v0.152.1 (decyzja 509): potem wjeżdżają ikony odtwarzacza */
+  PLAYER_HIT = null; const T = SFX.trackToast; if (!T) return; const now = performance.now(); if (T.t0 == null) T.t0 = now;   /* czas liczy się od pierwszego pokazania */
+  const [ti, th, to] = CFG.trackToast, t = (now - T.t0) / 1000, y = L.fy + L.fh - L.verFont, x1 = L.fx + 12, sl = CFG.playerSlide;
+  if (t >= 0 && t <= ti + th + to) { ctx.font = `400 ${L.verFont}px ${FONT}`; const w = ctx.measureText(T.name).width, x0 = L.fx - w - 40;
+    const u = t < ti ? 1 - Math.pow(1 - t / ti, 3) : t < ti + th ? 1 : 1 - Math.pow((t - ti - th) / to, 3);
+    text(T.name, x0 + (x1 - x0) * u, y, L.verFont, CFG.colors.bonus, '400', 'left'); }
+  if (!SFX.menuOn) return;
+  let v = 0; const tEnd = ti + th + to;
+  if (t < 0) v = T.iconsOut && now < T.iconsOut ? 1 : T.iconsOut ? Math.max(0, 1 - (now - T.iconsOut) / 1000 / sl) : 0;   // po zmianie – ikony zostają, potem odjeżdżają
+  else if (t > tEnd) v = Math.min(1, (t - tEnd) / sl);
+  if (v <= 0) return; const e = 1 - Math.pow(1 - v, 3), s = L.verFont * 0.62, gap = s * 2.6, W = gap * 2 + s * 2, ox = L.fx - W - 40 + (x1 - (L.fx - W - 40)) * e;
+  const C = CFG.colors.bonus, tri = (x, dir) => { ctx.beginPath(); ctx.moveTo(x - dir * s * 0.5, y - s * 0.6); ctx.lineTo(x + dir * s * 0.5, y); ctx.lineTo(x - dir * s * 0.5, y + s * 0.6); ctx.closePath(); ctx.fill(); };
+  ctx.save(); ctx.fillStyle = C;
+  const cx = [ox + s, ox + s + gap, ox + s + 2 * gap];
+  ctx.fillRect(cx[0] - s * 0.95, y - s * 0.6, s * 0.22, s * 1.2); tri(cx[0] - s * 0.15, -1); tri(cx[0] + s * 0.55, -1);   /* poprzedni */
+  if (SFX.menuPaused) tri(cx[1] + s * 0.1, 1); else { ctx.fillRect(cx[1] - s * 0.42, y - s * 0.6, s * 0.28, s * 1.2); ctx.fillRect(cx[1] + s * 0.14, y - s * 0.6, s * 0.28, s * 1.2); }   /* odtwarzaj / pauza */
+  tri(cx[2] - s * 0.55, 1); tri(cx[2] + s * 0.15, 1); ctx.fillRect(cx[2] + s * 0.73, y - s * 0.6, s * 0.22, s * 1.2);   /* następny */
+  ctx.restore();
+  if (v >= 1) PLAYER_HIT = cx.map((x, k) => ({ k: ['prev', 'play', 'next'][k], x: x - gap / 2, y: y - s * 1.6, w: gap, h: s * 3.2 }));
 }
 function drawTaskCard() {                                        // v0.128.0: karta „Zadanie dnia” na dole menu
   const d = dayNo(); if (loginDayC !== d) { loginDayC = d; dailyLogin(); }   // v0.128.2: premia za wejście – dopiero gdy menu jest widoczne (także nowy dzień przy otwartej grze)
@@ -6764,7 +6791,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.152.0 · 2027-01-01", "items": ["Nowa gra w kampanii (Kampania 1 i Oko cyklonu): 10 punktów pobieramy dopiero po ukończeniu poziomu 5 – gdy gra skończy się wcześniej (także po wyjściu z gry), punkty zostają. Informacja o tym jest przy wyborze poziomu trudności."]}, {"v": "v0.151.1 · 2027-01-01", "items": ["Komunikaty głosowe nie przyciszają już muzyki – gra ona cały czas tak samo głośno."]}, {"v": "v0.151.0 · 2027-01-01", "items": ["Muzyka menu rusza od razu po uruchomieniu gry – już na ekranie ładowania, bez dotykania ekranu (jeśli przeglądarka na to pozwala; w aplikacji na Androida zawsze).", "Nazwa utworu: gdy w menu zaczyna grać muzyka (po uruchomieniu i po powrocie z gry), jej nazwa wjeżdża z lewej na dole ekranu, na wysokości numeru wersji, stoi 5 s i odjeżdża w lewo. W czasie gry nazwy się nie pokazują."]}, {"v": "v0.150.1 · 2027-01-01", "items": ["Osiągnięcia „Przerwany szyk” i „Zatrzymana lawina” oraz zadania dnia z rzędem i kolumną liczą się tak jak premia +10: wystarczy zestrzelić całą grupę, zanim skończy pierwszy przelot przez planszę (dotąd – zanim pierwszy myśliwiec dotrze do brzegu)."]}, {"v": "v0.150.0 · 2027-01-01", "items": ["Wyjście z przegranej gry do menu: muzyka gry płynnie cichnie, a muzyka menu płynnie wchodzi – bez urwania.", "Kampania 2: cała kolumna albo cały rząd zestrzelone w pierwszym przelocie – +10 pkt (napis przy ostatnim zestrzelonym). Punkty dolicza podsumowanie poziomu w nowym wierszu „Kolumny i rzędy” (liczą się do premii poziomu trudności); są też w statystykach w sekcji „Punkty”.", "Pierwsze uruchomienie: nick, język i zgoda na dane testowe od razu na ekranie powitania; potem karta „Na start przyznajemy Ci 200 punktów” z informacją o 10 punktach dziennie; dalej wlatuje menu.", "Premia „Za wejście do gry” (+10) dopiero od kolejnego uruchomienia gry – przy pierwszym jest bonus powitalny.", "Nowy, jaśniejszy tekst pod wyborem zgody: „Zgodę na wysyłanie danych testowych zmienisz w Ustawieniach” (wszystkie języki).", "Komunikaty głosowe przyciszają muzykę tak, jak miały – wcześniej przyciszenie od razu znikało."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.152.1 · 2027-01-01", "items": ["Menu: po nazwie utworu na dole ekranu wjeżdżają zielone przyciski odtwarzacza – poprzedni utwór, pauza / odtwarzanie, następny utwór. Lista to wszystkie 11 utworów w kolejności alfabetycznej; pierwszy wybierany jak dotąd.", "Zmiana utworu: obecny cichnie, wchodzi następny; po 3 s przyciski odjeżdżają, wjeżdża nazwa nowego utworu, a po niej znów przyciski."]}, {"v": "v0.152.0 · 2027-01-01", "items": ["Nowa gra w kampanii (Kampania 1 i Oko cyklonu): 10 punktów pobieramy dopiero po ukończeniu poziomu 5 – gdy gra skończy się wcześniej (także po wyjściu z gry), punkty zostają. Informacja o tym jest przy wyborze poziomu trudności."]}, {"v": "v0.151.1 · 2027-01-01", "items": ["Komunikaty głosowe nie przyciszają już muzyki – gra ona cały czas tak samo głośno."]}, {"v": "v0.151.0 · 2027-01-01", "items": ["Muzyka menu rusza od razu po uruchomieniu gry – już na ekranie ładowania, bez dotykania ekranu (jeśli przeglądarka na to pozwala; w aplikacji na Androida zawsze).", "Nazwa utworu: gdy w menu zaczyna grać muzyka (po uruchomieniu i po powrocie z gry), jej nazwa wjeżdża z lewej na dole ekranu, na wysokości numeru wersji, stoi 5 s i odjeżdża w lewo. W czasie gry nazwy się nie pokazują."]}, {"v": "v0.150.1 · 2027-01-01", "items": ["Osiągnięcia „Przerwany szyk” i „Zatrzymana lawina” oraz zadania dnia z rzędem i kolumną liczą się tak jak premia +10: wystarczy zestrzelić całą grupę, zanim skończy pierwszy przelot przez planszę (dotąd – zanim pierwszy myśliwiec dotrze do brzegu)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -9355,6 +9382,7 @@ canvas.addEventListener('pointerdown', e => {
   if (state === 'start' && dlPick) { dlPickTap(p); pointerDown = false; return; }   // v0.127.1
   if (state === 'start' && tutAsk) { tutAskTap(p); pointerDown = false; return; }   // v0.115.0
   if (consentOpen) { consentTap(p); pointerDown = false; return; }   // v0.45.0
+  if (state === 'start' && PLAYER_HIT && !menu.page && !boardOpen && !statsOpen && !settingsOpen && !achOpen && !trainOpen && !premiumOpen) { const b = PLAYER_HIT.find(r => inRect(p, r)); if (b) { if (b.k === 'play') SFX.menuToggle(); else SFX.menuSwitch(b.k === 'prev' ? -1 : 1); pointerDown = false; return; } }   // v0.152.1: odtwarzacz w menu
   if (WELCOME) { welcomeTap(); pointerDown = false; return; }   // v0.150.0
   if (state === 'start' && hint && hint.menu) { hintTap(p); pointerDown = false; return; }   // v0.49.0
   if (state === 'start' && trainOpen === 'grid') { const fl = Math.abs(trainVel) > 60; trainVel = 0; trainDrag = { p0: p, y0: p.y, s0: trainScroll, moved: fl, ly: p.y, lt: performance.now() }; return; }   // v0.68.1: dotknięcie zatrzymuje rozpęd (bez wyboru poziomu)   // v0.56.0: lista poziomów – przewijanie albo dotknięcie
