@@ -69,7 +69,8 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.148.0',
+  version: 'v0.149.0', boardJumpK: 9, taskSlideT: 0.35, taskFreeFrac: 0.3,   // v0.149.0: karta zadania dnia – czas zjazdu (s) i wolne miejsce potrzebne do powrotu (część wysokości karty)
+  
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -4795,7 +4796,7 @@ function drawFrame() {
     drawGauges(gs);
     if (mir) ctx.restore();
   }
-  if (state === 'start' && !(trainOpen || premiumOpen || boardOpen || statsOpen || settingsOpen || achOpen || menu.page || consentOpen || shop || dlPick || tutAsk || menu.sub || introOn())) drawTaskCard();   // v0.128.0
+  if (state === 'start' && !(trainOpen || premiumOpen || boardOpen || statsOpen || settingsOpen || achOpen || menu.page || consentOpen || shop || dlPick || tutAsk || introOn())) drawTaskCard(); else TASK_SLIDE.off = TASK_SLIDE.hide = 0;   // v0.128.0
   if (state === 'start') { if (!(trainOpen || premiumOpen || boardOpen || statsOpen || settingsOpen || achOpen || menu.page || consentOpen)) text(CFG.version, L.fx + L.fw - 12, L.fy + L.fh - L.verFont, L.verFont, CFG.colors.muted, '600', 'right'); }   // v0.70.1: w menu wyżej, nad dolną krawędzią ekranu
   else text(CFG.version, L.fx + L.fw - 4, L.fy + L.fh + L.bottom / 2, L.bottom * 0.72, CFG.colors.bar, '500', 'right');   // v0.70.2: w grze – tyle, ile mieści pas pod ramką
   if (state === 'playing') text(Tx('hud.fps', { n: Math.round(R3Q.fps) }) + (skin3d() ? ` · 3D ${Math.round(R3Q.q * 100)}% · ${R3.stat.gl.toFixed(1)}/kl. · ${R3.stat.spr}` : ''), L.fx + 4, L.fy + L.fh + L.bottom / 2, L.bottom * 0.72, CFG.colors.bar, '500', 'left');   // v0.63.0: licznik płynności (wersja testowa)
@@ -5997,6 +5998,7 @@ function drawSubmenu(i, alpha, grow) {                           // v0.76.0: ga�
     ctx.setLineDash([10, 9]); ctx.beginPath(); ctx.moveTo(nx, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.arc(nx, y, 6, 0, Math.PI * 2); ctx.fill();
     if (a2 <= 0) continue;
+    if (alpha > 0.3) MENU_LOW = Math.max(MENU_LOW, Math.min(A.bottom, y + 22 + m.sub.length * B.infoH));   /* v0.149.0: najniższy widoczny element menu (dla karty zadania dnia) */
     ctx.globalAlpha = alpha * a2; const ac = col, s2 = m.lvl >= 2 ? 26 : 32;   // v0.78.2: strzałka i węzeł bez podświetlenia – świeci tylko etykieta
     let lx;
     if (m.kids) { ctx.fillStyle = ac; ctx.beginPath(); ctx.arc(ex, y, open ? 9 : 7, 0, Math.PI * 2); ctx.fill(); if (!open) { ctx.lineWidth = 3; ctx.strokeStyle = ac; ctx.beginPath(); ctx.arc(ex, y, 12, 0, Math.PI * 2); ctx.stroke(); } lx = ex + s2 + 16; }   // ma poziom 2 – węzeł zamiast strzałki
@@ -6009,9 +6011,16 @@ function drawSubmenu(i, alpha, grow) {                           // v0.76.0: ga�
   ctx.restore();
 }
 let loginDayC = null;
+const TASK_SLIDE = { off: 0, hide: 0, t: 0 };   /* v0.149.0 (decyzja 501): karta zjeżdża w dół, gdy menu na nią nachodzi; wraca, gdy nad nią jest co najmniej 30% jej wysokości wolnego miejsca */
 function drawTaskCard() {                                        // v0.128.0: karta „Zadanie dnia” na dole menu
   const d = dayNo(); if (loginDayC !== d) { loginDayC = d; dailyLogin(); }   // v0.128.2: premia za wejście – dopiero gdy menu jest widoczne (także nowy dzień przy otwartej grze)
-  const T = taskNow(), goal = TASKS[T.id][1], x = L.fx + 48, w = L.fw - 96, h = 150, y = L.fy + L.fh - L.verFont * 2.4 - h;
+  const T = taskNow(), goal = TASKS[T.id][1], x = L.fx + 48, w = L.fw - 96, h = 150, y0 = L.fy + L.fh - L.verFont * 2.4 - h;
+  { const now = performance.now(), dt = Math.min(0.05, TASK_SLIDE.t ? (now - TASK_SLIDE.t) / 1000 : 0); TASK_SLIDE.t = now;
+    if (MENU_LOW_LAST > y0) TASK_SLIDE.hide = 1; else if (y0 - MENU_LOW_LAST >= CFG.taskFreeFrac * h) TASK_SLIDE.hide = 0;
+    const tg = TASK_SLIDE.hide; TASK_SLIDE.off += clamp(tg - TASK_SLIDE.off, -dt / CFG.taskSlideT, dt / CFG.taskSlideT); }
+  if (TASK_SLIDE.off >= 1) return;
+  const e = TASK_SLIDE.off * TASK_SLIDE.off * (3 - 2 * TASK_SLIDE.off), y = y0 + e * (L.fy + L.fh - y0 + 10);
+  ctx.save(); ctx.beginPath(); ctx.rect(L.fx, L.fy, L.fw, L.fh); ctx.clip(); ctx.globalAlpha = 1 - e * 0.6;
   roundRectPath(x, y, w, h, 24); ctx.fillStyle = 'rgba(13,20,48,0.92)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = SPEC_COL; ctx.stroke();
   text(Tx('task.title'), x + 28, y + 30, 20, SPEC_COL, '800', 'left');
   text(taskText(T), x + 28, y + 68, 32, '#ffffff', '800', 'left', FONT, w - 56);
@@ -6019,8 +6028,11 @@ function drawTaskCard() {                                        // v0.128.0: ka
   const f = T.done ? 1 : Math.min(1, T.v / goal); if (f > 0) { roundRectPath(x + 28, by, Math.max(12, bw * f), 12, 6); ctx.fillStyle = T.done ? CFG.colors.bonus : SPEC_COL; ctx.fill(); }
   text(T.done ? Tx('task.doneLbl') : `${fmtPts(T.v)} / ${fmtPts(goal)}`, x + 28, y + 132, 22, T.done ? CFG.colors.bonus : '#aab3c8', T.done ? '800' : '500', 'left');
   drawSpecAmt('+' + ECON.task, x + w - 28, y + 132, 24);
+  ctx.restore();
 }
+let MENU_LOW = 0, MENU_LOW_LAST = 0;   /* v0.149.0 (decyzja 501): dół najniższego widocznego elementu menu w poprzedniej klatce */
 function drawMenu(now) {
+  MENU_LOW_LAST = MENU_LOW; MENU_LOW = 0;
   if (CFG.menuLinkStyle === 'galaz') {                          // v0.76.0: podmenu-gałęzie dla pozycji w odległości < 1 slotu od czoła
     const dt = Math.min(0.05, menu.last ? (now - menu.last) / 1000 : 0); menu.last = now; ringUpdate(dt);
     menu.appear = introOn() ? 0 : Math.min(1, (menu.appear || 0) + dt / CFG.menuBranch.appearT);
@@ -6283,7 +6295,7 @@ function drawAchToasts() {                                       // v0.97.0: gru
 function drawAchToast(q, i, t, left) {                           // pasek: medal/ranga, nazwa, punkty (i – miejsce w grupie)
   if (t < 0) return;
   const a = Math.min(1, t / 0.25, left / 0.4), w = L.fw - 120, h = 118, x = L.fx + 60, y = L.fy + L.fh * CFG.achToastY + i * (h + 14) - (1 - Math.min(1, t / 0.25)) * 30;
-  ctx.save(); ctx.globalAlpha = Math.max(0, a); roundRectPath(x, y, w, h, 22); ctx.fillStyle = 'rgba(11,16,32,0.94)'; ctx.fill();
+  ctx.save(); ctx.globalAlpha = Math.max(0, a); roundRectPath(x, y, w, h, 22); if (q.msg) { ctx.fillStyle = 'rgba(11,16,32,0.94)'; ctx.fill(); }   /* v0.149.0 (decyzja 501): osiągnięcia i awans – przezroczyste tło (sama ramka); punkty za wejście / zadanie – tło jak dotąd */
   const col = q.msg ? SPEC_COL : q.rank != null ? (q.rank >= 7 ? PREM_GOLD : '#c8d6ef') : MEDAL[q.kind]; ctx.lineWidth = 3; ctx.strokeStyle = q.rank != null ? CFG.colors.ship : col; ctx.stroke();   // v0.99.3: awans – ramka w kolorze statku (środek: srebrny / złoty)
   if (q.msg) { drawSpecIcon(x + 66, y + h / 2, 64); text(q.msg, x + 130, y + h / 2, 30, CFG.colors.text, '800', 'left', FONT, w - 300); if (q.n != null) drawSpecAmt('+' + q.n, x + w - 24, y + h / 2, 34); ctx.restore(); return; }   // v0.128.0: punkty za wejście do gry / zadanie dnia
   if (q.rank != null) { drawRankBadgeFit(q.rank, x + 66, y + 40 - capBox(22, '700').a, y + 82 + capBox(38, '800').d, 96); text(Tx('ach.toastRank'), x + 130, y + 40, 22, CFG.colors.muted, '700', 'left'); text(RANKS[q.rank][0], x + 130, y + 82, 38, col, '800', 'left'); }
@@ -6717,7 +6729,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.148.0 · 2027-01-01", "items": ["Nowa muzyka – 11 utworów.", "Menu: „Deep Space Pads 1” i „Deep Space Pads 2” – przy każdym uruchomieniu gry drugi.", "Gra: 9 utworów (Space Adventure, Void Assault, Sector 7 Express, Stellar Rhythm, Restrained Pulse, Calculated Risk, Deep Space Dub, Contemplative Arpeggio, Warm Horizons) – losowo, każdy zagra, zanim któryś się powtórzy; zmiana po każdym bossie jak dotąd."]}, {"v": "v0.147.0 · 2027-01-01", "items": ["Start gry: komputer pokładowy wita losowym, żartobliwym tekstem (10 wersji, np. „Systems online. Coffee machine offline. Good luck.”); nowa kampania nadal zaczyna się od „You are starting a campaign.”.", "Koniec gry: losowy z 9 tekstów (np. „Game over. The swarm sends its regards.”) – nigdy ten sam dwa razy z rzędu (tak samo na starcie).", "Nowe komunikaty: „Bomb ready to deploy.” po naładowaniu bomby zagłady i „Shield aura ready.” po naładowaniu aury."]}, {"v": "v0.146.1 · 2027-01-01", "items": ["Komunikaty głosowe brzmią teraz jak komputer pokładowy: niższy, robotyczny głos z lekkim echem."]}, {"v": "v0.146.0 · 2027-01-01", "items": ["Nowy głos komunikatów (ElevenLabs): czysty, spokojny żeński głos zamiast robotycznego.", "Nowe komunikaty: „You are starting a campaign.” i „Good luck.” na start kampanii (w Nieskończoności i po „Kontynuuj” – samo „Good luck.”) oraz „Game over. Better luck next time.” na koniec gry."]}, {"v": "v0.145.2 · 2027-01-01", "items": ["„Capsule intercepted” pada 1 s po złapaniu kapsuły – jeśli w tym czasie złapiesz więcej, od razu „Many capsules intercepted”. „Level completed” też 1 s po końcu poziomu."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.149.0 · 2027-01-01", "items": ["Osiągnięcia i nowa ranga między poziomami: panele z przezroczystym tłem – widać grę pod spodem, ramka bez zmian.", "Statystyki (po grze i „Ostatnia gra”): sekcja „Punkty” zaraz pod „Gra”, wynik na żółto.", "Wyniki: dotknięcie swojego wyniku przypiętego na dole listy przewija ranking do Ciebie – Twój wiersz na środku, widać, kto jest tuż przed Tobą i tuż za Tobą.", "Menu: karta „Zadanie dnia” nie znika już przy każdym rozwinięciu menu – płynnie zjeżdża w dół tylko wtedy, gdy menu na nią nachodzi, i wraca, gdy zrobi się miejsce."]}, {"v": "v0.148.0 · 2027-01-01", "items": ["Nowa muzyka – 11 utworów.", "Menu: „Deep Space Pads 1” i „Deep Space Pads 2” – przy każdym uruchomieniu gry drugi.", "Gra: 9 utworów (Space Adventure, Void Assault, Sector 7 Express, Stellar Rhythm, Restrained Pulse, Calculated Risk, Deep Space Dub, Contemplative Arpeggio, Warm Horizons) – losowo, każdy zagra, zanim któryś się powtórzy; zmiana po każdym bossie jak dotąd."]}, {"v": "v0.147.0 · 2027-01-01", "items": ["Start gry: komputer pokładowy wita losowym, żartobliwym tekstem (10 wersji, np. „Systems online. Coffee machine offline. Good luck.”); nowa kampania nadal zaczyna się od „You are starting a campaign.”.", "Koniec gry: losowy z 9 tekstów (np. „Game over. The swarm sends its regards.”) – nigdy ten sam dwa razy z rzędu (tak samo na starcie).", "Nowe komunikaty: „Bomb ready to deploy.” po naładowaniu bomby zagłady i „Shield aura ready.” po naładowaniu aury."]}, {"v": "v0.146.1 · 2027-01-01", "items": ["Komunikaty głosowe brzmią teraz jak komputer pokładowy: niższy, robotyczny głos z lekkim echem."]}, {"v": "v0.146.0 · 2027-01-01", "items": ["Nowy głos komunikatów (ElevenLabs): czysty, spokojny żeński głos zamiast robotycznego.", "Nowe komunikaty: „You are starting a campaign.” i „Good luck.” na start kampanii (w Nieskończoności i po „Kontynuuj” – samo „Good luck.”) oraz „Game over. Better luck next time.” na koniec gry."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -8913,6 +8925,12 @@ function statsRows() {                                          // wiersze listy
     rows.push(row(Tx('st.tryb'), s.inf ? Tx('bd.infinity') : s.k2 ? Tx('camp.k2') : Tx('camp.k1')));   // v0.129.0: nazwa kampanii   // v0.94.0
     rows.push(row(Tx('st.czasGry'), fmtT(s.time), null, nr.time), row(Tx('st.srednioNaPoziom'), s.lvN ? fmtT(s.lvSum / s.lvN) : '—'),
       row(Tx('st.najszybszyPoziom'), s.fast ? `L${s.fast.lv} · ${fmtT(s.fast.t)}` : '—', null, nr.fast), row(Tx('st.najdluzszaSeria'), String(s.streak), null, nr.streak));
+    /* v0.149.0 (decyzja 501): sekcja „Punkty” zaraz pod „Gra” */
+    const P = s.pts;
+    sec(Tx('st.punkty')); rows.push(row(Tx('st.zestrzelenia'), fmtNum(P.kills)), row(Tx('st.serie'), fmtNum(P.streak)), row(s.diveHits ? Tx('st.diveHitsN', { n: s.diveHits, b: CFG.divingKillBonus }) : Tx('st.trafieniaWLocie'), fmtNum(P.dive)),
+      row(Tx('st.bonusZaCzas'), fmtNum(P.time)), row(Tx('st.kapsuly2'), fmtNum(P.caps)), row(Tx('st.bossowie'), fmtNum(P.boss)));
+    if (s.startScore) rows.push(row(Tx('st.startScore', { n: s.startLevel || '?' }), fmtNum(s.startScore)));
+    rows.push({ ...row(Tx('st.wynik'), fmtNum(s.score || (g && g.score) || 0)), vcol: CFG.colors.gunner });   // v0.149.0: wynik na żółto
     const [f, h] = accOf(s);
     sec(Tx('st.skutecznoscStrzalow'));
     rows.push(row(Tx('st.glownyPocisk'), pct(s.shots.M[1], s.shots.M[0])), row(Tx('st.leweSkrzydlo'), pct(s.shots.L[1], s.shots.L[0])),
@@ -8932,11 +8950,6 @@ function statsRows() {                                          // wiersze listy
     sec(Tx('st.aura')); rows.push(row(Tx('st.pociskiRozbiteOAure'), String(s.auraShots)), row(Tx('st.mysliwceRozbiteOAure'), String(s.auraFighters)));
     sec(Tx('st.refleks')); rows.push(row(Tx('st.oMalyWlos10'), String(s.nearMiss), null, nr.nearMiss), row(Tx('st.byloTuzTuz20'), String(s.close || 0)));
     rows.push({ note: Tx('st.szerokosciStatkuOTyle') });
-    const P = s.pts;
-    sec(Tx('st.punkty')); rows.push(row(Tx('st.zestrzelenia'), fmtNum(P.kills)), row(Tx('st.serie'), fmtNum(P.streak)), row(s.diveHits ? Tx('st.diveHitsN', { n: s.diveHits, b: CFG.divingKillBonus }) : Tx('st.trafieniaWLocie'), fmtNum(P.dive)),
-      row(Tx('st.bonusZaCzas'), fmtNum(P.time)), row(Tx('st.kapsuly2'), fmtNum(P.caps)), row(Tx('st.bossowie'), fmtNum(P.boss)));
-    if (s.startScore) rows.push(row(Tx('st.startScore', { n: s.startLevel || '?' }), fmtNum(s.startScore)));
-    rows.push(row(Tx('st.wynik'), fmtNum(s.score || (g && g.score) || 0)));
   } else {
     const A = loadAllStats(statsMode), R = A.rec || {}, ls = lastStats && stOf(lastStats) === statsMode && lastStats.newRec || {};   // v0.129.0: K1 / K2 / Nieskończoność   // v0.94.0: Kampania / Nieskończoność
     sec(Tx('st.ogolnie'));
@@ -8990,7 +9003,7 @@ function drawStats() {
     if (!r) return;
     let lx = x; if (r.icon) { statsIcon(r.icon, x + 14, cy); lx = x + 40; }
     text(r.lab, lx, cy, 30, M, '500', 'left', FONT, x + w - (r.star ? 34 : 0) - textW(String(r.val), 30, '700') - 16 - lx);   // v0.82.0
-    text(r.val, x + w - (r.star ? 34 : 0), cy, 30, CFG.colors.text, '700', 'right');
+    text(r.val, x + w - (r.star ? 34 : 0), cy, 30, r.vcol || CFG.colors.text, '700', 'right');
     if (r.star) text('★', x + w, cy, 30, CFG.colors.gunner, '700', 'right');
   };
   for (const r of rows) {
@@ -9037,7 +9050,8 @@ function recordScore(score, level, inf) {
 }
 let boardOpen = false;
 const board = { mode: 0, scope: 0, metric: 0, period: 2, cat: 0 };
-let boardScroll = 0, boardDrag = null, boardKey = '';           // v0.100.0: przewijana lista wyników   // v0.66.4: cat – 0 wszystkie / 1 premium / 2 basic
+let boardScroll = 0, boardDrag = null, boardKey = '', BOARD_PIN = null, BOARD_JUMP = null;   /* v0.149.0 (decyzja 501): przypięty wiersz (pole dotyku) i płynne przewijanie do własnego wyniku */
+           // v0.100.0: przewijana lista wyników   // v0.66.4: cat – 0 wszystkie / 1 premium / 2 basic
 //     // mode: 0 Kampania / 1 Infiniti; scope: 0 Świat / 1 Znajomi / 2 Twoje; metric: 0 wynik / 1 level; period: 0 dziś / 1 tydzień / 2 zawsze
 const BOARD = (() => {
   const WORLD = ['NovaPilot', 'Kasia_77', 'Orbiter', 'ZeroG', 'tomek.pl', 'StarHawk', 'Lumi', 'DeltaWing', 'Marta', 'Q-Ray'];
@@ -9133,6 +9147,13 @@ function drawBoard() {
     text(byLevel ? Tx('bd.level2') : Tx('bd.wynik2'), xa, B.head, 26, dark, '600', 'right'); text(byLevel ? Tx('bd.wynik2') : Tx('bd.level2'), xb, B.head, 26, dark, '600', 'right');
     const key = `${board.mode}${board.scope}${board.metric}${board.period}${board.cat}`; if (key !== boardKey) { boardKey = key; boardScroll = 0; FL.board.v = 0; }
     const F = rows.feed, extra = F && !F.done ? 1 : 0, viewH = B.listBot - B.list, maxS = Math.max(0, (rows.length + extra) * B.rowH - viewH);
+    if (BOARD_JUMP) {   /* v0.149.0: przewiń tak, żeby własny wiersz był na środku listy; gdy nie jest wczytany – doczytuj kolejne paczki */
+      const mj = rows.findIndex(r => r.me), now = performance.now(), dtj = Math.min(0.05, BOARD_JUMP.last ? (now - BOARD_JUMP.last) / 1000 : 0.016); BOARD_JUMP.last = now;
+      const tgt = mj >= 0 ? clamp(mj * B.rowH + B.rowH / 2 - viewH / 2, 0, maxS) : maxS;
+      if (mj < 0 && F && !F.done && !F.loading) FB.feedMore(F);
+      boardScroll += (tgt - boardScroll) * Math.min(1, dtj * CFG.boardJumpK);
+      if ((mj >= 0 && Math.abs(tgt - boardScroll) < 1) || (mj < 0 && (!F || F.done)) || now - BOARD_JUMP.t > 15000) { if (mj >= 0) boardScroll = tgt; BOARD_JUMP = null; }
+    }
     boardScroll = clamp(boardScroll, 0, maxS);
     if (F && !F.done && !F.loading && boardScroll + viewH > (rows.length - 50) * B.rowH) FB.feedMore(F);   // v0.100.1: 50 wierszy przed końcem – następna paczka
     ctx.save(); ctx.beginPath(); ctx.rect(L.fx, B.list, L.fw, viewH); ctx.clip();
@@ -9154,9 +9175,9 @@ function drawBoard() {
     });
     ctx.restore();
     // v0.100.1: moje miejsce przypięte na dole listy, gdy mojego wiersza nie widać (poza wczytaną częścią albo przewinięty)
-    const mi = rows.findIndex(r => r.me), meRow = mi >= 0 ? rows[mi] : rows.meX;
+    const mi = rows.findIndex(r => r.me), meRow = mi >= 0 ? rows[mi] : rows.meX; BOARD_PIN = null;
     if (!twoje && meRow && (mi < 0 || (mi + 1) * B.rowH - boardScroll > viewH || mi * B.rowH < boardScroll)) {
-      const cy = B.listBot - B.rowH / 2;
+      const cy = B.listBot - B.rowH / 2; BOARD_PIN = { x: B.x0 - 16, y: cy - B.rowH / 2, w: B.w + 32, h: B.rowH };
       ctx.fillStyle = CFG.colors.bg; ctx.fillRect(L.fx + 4, B.listBot - B.rowH - 6, L.fw - 8, B.rowH + 6);
       roundRectPath(B.x0 - 16, cy - B.rowH / 2 + 3, B.w + 32, B.rowH - 6, 14); ctx.fillStyle = 'rgba(63,208,255,0.22)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = CFG.colors.ship; ctx.stroke();
       text(fmtNum(meRow.rank), xr, cy, 32, CFG.colors.ship, '700', 'left');
@@ -9315,11 +9336,11 @@ canvas.addEventListener('pointermove', e => {
     const dtm = (now - d.lt) / 1000; if (dtm > 0.004) { const v = -(q.y - d.ly) / dtm; trainVel = 0.6 * v + 0.4 * trainVel; d.ly = q.y; d.lt = now; } return; }
   if (premiumDrag) { const q = toLogical(e), dy = q.y - premiumDrag.y0; if (Math.abs(dy) > 12) premiumDrag.moved = true; if (premiumDrag.moved) premiumScroll = premiumClamp(premiumDrag.s0 - dy); flingMove(premiumDrag, q.y); return; }
   if (achOpen) { if (achDrag) { const q = toLogical(e), dy = q.y - achDrag.y0; if (Math.abs(dy) > 12) achDrag.moved = true; if (achDrag.moved) achScroll = achDrag.s0 - dy; flingMove(achDrag, q.y); } return; }
-  if (boardOpen && boardDrag) { const q = toLogical(e), dy = q.y - boardDrag.y0; if (Math.abs(dy) > 12) boardDrag.moved = true; if (boardDrag.moved) boardScroll = boardDrag.s0 - dy; flingMove(boardDrag, q.y); return; }   // v0.100.0
+  if (boardOpen && boardDrag) { const q = toLogical(e), dy = q.y - boardDrag.y0; if (Math.abs(dy) > 12) boardDrag.moved = true; if (boardDrag.moved) { boardScroll = boardDrag.s0 - dy; BOARD_JUMP = null; } flingMove(boardDrag, q.y); return; }   // v0.100.0
   if (statsOpen) { if (statsDrag) { const q = toLogical(e), dy = q.y - statsDrag.y0; if (Math.abs(dy) > 12) statsDrag.moved = true; if (statsDrag.moved) statsScroll = statsDrag.s0 - dy; flingMove(statsDrag, q.y); } return; }
   if (state === 'playing' && !paused && !hint && (pointerDown || e.pointerType === 'mouse')) g.targetX = toField(toLogical(e));   // v0.31.0: przy podpowiedzi statek stoi
 });
-window.addEventListener('pointerup', () => { if (endAchDrag) { const d = endAchDrag; endAchDrag = null; pointerDown = false; if (!d.moved) endNext(); return; } if (ring.drag) { const d = ring.drag; ring.drag = null; pointerDown = false; if (!d.moved) ringTap(d.p0); else { if (performance.now() - d.lt > 90) ring.vel = 0; ring.tgt = null; } return; } if (trainDrag) { const d = trainDrag; trainDrag = null; pointerDown = false; if (!d.moved && trainOpen === 'grid') trainGridTap(d.p0); if (!d.moved || performance.now() - d.lt > 90) trainVel = 0; trainVelT = performance.now(); return; } if (premiumDrag) { const d = premiumDrag; premiumDrag = null; pointerDown = false; flingUp(d); if (!d.moved) premiumTap(d.p0); return; } if (menuDrag) { const d = menuDrag; menuDrag = null; pointerDown = false; flingUp(d); if (!d.moved) menuTap(d.p0); menu.hover = null; return; } if (aboutDrag) { const d = aboutDrag; aboutDrag = null; flingUp(d); if (!d.moved) aboutTap(d.p0); } if (statsDrag) { const d = statsDrag; statsDrag = null; flingUp(d); if (!d.moved && statsOpen) statsTap(d.p0); } if (boardDrag) { const d = boardDrag; boardDrag = null; flingUp(d); } if (achDrag) { const d = achDrag; achDrag = null; flingUp(d); if (!d.moved && achOpen) achTap(d.p0); } pointerDown = false; if (settingsDrag === 'sfx') SFX.preview('capsule'); if (settingsDrag === 'voice') SFX.voicePreview(); settingsDrag = null; });
+window.addEventListener('pointerup', () => { if (endAchDrag) { const d = endAchDrag; endAchDrag = null; pointerDown = false; if (!d.moved) endNext(); return; } if (ring.drag) { const d = ring.drag; ring.drag = null; pointerDown = false; if (!d.moved) ringTap(d.p0); else { if (performance.now() - d.lt > 90) ring.vel = 0; ring.tgt = null; } return; } if (trainDrag) { const d = trainDrag; trainDrag = null; pointerDown = false; if (!d.moved && trainOpen === 'grid') trainGridTap(d.p0); if (!d.moved || performance.now() - d.lt > 90) trainVel = 0; trainVelT = performance.now(); return; } if (premiumDrag) { const d = premiumDrag; premiumDrag = null; pointerDown = false; flingUp(d); if (!d.moved) premiumTap(d.p0); return; } if (menuDrag) { const d = menuDrag; menuDrag = null; pointerDown = false; flingUp(d); if (!d.moved) menuTap(d.p0); menu.hover = null; return; } if (aboutDrag) { const d = aboutDrag; aboutDrag = null; flingUp(d); if (!d.moved) aboutTap(d.p0); } if (statsDrag) { const d = statsDrag; statsDrag = null; flingUp(d); if (!d.moved && statsOpen) statsTap(d.p0); } if (boardDrag) { const d = boardDrag; boardDrag = null; if (!d.moved && BOARD_PIN && inRect(d.p0, BOARD_PIN)) { BOARD_JUMP = { t: performance.now() }; FL.board.v = 0; SFX.play('menu'); } else flingUp(d); }   /* v0.149.0: dotknięcie przypiętego wyniku – przewiń do niego */ if (achDrag) { const d = achDrag; achDrag = null; flingUp(d); if (!d.moved && achOpen) achTap(d.p0); } pointerDown = false; if (settingsDrag === 'sfx') SFX.preview('capsule'); if (settingsDrag === 'voice') SFX.voicePreview(); settingsDrag = null; });
 window.addEventListener('pointercancel', () => { for (const k in FL) { FL[k].drag = false; FL[k].v = 0; } if (ring.drag) { ring.drag = null; ring.tgt = null; } pointerDown = false; trainDrag = null; premiumDrag = null; statsDrag = null; boardDrag = null; achDrag = null; menuDrag = null; aboutDrag = null; });
 canvas.addEventListener('wheel', e => { if (state === 'start' && trainOpen === 'grid') { trainScroll = trainClamp(trainScroll + e.deltaY); e.preventDefault(); return; } if (state === 'start' && premiumOpen && !hint) { premiumScroll = premiumClamp(premiumScroll + e.deltaY); e.preventDefault(); return; } if (achOpen) { achScroll += e.deltaY * 1.5; e.preventDefault(); return; } if (state === 'start' && boardOpen) { boardScroll += e.deltaY; e.preventDefault(); return; } if (state === 'start' && !trainOpen && !menu.page && !statsOpen && !boardOpen && !settingsOpen) { menu.msT += e.deltaY; e.preventDefault(); return; } if (state === 'start' && menu.page && !statsOpen) { menu.scroll += e.deltaY * 1.5; e.preventDefault(); return; } if (statsOpen) { statsScroll += e.deltaY * 1.5; e.preventDefault(); } }, { passive: false });   // v0.39.0: przewijanie statystyk kółkiem
 // Pauza automatycznie, gdy aplikacja/karta przechodzi w tło
