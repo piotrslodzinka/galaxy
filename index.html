@@ -69,7 +69,8 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = false;
 
 const CFG = {
-  version: 'v0.150.1', welcomeHold: 6,   // v0.150.0: karta bonusu startowego – po tylu sekundach znika sama (albo po dotknięciu)
+  version: 'v0.151.1', trackToast: [0.7, 5, 0.6],   // v0.151.0: nazwa utworu w menu – wjazd, postój, odjazd (s)
+   welcomeHold: 6,   // v0.150.0: karta bonusu startowego – po tylu sekundach znika sama (albo po dotknięciu)
    k2PassBonus: 10,   // v0.150.0: premia za całą kolumnę / rząd zestrzelone w pierwszym przelocie
    musicOutT: 1.5, menuInT: 2.0,   // v0.150.0: wyjście z gry do menu – wyciszenie muzyki gry i wejście muzyki menu (s)
    boardJumpK: 9, taskSlideT: 0.35, taskFreeFrac: 0.3,   // v0.149.0: karta zadania dnia – czas zjazdu (s) i wolne miejsce potrzebne do powrotu (część wysokości karty)
@@ -194,7 +195,7 @@ const CFG = {
   capVoiceDelay: 1,                 // [s] v0.145.2: komunikat o kapsule 1 s po złapaniu
   lvlVoiceDelay: 1,                 // [s] v0.145.2: „Level completed” 1 s po końcu poziomu
   capVoiceGap: 3,                   // [s] v0.144.1: przerwa po komunikacie o kapsule – kolejna kapsuła w tym czasie: „Many capsules intercepted” (raz)
-  voiceDuck: 0.35,                  // v0.144.0: muzyka w czasie komunikatu – 35% głośności
+  voiceDuck: 1,                     // v0.144.0: muzyka w czasie komunikatu – 35% głośności; v0.151.1 (decyzja 507): bez przyciszania (1 = pełna głośność)
   finalPause: 3.0,                  // [s] napis „OSTATNIA FALA” z odliczaniem, potem wlot eskadry
   finalShieldCols: [2, 7, 12],      // kolumny Tarczowników w pierwszym rzędzie (od 0, z 15)
   finalEndDelay: 2.5,
@@ -4308,7 +4309,9 @@ const SFX = (() => {
     if (menuPlaying && menuK < 1) menuK = Math.min(1, menuK + dt / CFG.menuInT);
     applyMusicVol();
   }
-  function startMenu() { if (!menuA || menuPlaying || !musicOn) return; menuPlaying = true; menuA.muted = muted; menuK = playing ? 0 : menuK; applyMusicVol(); const pr = menuA.play(); if (pr && pr.catch) pr.catch(() => { menuPlaying = false; }); }
+  let menuTry = -1e9, trackToast = null;   /* v0.151.0 (decyzja 506): nazwa utworu na dole menu */
+  const trackName = src => String(src).split('/').pop().replace(/\.mp3$/, '').split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  function startMenu() { if (!menuA || menuPlaying || !musicOn) return; const now = performance.now(); if (now - menuTry < 1000) return; menuTry = now; menuPlaying = true; menuA.muted = muted; menuK = playing ? 0 : menuK; applyMusicVol(); const pr = menuA.play(); const ok = () => { if (!muted) trackToast = { name: trackName(MENU_TRACK), t0: null }; }; if (pr && pr.then) pr.then(ok, () => { menuPlaying = false; }); else ok(); }   // v0.151.0: próba od razu po uruchomieniu (bez dotknięcia); przeglądarka może zablokować – ponowna próba co 1 s i po dotknięciu
   function stopMenu() { if (!menuA) return; menuPlaying = false; menuA.pause(); }
 
   function play(id) {
@@ -4322,7 +4325,7 @@ const SFX = (() => {
   }
   return {
     play,
-    unlock() { if (init() && ac.state === 'suspended') ac.resume(); },   // pierwsze dotknięcie ekranu
+    unlock() { if (init() && ac.state === 'suspended') ac.resume(); if (!menuPlaying) menuTry = -1e9; },   // v0.151.0: po dotknięciu muzyka menu od razu   // pierwsze dotknięcie ekranu
     pause(p) { if (!ac) return; if (p && ac.state === 'running') ac.suspend(); else if (!p && ac.state === 'suspended') ac.resume(); },
     get muted() { return muted; },
     toggleMute() { muted = !muted; if (out) out.gain.value = sfxGain(); if (vOut) vOut.gain.value = voiceGain(); if (bgm) bgm.muted = muted; if (menuA) menuA.muted = muted; try { localStorage.setItem('galaxy_muted', muted ? '1' : '0'); } catch (e) { } },
@@ -4340,12 +4343,13 @@ const SFX = (() => {
     get musicPlaying() { return (!!bgm && !bgm.paused) || (!!menuA && !menuA.paused); },
     toggleMusic() { musicOn = !musicOn; try { localStorage.setItem('galaxy_music_off', musicOn ? '0' : '1'); } catch (e) { } if (!musicOn) { stopMusic(); stopMenu(); } },
     music(on) {                                                      // wołane z gry: true / 'game' – utwór gry, 'menu' – muzyka menu, false – cisza
-      if (!ac) return;                                               // dopiero po pierwszym dotknięciu
+      if (!ac) { if (on === 'menu' && musicOn) startMenu(); return; }   // v0.151.0: muzyka menu próbuje ruszyć od razu (HTML Audio); efekty dopiero po pierwszym dotknięciu
       const game = on === true || on === 'game';
       if (game && musicOn) { if (fadingOut) { fadingOut = false; gOut = 1; } startMusic(); } else if (!game && playing) { if (on === 'menu' && musicOn && bgm && !bgm.paused) fadingOut = true; else { fadingOut = false; gOut = 1; stopMusic(); } }
       if (on === 'menu' && musicOn) startMenu(); else if (on !== 'menu' && menuPlaying) stopMenu();
     },
-    newTrack(loop) { setTrack(loop); },                              // v0.101.0: nowa gra / po bossie (kampania – w pętli), Nieskończoność – bez pętli, kolejne po kolei
+    newTrack(loop) { setTrack(loop); },
+    get trackToast() { return trackToast; },                              // v0.101.0: nowa gra / po bossie (kampania – w pętli), Nieskończoność – bez pętli, kolejne po kolei
     get track() { return cur; },
     voicePick(key, ids) { if (!ids.length) return; const last = ls('galaxy_vlast_' + key, ''); const pool = ids.length > 1 ? ids.filter(x => x !== last) : ids; const id = pool[Math.floor(Math.random() * pool.length)]; lsSet('galaxy_vlast_' + key, id); this.voice(id); },   /* v0.147.0: losowy komunikat z grupy, nie ten sam co ostatnio */
     voice(id) { if (!ac || !VOICE_SRC[id] || !voiceOn || muted) return; if (VQ.includes(id)) return; if (VQ.length >= 3) VQ.shift(); VQ.push(id); vNext(); },   // v0.144.0: komunikat głosowy (kolejka – najwyżej 2 czekające)
@@ -4810,6 +4814,7 @@ function drawFrame() {
     if (mir) ctx.restore();
   }
   if (state === 'start' && !(trainOpen || premiumOpen || boardOpen || statsOpen || settingsOpen || achOpen || menu.page || consentOpen || shop || dlPick || tutAsk || WELCOME || introOn())) drawTaskCard(); else TASK_SLIDE.off = TASK_SLIDE.hide = 0;   // v0.128.0
+  if (state === 'start' && !(trainOpen || premiumOpen || boardOpen || statsOpen || settingsOpen || achOpen || menu.page || consentOpen || WELCOME)) drawTrackToast();   // v0.151.0
   if (state === 'start') { if (!(trainOpen || premiumOpen || boardOpen || statsOpen || settingsOpen || achOpen || menu.page || consentOpen)) text(CFG.version, L.fx + L.fw - 12, L.fy + L.fh - L.verFont, L.verFont, CFG.colors.muted, '600', 'right'); }   // v0.70.1: w menu wyżej, nad dolną krawędzią ekranu
   else text(CFG.version, L.fx + L.fw - 4, L.fy + L.fh + L.bottom / 2, L.bottom * 0.72, CFG.colors.bar, '500', 'right');   // v0.70.2: w grze – tyle, ile mieści pas pod ramką
   if (state === 'playing') text(Tx('hud.fps', { n: Math.round(R3Q.fps) }) + (skin3d() ? ` · 3D ${Math.round(R3Q.q * 100)}% · ${R3.stat.gl.toFixed(1)}/kl. · ${R3.stat.spr}` : ''), L.fx + 4, L.fy + L.fh + L.bottom / 2, L.bottom * 0.72, CFG.colors.bar, '500', 'left');   // v0.63.0: licznik płynności (wersja testowa)
@@ -6026,6 +6031,13 @@ function drawSubmenu(i, alpha, grow) {                           // v0.76.0: ga�
 }
 let loginDayC = null;
 const TASK_SLIDE = { off: 0, hide: 0, t: 0 };   /* v0.149.0 (decyzja 501): karta zjeżdża w dół, gdy menu na nią nachodzi; wraca, gdy nad nią jest co najmniej 30% jej wysokości wolnego miejsca */
+function drawTrackToast() {   /* v0.151.0 (decyzja 506): nazwa utworu wjeżdża z lewej na wysokości numeru wersji, stoi CFG.trackToastHold s, odjeżdża w lewo */
+  const T = SFX.trackToast; if (!T) return; if (T.t0 == null) T.t0 = performance.now();   /* czas liczy się od pierwszego pokazania (np. po ekranie ładowania) */
+  const [ti, th, to] = CFG.trackToast, t = (performance.now() - T.t0) / 1000; if (t > ti + th + to) return;
+  ctx.font = `400 ${L.verFont}px ${FONT}`; const w = ctx.measureText(T.name).width, x1 = L.fx + 12, x0 = L.fx - w - 40;
+  const u = t < ti ? 1 - Math.pow(1 - t / ti, 3) : t < ti + th ? 1 : 1 - Math.pow((t - ti - th) / to, 3), x = x0 + (x1 - x0) * u;
+  text(T.name, x, L.fy + L.fh - L.verFont, L.verFont, CFG.colors.bonus, '400', 'left');
+}
 function drawTaskCard() {                                        // v0.128.0: karta „Zadanie dnia” na dole menu
   const d = dayNo(); if (loginDayC !== d) { loginDayC = d; dailyLogin(); }   // v0.128.2: premia za wejście – dopiero gdy menu jest widoczne (także nowy dzień przy otwartej grze)
   const T = taskNow(), goal = TASKS[T.id][1], x = L.fx + 48, w = L.fw - 96, h = 150, y0 = L.fy + L.fh - L.verFont * 2.4 - h;
@@ -6744,7 +6756,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.150.1 · 2027-01-01", "items": ["Osiągnięcia „Przerwany szyk” i „Zatrzymana lawina” oraz zadania dnia z rzędem i kolumną liczą się tak jak premia +10: wystarczy zestrzelić całą grupę, zanim skończy pierwszy przelot przez planszę (dotąd – zanim pierwszy myśliwiec dotrze do brzegu)."]}, {"v": "v0.150.0 · 2027-01-01", "items": ["Wyjście z przegranej gry do menu: muzyka gry płynnie cichnie, a muzyka menu płynnie wchodzi – bez urwania.", "Kampania 2: cała kolumna albo cały rząd zestrzelone w pierwszym przelocie – +10 pkt (napis przy ostatnim zestrzelonym). Punkty dolicza podsumowanie poziomu w nowym wierszu „Kolumny i rzędy” (liczą się do premii poziomu trudności); są też w statystykach w sekcji „Punkty”.", "Pierwsze uruchomienie: nick, język i zgoda na dane testowe od razu na ekranie powitania; potem karta „Na start przyznajemy Ci 200 punktów” z informacją o 10 punktach dziennie; dalej wlatuje menu.", "Premia „Za wejście do gry” (+10) dopiero od kolejnego uruchomienia gry – przy pierwszym jest bonus powitalny.", "Nowy, jaśniejszy tekst pod wyborem zgody: „Zgodę na wysyłanie danych testowych zmienisz w Ustawieniach” (wszystkie języki).", "Komunikaty głosowe przyciszają muzykę tak, jak miały – wcześniej przyciszenie od razu znikało."]}, {"v": "v0.149.0 · 2027-01-01", "items": ["Osiągnięcia i nowa ranga między poziomami: panele z przezroczystym tłem – widać grę pod spodem, ramka bez zmian.", "Statystyki (po grze i „Ostatnia gra”): sekcja „Punkty” zaraz pod „Gra”, wynik na żółto.", "Wyniki: dotknięcie swojego wyniku przypiętego na dole listy przewija ranking do Ciebie – Twój wiersz na środku, widać, kto jest tuż przed Tobą i tuż za Tobą.", "Menu: karta „Zadanie dnia” nie znika już przy każdym rozwinięciu menu – płynnie zjeżdża w dół tylko wtedy, gdy menu na nią nachodzi, i wraca, gdy zrobi się miejsce."]}, {"v": "v0.148.0 · 2027-01-01", "items": ["Nowa muzyka – 11 utworów.", "Menu: „Deep Space Pads 1” i „Deep Space Pads 2” – przy każdym uruchomieniu gry drugi.", "Gra: 9 utworów (Space Adventure, Void Assault, Sector 7 Express, Stellar Rhythm, Restrained Pulse, Calculated Risk, Deep Space Dub, Contemplative Arpeggio, Warm Horizons) – losowo, każdy zagra, zanim któryś się powtórzy; zmiana po każdym bossie jak dotąd."]}, {"v": "v0.147.0 · 2027-01-01", "items": ["Start gry: komputer pokładowy wita losowym, żartobliwym tekstem (10 wersji, np. „Systems online. Coffee machine offline. Good luck.”); nowa kampania nadal zaczyna się od „You are starting a campaign.”.", "Koniec gry: losowy z 9 tekstów (np. „Game over. The swarm sends its regards.”) – nigdy ten sam dwa razy z rzędu (tak samo na starcie).", "Nowe komunikaty: „Bomb ready to deploy.” po naładowaniu bomby zagłady i „Shield aura ready.” po naładowaniu aury."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.151.1 · 2027-01-01", "items": ["Komunikaty głosowe nie przyciszają już muzyki – gra ona cały czas tak samo głośno."]}, {"v": "v0.151.0 · 2027-01-01", "items": ["Muzyka menu rusza od razu po uruchomieniu gry – już na ekranie ładowania, bez dotykania ekranu (jeśli przeglądarka na to pozwala; w aplikacji na Androida zawsze).", "Nazwa utworu: gdy w menu zaczyna grać muzyka (po uruchomieniu i po powrocie z gry), jej nazwa wjeżdża z lewej na dole ekranu, na wysokości numeru wersji, stoi 5 s i odjeżdża w lewo. W czasie gry nazwy się nie pokazują."]}, {"v": "v0.150.1 · 2027-01-01", "items": ["Osiągnięcia „Przerwany szyk” i „Zatrzymana lawina” oraz zadania dnia z rzędem i kolumną liczą się tak jak premia +10: wystarczy zestrzelić całą grupę, zanim skończy pierwszy przelot przez planszę (dotąd – zanim pierwszy myśliwiec dotrze do brzegu)."]}, {"v": "v0.150.0 · 2027-01-01", "items": ["Wyjście z przegranej gry do menu: muzyka gry płynnie cichnie, a muzyka menu płynnie wchodzi – bez urwania.", "Kampania 2: cała kolumna albo cały rząd zestrzelone w pierwszym przelocie – +10 pkt (napis przy ostatnim zestrzelonym). Punkty dolicza podsumowanie poziomu w nowym wierszu „Kolumny i rzędy” (liczą się do premii poziomu trudności); są też w statystykach w sekcji „Punkty”.", "Pierwsze uruchomienie: nick, język i zgoda na dane testowe od razu na ekranie powitania; potem karta „Na start przyznajemy Ci 200 punktów” z informacją o 10 punktach dziennie; dalej wlatuje menu.", "Premia „Za wejście do gry” (+10) dopiero od kolejnego uruchomienia gry – przy pierwszym jest bonus powitalny.", "Nowy, jaśniejszy tekst pod wyborem zgody: „Zgodę na wysyłanie danych testowych zmienisz w Ustawieniach” (wszystkie języki).", "Komunikaty głosowe przyciszają muzykę tak, jak miały – wcześniej przyciszenie od razu znikało."]}, {"v": "v0.149.0 · 2027-01-01", "items": ["Osiągnięcia i nowa ranga między poziomami: panele z przezroczystym tłem – widać grę pod spodem, ramka bez zmian.", "Statystyki (po grze i „Ostatnia gra”): sekcja „Punkty” zaraz pod „Gra”, wynik na żółto.", "Wyniki: dotknięcie swojego wyniku przypiętego na dole listy przewija ranking do Ciebie – Twój wiersz na środku, widać, kto jest tuż przed Tobą i tuż za Tobą.", "Menu: karta „Zadanie dnia” nie znika już przy każdym rozwinięciu menu – płynnie zjeżdża w dół tylko wtedy, gdy menu na nią nachodzi, i wraca, gdy zrobi się miejsce."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -9459,7 +9471,7 @@ function frame(now) {
   { // v0.97.0: po końcu gry muzyka gra dalej (osiągnięcia, podsumowanie); na ekranie końcowym wycisza się przez 5 s
     const E = state === 'end' && endInfo && !endInfo.train && endInfo.step ? endInfo : null, fk = E ? (E.step === 'end' ? 1 - (performance.now() - endShownAt) / 5000 : 1) : 1;
     const T = state === 'playing' && g && g.transition && g.transition.musicSwap ? g.transition : null, bk = T ? clamp(1 - T.t / Math.max(0.5, T.phaseB - 0.3), 0, 1) : 1;   // v0.101.0: po bossie – wyciszenie w czasie podsumowania, cisza przy napisach
-    SFX.musicLevel(fk * bk); SFX.musicTick(dt); SFX.music(EXT ? false : (state === 'playing' && !paused) || (!!E && fk > 0) ? 'game' : state === 'start' && !consentOpen ? 'menu' : false); }   // v0.101.0: w menu „Deep Space Pads"
+    SFX.musicLevel(fk * bk); SFX.musicTick(dt); SFX.music(EXT ? false : (state === 'playing' && !paused) || (!!E && fk > 0) ? 'game' : (state === 'start' || state === 'loading') && !consentOpen ? 'menu' : false); }   // v0.151.0: muzyka menu już na ekranie ładowania   // v0.101.0: w menu „Deep Space Pads"
   if (!(state === 'playing' && paused)) BG.update(dt);   // tło stoi tylko w pauzie
   render(now);
   drawAchToasts();                                          // v0.72.0
