@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.147.0',
+  version: 'v0.148.0',
   pageTopUp: 92,          // v0.79.0: o ile wyżej zaczynają się podstrony (nagłówek „< Tytuł” i wszystko pod nim); mniej = większy odstęp od góry
   gameName: 'DeltaSwarm',             // v0.114.0: nazwa gry (dawniej GALAXY)
   logoCapScale: 1.3,                // v0.114.1: logo – litery D i S (wielkie w nazwie DeltaSwarm) o 30% większe
@@ -4268,11 +4268,12 @@ const SFX = (() => {
       src.start();
     });
   }
-  // ---------- muzyka w tle (od v0.9.4): utwór „Space Adventure” (plik music.mp3 obok gry), w pętli ----------
+  // ---------- muzyka w tle (od v0.9.4; v0.148.0: pliki w folderze music/ obok gry) ----------
   let musicOn = (() => { try { return localStorage.getItem('galaxy_music_off') !== '1'; } catch (e) { return true; } })();
   // v0.101.0: utwory w grze (losowo, każdy po kolei – „worek”), w menu „Deep Space Pads”
-  const TRACKS = ['music.mp3', 'music/engaging_the_target.mp3', 'music/void_assault.mp3', 'music/neon_pursuit.mp3', 'music/galaxy_groove.mp3'];   // music.mp3 = Space Adventure
-  const MENU_TRACK = 'music/deep_space_pads.mp3';
+  const TRACKS = ['music/space_adventure.mp3', 'music/void_assault.mp3', 'music/sector_7_express.mp3', 'music/stellar_rhythm.mp3', 'music/restrained_pulse.mp3', 'music/calculated_risk.mp3', 'music/deep_space_dub.mp3', 'music/contemplative_arpeggio.mp3', 'music/warm_horizons.mp3'];   // v0.148.0 (decyzja 500): nowa muzyka (Suno, licencja płatna)
+  const MENU_TRACKS = ['music/deep_space_pads_1.mp3', 'music/deep_space_pads_2.mp3'];   // v0.148.0: w menu na zmianę (przy każdym uruchomieniu gry drugi)
+  const MENU_TRACK = (() => { let i = 0; try { i = (Number(localStorage.getItem('galaxy_menu_track') || '-1') + 1) % MENU_TRACKS.length; localStorage.setItem('galaxy_menu_track', String(i)); } catch (e) { } return MENU_TRACKS[i]; })();
   const mkA = (src, loop) => { try { const a = new Audio(src); a.loop = loop; a.volume = 0.45 * musicVol; a.preload = 'auto'; return a; } catch (e) { return null; } };
   let cur = -1, curLoop = true;
   const bgm = mkA(TRACKS[0], true), menuA = mkA(MENU_TRACK, true);
@@ -6716,7 +6717,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.147.0 · 2027-01-01", "items": ["Start gry: komputer pokładowy wita losowym, żartobliwym tekstem (10 wersji, np. „Systems online. Coffee machine offline. Good luck.”); nowa kampania nadal zaczyna się od „You are starting a campaign.”.", "Koniec gry: losowy z 9 tekstów (np. „Game over. The swarm sends its regards.”) – nigdy ten sam dwa razy z rzędu (tak samo na starcie).", "Nowe komunikaty: „Bomb ready to deploy.” po naładowaniu bomby zagłady i „Shield aura ready.” po naładowaniu aury."]}, {"v": "v0.146.1 · 2027-01-01", "items": ["Komunikaty głosowe brzmią teraz jak komputer pokładowy: niższy, robotyczny głos z lekkim echem."]}, {"v": "v0.146.0 · 2027-01-01", "items": ["Nowy głos komunikatów (ElevenLabs): czysty, spokojny żeński głos zamiast robotycznego.", "Nowe komunikaty: „You are starting a campaign.” i „Good luck.” na start kampanii (w Nieskończoności i po „Kontynuuj” – samo „Good luck.”) oraz „Game over. Better luck next time.” na koniec gry."]}, {"v": "v0.145.2 · 2027-01-01", "items": ["„Capsule intercepted” pada 1 s po złapaniu kapsuły – jeśli w tym czasie złapiesz więcej, od razu „Many capsules intercepted”. „Level completed” też 1 s po końcu poziomu."]}, {"v": "v0.145.1 · 2027-01-01", "items": ["Komunikaty głosowe brzmią teraz jak robot: niższy, chłodny, cyfrowo zgrubiony głos z metalicznym rezonansem."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.148.0 · 2027-01-01", "items": ["Nowa muzyka – 11 utworów.", "Menu: „Deep Space Pads 1” i „Deep Space Pads 2” – przy każdym uruchomieniu gry drugi.", "Gra: 9 utworów (Space Adventure, Void Assault, Sector 7 Express, Stellar Rhythm, Restrained Pulse, Calculated Risk, Deep Space Dub, Contemplative Arpeggio, Warm Horizons) – losowo, każdy zagra, zanim któryś się powtórzy; zmiana po każdym bossie jak dotąd."]}, {"v": "v0.147.0 · 2027-01-01", "items": ["Start gry: komputer pokładowy wita losowym, żartobliwym tekstem (10 wersji, np. „Systems online. Coffee machine offline. Good luck.”); nowa kampania nadal zaczyna się od „You are starting a campaign.”.", "Koniec gry: losowy z 9 tekstów (np. „Game over. The swarm sends its regards.”) – nigdy ten sam dwa razy z rzędu (tak samo na starcie).", "Nowe komunikaty: „Bomb ready to deploy.” po naładowaniu bomby zagłady i „Shield aura ready.” po naładowaniu aury."]}, {"v": "v0.146.1 · 2027-01-01", "items": ["Komunikaty głosowe brzmią teraz jak komputer pokładowy: niższy, robotyczny głos z lekkim echem."]}, {"v": "v0.146.0 · 2027-01-01", "items": ["Nowy głos komunikatów (ElevenLabs): czysty, spokojny żeński głos zamiast robotycznego.", "Nowe komunikaty: „You are starting a campaign.” i „Good luck.” na start kampanii (w Nieskończoności i po „Kontynuuj” – samo „Good luck.”) oraz „Game over. Better luck next time.” na koniec gry."]}, {"v": "v0.145.2 · 2027-01-01", "items": ["„Capsule intercepted” pada 1 s po złapaniu kapsuły – jeśli w tym czasie złapiesz więcej, od razu „Many capsules intercepted”. „Level completed” też 1 s po końcu poziomu."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
