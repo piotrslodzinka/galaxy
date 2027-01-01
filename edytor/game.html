@@ -69,7 +69,8 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.152.2', playerHold: 3, playerSlide: 0.5, playerOutT: 0.8, playerInT: 1.2,   // v0.152.1: odtwarzacz w menu – ikony zostają po zmianie (s), wjazd/odjazd ikon (s), wyciszenie starego i wejście nowego utworu (s)
+  version: 'v0.152.3', menuSeq: [0.2, 0.6, 0.5, 2.5],   // v0.152.3: wejście menu – opóźnienie karty zadania, jej wjazd, wjazd premii dziennej, przerwa do nazwy utworu (s)
+   playerHold: 3, playerSlide: 0.5, playerOutT: 0.8, playerInT: 1.2,   // v0.152.1: odtwarzacz w menu – ikony zostają po zmianie (s), wjazd/odjazd ikon (s), wyciszenie starego i wejście nowego utworu (s)
    feeLevel: 5,   // v0.152.0: nowa gra w kampanii – opłata pobierana po ukończeniu tego poziomu
    trackToast: [0.7, 5, 0.6],   // v0.151.0: nazwa utworu w menu – wjazd, postój, odjazd (s)
    welcomeHold: 6,   // v0.150.0: karta bonusu startowego – po tylu sekundach znika sama (albo po dotknięciu)
@@ -6046,9 +6047,13 @@ function drawSubmenu(i, alpha, grow) {                           // v0.76.0: ga�
 }
 let loginDayC = null;
 const TASK_SLIDE = { off: 0, hide: 0, t: 0 };   /* v0.149.0 (decyzja 501): karta zjeżdża w dół, gdy menu na nią nachodzi; wraca, gdy nad nią jest co najmniej 30% jej wysokości wolnego miejsca */
+const MSEQ = { t0: null, bonusEnd: 0 };   /* v0.152.3 (decyzja 511): wejście menu – karta zadania dnia wjeżdża z lewej, potem premia dzienna, potem (po 2,5 s) nazwa utworu */
+function mseqTick() { if (state === 'start' && !introOn() && !consentOpen && !WELCOME) { if (MSEQ.t0 == null) { MSEQ.t0 = performance.now(); MSEQ.bonusEnd = 0; } } else if (state !== 'start') MSEQ.t0 = null; }
+const mseqCardDone = () => MSEQ.t0 == null ? Infinity : MSEQ.t0 + (CFG.menuSeq[0] + CFG.menuSeq[1]) * 1000;
 let PLAYER_HIT = null;   /* v0.152.1: pola dotyku ikon odtwarzacza (gdy widoczne) */
 function drawTrackToast() {   /* v0.151.0 (decyzja 506): nazwa utworu wjeżdża z lewej na wysokości numeru wersji, stoi, odjeżdża; v0.152.1 (decyzja 509): potem wjeżdżają ikony odtwarzacza */
-  PLAYER_HIT = null; const T = SFX.trackToast; if (!T) return; const now = performance.now(); if (T.t0 == null) T.t0 = now;   /* czas liczy się od pierwszego pokazania */
+  PLAYER_HIT = null; const T = SFX.trackToast; if (!T) return; const now = performance.now();
+  if (T.t0 == null) { const ready = Math.max(mseqCardDone(), MSEQ.bonusEnd) + CFG.menuSeq[3] * 1000; if (now < ready || achToasts.some(q => q.msg)) return; T.t0 = now; }   /* v0.152.3: po karcie zadania i premii dziennej (+2,5 s) */
   const [ti, th, to] = CFG.trackToast, t = (now - T.t0) / 1000, y = L.fy + L.fh - L.verFont, x1 = L.fx + 12, sl = CFG.playerSlide;
   if (t >= 0 && t <= ti + th + to) { ctx.font = `400 ${L.verFont}px ${FONT}`; const w = ctx.measureText(T.name).width, x0 = L.fx - w - 40;
     const u = t < ti ? 1 - Math.pow(1 - t / ti, 3) : t < ti + th ? 1 : 1 - Math.pow((t - ti - th) / to, 3);
@@ -6076,6 +6081,7 @@ function drawTaskCard() {                                        // v0.128.0: ka
   if (TASK_SLIDE.off >= 1) return;
   const e = TASK_SLIDE.off * TASK_SLIDE.off * (3 - 2 * TASK_SLIDE.off), y = y0 + e * (L.fy + L.fh - y0 + 10);
   ctx.save(); ctx.beginPath(); ctx.rect(L.fx, L.fy, L.fw, L.fh); ctx.clip(); ctx.globalAlpha = 1 - e * 0.6;
+  { const u = MSEQ.t0 == null ? 0 : clamp(((performance.now() - MSEQ.t0) / 1000 - CFG.menuSeq[0]) / CFG.menuSeq[1], 0, 1); if (u < 1) ctx.translate(-(1 - (1 - Math.pow(1 - u, 3))) * (L.fw + 60), 0); }   // v0.152.3: wjazd z lewej
   roundRectPath(x, y, w, h, 24); ctx.fillStyle = 'rgba(13,20,48,0.92)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = SPEC_COL; ctx.stroke();
   text(Tx('task.title'), x + 28, y + 30, 20, SPEC_COL, '800', 'left');
   text(taskText(T), x + 28, y + 68, 32, '#ffffff', '800', 'left', FONT, w - 56);
@@ -6341,7 +6347,7 @@ function drawAchToasts() {                                       // v0.97.0: gru
     if (!achToasts.length || needPts || dlPick || tutAsk) return;   // v0.128.0: nie nad oknami wyboru / brakuje punktów
     if (state === 'playing' && g && ((g.transition && !g.transition.achHold) || paused || hint)) return;   // v0.99.0: w przejściu – dopiero po podsumowaniu poziomu (przejście wtedy stoi)
     if (state === 'end' && endInfo && endInfo.step && endInfo.step !== 'end') return;
-    achToasts.sort(achOrder); achGroup = { items: achToasts.splice(0, ACH_GROUP), t0: now }; SFX.play('level');   // v0.99.2: najpierw awans, potem od najwyższego progu
+    achToasts.sort(achOrder); achGroup = { items: achToasts.splice(0, ACH_GROUP), t0: now }; if (state === 'start' && achGroup.items[0].msg) { achGroup.t0 = Math.max(now, mseqCardDone() === Infinity ? now : mseqCardDone()); MSEQ.bonusEnd = achGroup.t0 + CFG.menuSeq[2] * 1000; }   // v0.152.3: w menu – po karcie zadania dnia SFX.play('level');   // v0.99.2: najpierw awans, potem od najwyższego progu
   }
   const G = achGroup, n = G.items.length, T = ACH_TOAST_T + ACH_STAG * (n - 1), t = (now - G.t0) / 1000;
   if (t > T) { achGroup = null; return; }
@@ -6349,8 +6355,8 @@ function drawAchToasts() {                                       // v0.97.0: gru
 }
 function drawAchToast(q, i, t, left) {                           // pasek: medal/ranga, nazwa, punkty (i – miejsce w grupie)
   if (t < 0) return;
-  const a = Math.min(1, t / 0.25, left / 0.4), inMenu = q.msg && state === 'start', w = inMenu ? L.fw - 96 : L.fw - 120, h = 118, x = inMenu ? L.fx + 48 : L.fx + 60, y = (inMenu ? L.fy + L.fh - L.verFont * 2.4 - 150 - 24 - h - i * (h + 14) : L.fy + L.fh * CFG.achToastY + i * (h + 14)) - (1 - Math.min(1, t / 0.25)) * 30;   // v0.152.2 (decyzja 510): punkty za wejście / zadanie w menu – nad kartą zadania dnia
-  ctx.save(); ctx.globalAlpha = Math.max(0, a); roundRectPath(x, y, w, h, 22); if (q.msg) { ctx.fillStyle = 'rgba(11,16,32,0.94)'; ctx.fill(); }   /* v0.149.0 (decyzja 501): osiągnięcia i awans – przezroczyste tło (sama ramka); punkty za wejście / zadanie – tło jak dotąd */
+  const a = Math.min(1, t / 0.25, left / 0.4), inMenu = q.msg && state === 'start', w = inMenu ? L.fw - 96 : L.fw - 120, h = 118, x = inMenu ? L.fx + 48 : L.fx + 60, y = (inMenu ? L.fy + L.fh - L.verFont * 2.4 - 150 - 24 - h - i * (h + 14) : L.fy + L.fh * CFG.achToastY + i * (h + 14) - (1 - Math.min(1, t / 0.25)) * 30);   // v0.152.2 (decyzja 510): punkty za wejście / zadanie w menu – nad kartą zadania dnia
+  ctx.save(); if (inMenu) { const u = Math.min(1, t / CFG.menuSeq[2]); ctx.translate(-(1 - (1 - Math.pow(1 - u, 3))) * (L.fw + 60), 0); } ctx.globalAlpha = Math.max(0, inMenu ? Math.min(1, left / 0.4) : a); roundRectPath(x, y, w, h, 22);   // v0.152.3: w menu wjazd z lewej if (q.msg) { ctx.fillStyle = 'rgba(11,16,32,0.94)'; ctx.fill(); }   /* v0.149.0 (decyzja 501): osiągnięcia i awans – przezroczyste tło (sama ramka); punkty za wejście / zadanie – tło jak dotąd */
   const col = q.msg ? SPEC_COL : q.rank != null ? (q.rank >= 7 ? PREM_GOLD : '#c8d6ef') : MEDAL[q.kind]; ctx.lineWidth = 3; ctx.strokeStyle = q.rank != null ? CFG.colors.ship : col; ctx.stroke();   // v0.99.3: awans – ramka w kolorze statku (środek: srebrny / złoty)
   if (q.msg) { drawSpecIcon(x + 66, y + h / 2, 64); text(q.msg, x + 130, y + h / 2, 30, CFG.colors.text, '800', 'left', FONT, w - 300); if (q.n != null) drawSpecAmt('+' + q.n, x + w - 24, y + h / 2, 34); ctx.restore(); return; }   // v0.128.0: punkty za wejście do gry / zadanie dnia
   if (q.rank != null) { drawRankBadgeFit(q.rank, x + 66, y + 40 - capBox(22, '700').a, y + 82 + capBox(38, '800').d, 96); text(Tx('ach.toastRank'), x + 130, y + 40, 22, CFG.colors.muted, '700', 'left'); text(RANKS[q.rank][0], x + 130, y + 82, 38, col, '800', 'left'); }
@@ -6791,7 +6797,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.152.2 · 2027-01-01", "items": ["Menu: informacja „Za wejście do gry +10” (i „Zadanie dnia +10”) pojawia się tuż nad kartą zadania dnia – tak samo długo jak dotąd, potem znika."]}, {"v": "v0.152.1 · 2027-01-01", "items": ["Menu: po nazwie utworu na dole ekranu wjeżdżają zielone przyciski odtwarzacza – poprzedni utwór, pauza / odtwarzanie, następny utwór. Lista to wszystkie 11 utworów w kolejności alfabetycznej; pierwszy wybierany jak dotąd.", "Zmiana utworu: obecny cichnie, wchodzi następny; po 3 s przyciski odjeżdżają, wjeżdża nazwa nowego utworu, a po niej znów przyciski."]}, {"v": "v0.152.0 · 2027-01-01", "items": ["Nowa gra w kampanii (Kampania 1 i Oko cyklonu): 10 punktów pobieramy dopiero po ukończeniu poziomu 5 – gdy gra skończy się wcześniej (także po wyjściu z gry), punkty zostają. Informacja o tym jest przy wyborze poziomu trudności."]}, {"v": "v0.151.1 · 2027-01-01", "items": ["Komunikaty głosowe nie przyciszają już muzyki – gra ona cały czas tak samo głośno."]}, {"v": "v0.151.0 · 2027-01-01", "items": ["Muzyka menu rusza od razu po uruchomieniu gry – już na ekranie ładowania, bez dotykania ekranu (jeśli przeglądarka na to pozwala; w aplikacji na Androida zawsze).", "Nazwa utworu: gdy w menu zaczyna grać muzyka (po uruchomieniu i po powrocie z gry), jej nazwa wjeżdża z lewej na dole ekranu, na wysokości numeru wersji, stoi 5 s i odjeżdża w lewo. W czasie gry nazwy się nie pokazują."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.152.3 · 2027-01-01", "items": ["Wejście do menu: karta „Zadanie dnia” płynnie wjeżdża z lewej, po niej informacja o premii dziennej (też z lewej), a 2,5 s później nazwa grającego utworu."]}, {"v": "v0.152.2 · 2027-01-01", "items": ["Menu: informacja „Za wejście do gry +10” (i „Zadanie dnia +10”) pojawia się tuż nad kartą zadania dnia – tak samo długo jak dotąd, potem znika."]}, {"v": "v0.152.1 · 2027-01-01", "items": ["Menu: po nazwie utworu na dole ekranu wjeżdżają zielone przyciski odtwarzacza – poprzedni utwór, pauza / odtwarzanie, następny utwór. Lista to wszystkie 11 utworów w kolejności alfabetycznej; pierwszy wybierany jak dotąd.", "Zmiana utworu: obecny cichnie, wchodzi następny; po 3 s przyciski odjeżdżają, wjeżdża nazwa nowego utworu, a po niej znów przyciski."]}, {"v": "v0.152.0 · 2027-01-01", "items": ["Nowa gra w kampanii (Kampania 1 i Oko cyklonu): 10 punktów pobieramy dopiero po ukończeniu poziomu 5 – gdy gra skończy się wcześniej (także po wyjściu z gry), punkty zostają. Informacja o tym jest przy wyborze poziomu trudności."]}, {"v": "v0.151.1 · 2027-01-01", "items": ["Komunikaty głosowe nie przyciszają już muzyki – gra ona cały czas tak samo głośno."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
@@ -9500,7 +9506,7 @@ function frame(now) {
   if (state === 'loading') { loadT += dt; if (loadProgress(loadT) >= 1) { state = 'start'; startFadeT = 0; if (FIRST_RUN && (TELE.undecided || !TELE.nick)) openConsent(false); else { introStart(); INTRO.after = () => { if (TELE.undecided || !TELE.nick) openConsent(false); else nickCheckStart(); }; } } }   // v0.150.0: pierwsze uruchomienie – od razu powitanie z formularzem, wlot menu po karcie bonusu
   else if (INTRO.t !== null) { const was = introOn(); introStep(dt); if (was && !introOn() && INTRO.after) { INTRO.after(); INTRO.after = null; } }   // v0.40.0: ekran ładowania; v0.45.0: potem zgoda na dane testowe
   else if (startFadeT > 0) startFadeT = Math.max(0, startFadeT - dt);
-  welcomeStep();
+  welcomeStep(); mseqTick();
   if (state === 'playing' && !paused && !hint && g && !g.test) { const st = ST(); st.time += dt; st.lvT += dt; }   // v0.39.0: statystyki – czas gry i poziomu                                       // v0.36.0: ruch statku w czasie rzeczywistym (także w czasie łagodnego startu)   // v0.32.0: start gry – przez 5 s czas gry przyspiesza od zera do pełnej prędkości
   const startK = state === 'playing' && g ? clamp((g.startT || 0) / CFG.startRampGame, 0, 1) : 1;
   if (state === 'playing' && !paused && !EXT) { if (tut) tutTick(dt); if (hint) { } else if (g.waitMove) HINTS.waitUpdate(dt); else update(dt * startK * startK * (3 - 2 * startK)); }   // v0.31.0: podpowiedź zatrzymuje grę; samouczek sterowania – rusza się tylko statek
