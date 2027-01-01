@@ -597,7 +597,7 @@
   "hint.prRockets1.t": "Lanciarazzi",
   "hint.prRockets1.d": "Due lanciatori estratti dalle ali sparano da soli razzi – alternando sinistra e destra – al nemico più vicino. Il razzo curva verso il bersaglio, quindi colpisce anche i caccia lontani dalla nave.",
   "hint.prRockets2.t": "Da dove arrivano i lanciatori",
-  "hint.prRockets2.d": "La capsula dei lanciatori (anello bianco) la dà il Boss 4 al livello 40. Dal livello 41 cade anche dai caccia abbattuti: 2% di probabilità, ma almeno ogni 100 abbattimenti. Se hai già i lanciatori – la capsula dà +50 pt. In Infinito non ci sono boss: la capsula cade solo dai caccia, dal livello 41.",
+  "hint.prRockets2.d": "La capsula dei lanciatori (anello bianco) la dà il Boss 4 al livello 40. Dal livello 41 cade anche dai caccia abbattuti: 2% di probabilità, ma almeno ogni 100 abbattimenti. Se hai già i lanciatori – la capsula dà +50 pt. In Infinito non ci sono boss: la capsula cade solo dai caccia, dal livello 41. Senza Premium la capsula cade solo dai caccia, dal livello 51.",
   "hint.prRockets3.t": "Perdita dei lanciatori",
   "hint.prRockets3.d": "I lanciatori fanno parte della nave: un colpo alla nave li distrugge con lei e la nave nuova non li ha. Ma dal relitto esce una capsula dei lanciatori – prendila con la nave nuova e torneranno.",
   "hint.prPods4.t": "Gregari dopo aver perso la nave",

@@ -597,7 +597,7 @@
   "hint.prRockets1.t": "Raketenwerfer",
   "hint.prRockets1.d": "Zwei Werfer an den Flügeln des Schiffs feuern selbstständig Raketen – abwechselnd links und rechts – auf den nächsten Gegner. Eine Rakete lenkt dem Ziel nach und trifft so auch Jäger weit weg vom Schiff.",
   "hint.prRockets2.t": "Woher die Werfer kommen",
-  "hint.prRockets2.d": "Die Werfer-Kapsel (weißer Ring) gibt Boss 4 auf Level 40. Ab Level 41 fällt sie auch von abgeschossenen Jägern: 2% Chance, aber spätestens alle 100 Abschüsse. Hast du die Werfer schon – bringt eine gefangene Kapsel +50 Pkt. Im Modus Unendlich gibt es keine Bosse – die Kapsel fällt nur von Jägern, ab Level 41.",
+  "hint.prRockets2.d": "Die Werfer-Kapsel (weißer Ring) gibt Boss 4 auf Level 40. Ab Level 41 fällt sie auch von abgeschossenen Jägern: 2% Chance, aber spätestens alle 100 Abschüsse. Hast du die Werfer schon – bringt eine gefangene Kapsel +50 Pkt. Im Modus Unendlich gibt es keine Bosse – die Kapsel fällt nur von Jägern, ab Level 41. Ohne Premium fällt die Kapsel nur von Jägern, ab Level 51.",
   "hint.prRockets3.t": "Verlust der Werfer",
   "hint.prRockets3.d": "Die Werfer sind Teil des Schiffs: Ein Treffer zerstört sie mit, und das neue Schiff hat sie nicht. Aus dem Wrack springt aber eine Werfer-Kapsel – fang sie mit dem neuen Schiff und die Werfer sind zurück.",
   "hint.prPods4.t": "Flügelmänner nach Schiffsverlust",

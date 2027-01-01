@@ -597,7 +597,7 @@
   "hint.prRockets1.t": "Rocket launchers",
   "hint.prRockets1.d": "Two launchers extended from the ship's wings fire rockets on their own – alternating left and right – at the nearest enemy. A rocket turns after its target, so it also hits fighters far from your ship.",
   "hint.prRockets2.t": "Where launchers come from",
-  "hint.prRockets2.d": "The launcher capsule (white ring) comes from Boss 4 on level 40. From level 41 it also drops from fighters you shoot down: a 2% chance, but at least every 100 kills. If you already have launchers – a caught capsule gives +50 pts. In Infinity there are no bosses – the capsule only drops from fighters, from level 41.",
+  "hint.prRockets2.d": "The launcher capsule (white ring) comes from Boss 4 on level 40. From level 41 it also drops from fighters you shoot down: a 2% chance, but at least every 100 kills. If you already have launchers – a caught capsule gives +50 pts. In Infinity there are no bosses – the capsule only drops from fighters, from level 41. Without Premium the capsule only drops from fighters, from level 51.",
   "hint.prRockets3.t": "Losing the launchers",
   "hint.prRockets3.d": "The launchers are part of the ship: a hit on the ship destroys them with it, and the new ship doesn't have them. But a launcher capsule pops out of the wreck – catch it with the new ship and the launchers return.",
   "hint.prPods4.t": "Wingmen after losing a ship",

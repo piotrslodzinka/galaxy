@@ -599,7 +599,7 @@
   "hint.prRockets1.t": "Działka rakietowe",
   "hint.prRockets1.d": "Dwa działka wysunięte ze skrzydeł statku same strzelają rakietami – na zmianę lewe i prawe – do najbliższego wroga. Rakieta skręca za celem, więc trafia także myśliwce, które są daleko od statku.",
   "hint.prRockets2.t": "Skąd działka",
-  "hint.prRockets2.d": "Kapsułę działek (biały okrąg) daje Boss 4 na poziomie 40. Od poziomu 41 wypada też z zestrzelonego myśliwca: 2% szans, ale nie rzadziej niż co 100 zestrzeleń. Gdy działka już są – złapana kapsuła daje +50 pkt. W Nieskończoności nie ma bossów – kapsuła wypada tylko z myśliwców, od poziomu 41.",
+  "hint.prRockets2.d": "Kapsułę działek (biały okrąg) daje Boss 4 na poziomie 40. Od poziomu 41 wypada też z zestrzelonego myśliwca: 2% szans, ale nie rzadziej niż co 100 zestrzeleń. Gdy działka już są – złapana kapsuła daje +50 pkt. W Nieskończoności nie ma bossów – kapsuła wypada tylko z myśliwców, od poziomu 41. Bez Premium kapsuła wypada tylko z myśliwców, od poziomu 51.",
   "hint.prRockets3.t": "Utrata działek",
   "hint.prRockets3.d": "Działka są częścią statku: trafienie statku niszczy je razem z nim i nowy statek ich nie ma. Z wraku wyskakuje jednak kapsuła działek – złap ją nowym statkiem, a działka wrócą.",
   "hint.prPods4.t": "Skrzydłowi po utracie statku",

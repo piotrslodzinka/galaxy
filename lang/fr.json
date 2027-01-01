@@ -597,7 +597,7 @@
   "hint.prRockets1.t": "Lance-roquettes",
   "hint.prRockets1.d": "Deux lanceurs sortis des ailes tirent tout seuls des roquettes – en alternant gauche et droite – sur l'ennemi le plus proche. La roquette suit sa cible, elle touche donc aussi les chasseurs loin du vaisseau.",
   "hint.prRockets2.t": "D'où viennent les lanceurs",
-  "hint.prRockets2.d": "La capsule de lanceurs (anneau blanc) vient du Boss 4 au niveau 40. À partir du niveau 41, elle tombe aussi des chasseurs abattus : 2 % de chances, mais au moins tous les 100 abattus. Si tu as déjà les lanceurs – la capsule rapporte +50 pts. En mode Infini, il n’y a pas de boss : la capsule tombe seulement des chasseurs, à partir du niveau 41.",
+  "hint.prRockets2.d": "La capsule de lanceurs (anneau blanc) vient du Boss 4 au niveau 40. À partir du niveau 41, elle tombe aussi des chasseurs abattus : 2 % de chances, mais au moins tous les 100 abattus. Si tu as déjà les lanceurs – la capsule rapporte +50 pts. En mode Infini, il n’y a pas de boss : la capsule tombe seulement des chasseurs, à partir du niveau 41. Sans Premium, la capsule tombe seulement des chasseurs, à partir du niveau 51.",
   "hint.prRockets3.t": "Perte des lanceurs",
   "hint.prRockets3.d": "Les lanceurs font partie du vaisseau : une touche les détruit avec lui et le nouveau vaisseau ne les a pas. Mais une capsule de lanceurs jaillit de l'épave – attrape-la avec le nouveau vaisseau et ils reviennent.",
   "hint.prPods4.t": "Ailiers après la perte du vaisseau",

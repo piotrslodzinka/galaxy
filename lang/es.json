@@ -597,7 +597,7 @@
   "hint.prRockets1.t": "Lanzacohetes",
   "hint.prRockets1.d": "Dos lanzadores que salen de las alas disparan cohetes solos – alternando izquierda y derecha – al enemigo más cercano. El cohete gira tras su objetivo, así que también alcanza cazas lejos de tu nave.",
   "hint.prRockets2.t": "De dónde salen los lanzadores",
-  "hint.prRockets2.d": "La cápsula de lanzadores (anillo blanco) la da el Jefe 4 en el nivel 40. Desde el nivel 41 también cae de cazas derribados: un 2% de probabilidad, pero al menos cada 100 derribos. Si ya tienes lanzadores – la cápsula da +50 pts. En Infinito no hay jefes: la cápsula solo cae de los cazas, desde el nivel 41.",
+  "hint.prRockets2.d": "La cápsula de lanzadores (anillo blanco) la da el Jefe 4 en el nivel 40. Desde el nivel 41 también cae de cazas derribados: un 2% de probabilidad, pero al menos cada 100 derribos. Si ya tienes lanzadores – la cápsula da +50 pts. En Infinito no hay jefes: la cápsula solo cae de los cazas, desde el nivel 41. Sin Premium la cápsula solo cae de los cazas, desde el nivel 51.",
   "hint.prRockets3.t": "Pérdida de los lanzadores",
   "hint.prRockets3.d": "Los lanzadores son parte de la nave: un impacto en la nave los destruye con ella y la nave nueva no los tiene. Pero de los restos sale una cápsula de lanzadores – atrápala con la nave nueva y volverán.",
   "hint.prPods4.t": "Escoltas al perder la nave",
