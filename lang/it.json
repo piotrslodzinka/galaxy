@@ -1052,5 +1052,8 @@
   "bd.findNoHere": "{n} non ha risultati in questa classifica",
   "bd.findFar": "La lista ha {n} posizioni – mostro l’ultima",
   "add.short": "Punti Premium insufficienti – puoi comprarne altri",
-  "add.buy": "COMPRA 1000 PT · {p}"
+  "add.buy": "COMPRA 1000 PT · {p}",
+  "pk.active": "PREMIUM ATTIVO",
+  "promo.rowP": "con Premium per tutto i punti non servono",
+  "promo.e.prem": "Hai Premium per tutto: i punti del codice non ti servono. Il codice non è stato usato."
 }

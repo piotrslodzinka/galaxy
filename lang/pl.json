@@ -1056,5 +1056,8 @@
   "bd.findNoHere": "{n} nie ma wyniku w tym rankingu",
   "bd.findFar": "Lista ma {n} miejsc – pokazuję ostatnie",
   "add.short": "Brakuje punktów Premium – możesz je dokupić",
-  "add.buy": "KUP 1000 PKT · {p}"
+  "add.buy": "KUP 1000 PKT · {p}",
+  "pk.active": "PREMIUM AKTYWNE",
+  "promo.rowP": "z Premium na wszystko punkty nie są potrzebne",
+  "promo.e.prem": "Masz Premium na wszystko – punkty z kodu nie są Ci potrzebne. Kod nie został zużyty."
 }
