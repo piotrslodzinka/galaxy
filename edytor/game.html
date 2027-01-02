@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.155.5', boardHlT: 3, boardTopSz: 92, rocketFreeAfter: 50, addScorePen: 10, addShipPrice: 5, addBtnGap: 175,   // v0.154.0: dodatki – kara w wyniku za punkt, cena statku, odstęp przycisku Dodatki nad statkiem
+  version: 'v0.156.0', boardHlT: 3, boardTopSz: 92, rocketFreeAfter: 50, addScorePen: 10, addShipPrice: 5, addBtnGap: 175,   // v0.154.0: dodatki – kara w wyniku za punkt, cena statku, odstęp przycisku Dodatki nad statkiem
    menuSeq: [0.2, 0.6, 0.5, 2.5],   // v0.152.3: wejście menu – opóźnienie karty zadania, jej wjazd, wjazd premii dziennej, przerwa do nazwy utworu (s)
    playerHold: 3, playerSlide: 0.5, playerOutT: 0.8, playerInT: 1.2,   // v0.152.1: odtwarzacz w menu – ikony zostają po zmianie (s), wjazd/odjazd ikon (s), wyciszenie starego i wejście nowego utworu (s)
    feeLevel: 5,   // v0.152.0: nowa gra w kampanii – opłata pobierana po ukończeniu tego poziomu
@@ -6290,7 +6290,7 @@ const RANKS = [100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200, 4000].map((p, i
 // tiers: [próg, punkty]; kind: 'count' – postęp liczbowy, 'best' – najlepszy wynik (np. bonus), 'flag' – zrobione/niezrobione
 const ACH = [
   { id: 'camp', kind: 'dl', tiers: [[1, 20], [2, 30], [3, 50], [4, 50]] },   // v0.127.0: stopnie = poziomy trudności (Kadet … Legenda); As łącznie 100 jak dotąd
-  { id: 'campNC', kind: 'flag', tiers: [[1, 150]] },
+  { id: 'campNC', sp: [10], kind: 'flag', tiers: [[1, 150]] },
   { id: 'kills', tr: true, kind: 'count', tiers: [[1000, 20], [5000, 40], [10000, 60], [25000, 100], [100000, 250]] },
   { id: 'kami', tr: true, kind: 'count', tiers: [[10, 15], [25, 25], [50, 40], [100, 80], [250, 120]] },
   { id: 'clean', tr: false, kind: 'best', tiers: [[10, 30], [20, 50], [35, 70], [45, 100], [50, 150]] },   // v0.72.1: progi 10 / 35 / 50
@@ -6301,30 +6301,30 @@ const ACH = [
   { id: 'bonus', tr: true, kind: 'best', unit: 'pkt', tiers: [[30, 15], [40, 25], [45, 40], [51, 80], [55, 120]] },
   { id: 'bossLeft', tr: true, kind: 'best', tiers: [[1, 20], [2, 40], [3, 60], [4, 80], [5, 100]] },   // v0.76.7: progi 1–5
   { id: 'acc100', tr: true, kind: 'count', tiers: [[1, 20], [2, 40], [3, 60], [5, 80], [10, 120]] },   // v0.72.2: liczba poziomów ze 100%
-  { id: 'medic', kind: 'flag', tiers: [[1, 20]] },
-  { id: 'medicLast', tr: false, kind: 'flag', tiers: [[1, 30]] },   // v0.73.1
+  { id: 'medic', sp: [5], kind: 'flag', tiers: [[1, 20]] },
+  { id: 'medicLast', sp: [5], tr: false, kind: 'flag', tiers: [[1, 30]] },   // v0.73.1
   { id: 'firstSG', tr: true, kind: 'best', tiers: [[1, 20], [2, 40], [3, 60], [4, 80], [5, 100]] },   // v0.73.2: ilu z rzędu na początku jednego poziomu
   { id: 'shieldX', tr: true, kind: 'count', tiers: [[100, 10], [500, 20], [1000, 30], [2500, 40], [5000, 50]] },   // v0.77.0
-  { id: 'lastSec', tr: true, kind: 'flag', tiers: [[1, 30]] },
-  { id: 'split2', tr: true, kind: 'flag', tiers: [[1, 30]] },
+  { id: 'lastSec', sp: [10], tr: true, kind: 'flag', tiers: [[1, 30]] },
+  { id: 'split2', sp: [5], tr: true, kind: 'flag', tiers: [[1, 30]] },
   { id: 'splitN', tr: true, kind: 'count', tiers: [[10, 10], [50, 20], [100, 30], [250, 40], [500, 50]] },
   { id: 'streakB', tr: false, kind: 'best', tiers: [[100, 15], [200, 30], [400, 50], [600, 80], [1000, 120]] },   // v0.126.0: maks. 1000 (było 50–500)
-  { id: 'nearMiss3', tr: true, kind: 'flag', tiers: [[1, 50]] },
-  { id: 'fast3', tr: true, kind: 'flag', tiers: [[1, 30]] },
+  { id: 'nearMiss3', sp: [20], tr: true, kind: 'flag', tiers: [[1, 50]] },
+  { id: 'fast3', sp: [20], tr: true, kind: 'flag', tiers: [[1, 30]] },
   { id: 'capsN', tr: true, kind: 'count', tiers: [[250, 20], [1000, 40], [2500, 60], [5000, 100], [10000, 150]] },
-  { id: 'capsB', tr: false, kind: 'flag', tiers: [[1, 50]] },
-  { id: 'capsP', tr: false, kind: 'flag', tiers: [[1, 50]] },
-  { id: 'fullSq', tr: false, kind: 'flag', tiers: [[1, 50]] },
-  { id: 'trainB', kind: 'count', unit: '/ 50', tiers: [[10, 30], [25, 60], [35, 90], [40, 120], [50, 250]] },
+  { id: 'capsB', sp: [10], tr: false, kind: 'flag', tiers: [[1, 50]] },
+  { id: 'capsP', sp: [20], tr: false, kind: 'flag', tiers: [[1, 50]] },
+  { id: 'fullSq', sp: [10], tr: false, kind: 'flag', tiers: [[1, 50]] },
+  { id: 'trainB', sp: [5, 10, 15, 20, 30], kind: 'count', unit: '/ 50', tiers: [[10, 30], [25, 60], [35, 90], [40, 120], [50, 250]] },
   { id: 'trainBoss', kind: 'time', tiers: [[20, 30], [18, 45], [16, 60], [14, 80], [13, 100]] },
   // v0.126.0: Kampania 2 „Oko cyklonu” (decyzja 435)
   { id: 'k2Camp', kind: 'dl', tiers: [[1, 20], [2, 30], [3, 50], [4, 50]] },   // v0.127.0
-  { id: 'k2CampNC', kind: 'flag', tiers: [[1, 150]] },
+  { id: 'k2CampNC', sp: [10], kind: 'flag', tiers: [[1, 150]] },
   { id: 'k2BossClean', tr: false, kind: 'set', tiers: [[10, 10], [20, 20], [30, 30], [40, 40], [50, 50]] },
   { id: 'k2Armor', tr: true, kind: 'count', tiers: [[100, 10], [750, 20], [1500, 30], [3000, 40], [5000, 50]] },
   { id: 'k2Rows', tr: true, kind: 'count', tiers: [[10, 10], [50, 20], [100, 30], [250, 40], [500, 50]] },
   { id: 'k2Cols', tr: true, kind: 'count', tiers: [[10, 10], [50, 20], [100, 30], [250, 40], [500, 50]] },
-  { id: 'k2L1', kind: 'flag', tiers: [[1, 50]] },
+  { id: 'k2L1', sp: [10], kind: 'flag', tiers: [[1, 50]] },
 ];
 for (const a of ACH) { Object.defineProperty(a, 't', { get: () => Tx('ach.' + a.id + '.t') }); Object.defineProperty(a, 'd', { get: () => Tx('ach.' + a.id + '.d') }); }   // v0.80.0
 let achOpen = false, achScroll = 0, achDrag = null;
@@ -6504,7 +6504,7 @@ let premTier = loadJSON('galaxy_prem_tier', null); if (premTier == null) premTie
 let premOwned = premTier >= 2;                                   // v0.154.0: „na wszystko” – gry, trening i dodatki bez punktów
 const premFeat = () => premTier >= 1;                            // v0.154.0: ulepszenia statku i Nieskończoność
 function premSetTier(t) { if (premTier < 1 && t >= 1) { for (const k of PREM_KEYS) if (k !== 'skin3d') premium[k] = true; savePremium(); }   /* v0.154.1: po zakupie opcje Premium od razu włączone */ premTier = Math.max(premTier, t); premOwned = premTier >= 2; saveJSON('galaxy_prem_tier', premTier); saveJSON('galaxy_prem_owned', premOwned); }
-const specTierPts = (a, k) => a.tiers.length === 1 ? 5 : Math.min(5, k + 1);
+const specTierPts = (a, k) => a.sp ? a.sp[k] : a.tiers.length === 1 ? 5 : Math.min(5, k + 1);   /* v0.156.0 (decyzja 529): stopnie 1–5 (brąz … purpura); wybrane osiągnięcia – własne punkty (sp) */
 const specEarned = () => { let n = 0; for (const a of ACH) { const v = achVal(a); a.tiers.forEach((t, k) => { if (achTier(a, k, v)) n += specTierPts(a, k); }); } return n; };
 const specPts = () => Math.max(0, SPEC_GRANT + specEarned() + specBonus - specSpent);
 function specAdd(n) { specBonus += n; saveJSON('galaxy_spec_bonus', specBonus); specSync(true); }
@@ -6870,7 +6870,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.155.5 · 2027-01-02", "items": ["Dodatki: napis o braku punktów i przycisk „Kup 1000 pkt” w kolorze punktów (różowym), jak na ekranie Premium."]}, {"v": "v0.155.4 · 2027-01-02", "items": ["Karta zadania dnia nie jest już ucięta po bokach.", "Premium na wszystko: w prawym górnym rogu zamiast punktów napis „PREMIUM AKTYWNE”.", "Kod promocyjny na punkty przy Premium na wszystko: gra informuje, że punkty nie są potrzebne, a kod nie zostaje zużyty."]}, {"v": "v0.155.3 · 2027-01-02", "items": ["Dodatki: przycisk pokazuje się także wtedy, gdy brakuje punktów – formularz mówi wtedy, że brakuje punktów Premium, i ma przycisk „Kup 1000 pkt · 5 zł” (w wersji testowej bez płatności)."]}, {"v": "v0.155.2 · 2027-01-01", "items": ["Przycisk „Dodatki” po poziomie pokazuje się tylko wtedy, gdy jest co dokupić: nie pojawia się, gdy wszystko masz na maksimum, zostały same opcje Premium, których nie masz, albo brakuje punktów."]}, {"v": "v0.155.1 · 2027-01-01", "items": ["Premium: przyciski KUP TERAZ i DOPŁAĆ 10 ZŁ znów działają (w v0.154.0–v0.155.0 dotknięcie nic nie robiło)."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.156.0 · 2027-01-02", "items": ["Nowe punkty za osiągnięcia: stopnie jak dotąd 1–5 (brąz 1, srebro 2, złoto 3, platyna 4, purpura 5); pojedyncze osiągnięcia: Bez powrotu, Przez sam środek, Idealny start, Pełna eskadra, W ostatniej chwili, Kolekcjoner Basic – 10; O mały włos, Zaklinacz czasu, Kolekcjoner Premium – 20; Bez leczenia, Ostatni medyk, Strzelając do rzutków – 5; Szkoła lotnicza – 5 / 10 / 15 / 20 / 30.", "Zdobyte już osiągnięcia liczą się według nowych stawek – saldo punktów może wzrosnąć."]}, {"v": "v0.155.5 · 2027-01-02", "items": ["Dodatki: napis o braku punktów i przycisk „Kup 1000 pkt” w kolorze punktów (różowym), jak na ekranie Premium."]}, {"v": "v0.155.4 · 2027-01-02", "items": ["Karta zadania dnia nie jest już ucięta po bokach.", "Premium na wszystko: w prawym górnym rogu zamiast punktów napis „PREMIUM AKTYWNE”.", "Kod promocyjny na punkty przy Premium na wszystko: gra informuje, że punkty nie są potrzebne, a kod nie zostaje zużyty."]}, {"v": "v0.155.3 · 2027-01-02", "items": ["Dodatki: przycisk pokazuje się także wtedy, gdy brakuje punktów – formularz mówi wtedy, że brakuje punktów Premium, i ma przycisk „Kup 1000 pkt · 5 zł” (w wersji testowej bez płatności)."]}, {"v": "v0.155.2 · 2027-01-01", "items": ["Przycisk „Dodatki” po poziomie pokazuje się tylko wtedy, gdy jest co dokupić: nie pojawia się, gdy wszystko masz na maksimum, zostały same opcje Premium, których nie masz, albo brakuje punktów."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
