@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.155.4', boardHlT: 3, boardTopSz: 92, rocketFreeAfter: 50, addScorePen: 10, addShipPrice: 5, addBtnGap: 175,   // v0.154.0: dodatki – kara w wyniku za punkt, cena statku, odstęp przycisku Dodatki nad statkiem
+  version: 'v0.155.5', boardHlT: 3, boardTopSz: 92, rocketFreeAfter: 50, addScorePen: 10, addShipPrice: 5, addBtnGap: 175,   // v0.154.0: dodatki – kara w wyniku za punkt, cena statku, odstęp przycisku Dodatki nad statkiem
    menuSeq: [0.2, 0.6, 0.5, 2.5],   // v0.152.3: wejście menu – opóźnienie karty zadania, jej wjazd, wjazd premii dziennej, przerwa do nazwy utworu (s)
    playerHold: 3, playerSlide: 0.5, playerOutT: 0.8, playerInT: 1.2,   // v0.152.1: odtwarzacz w menu – ikony zostają po zmianie (s), wjazd/odjazd ikon (s), wyciszenie starego i wejście nowego utworu (s)
    feeLevel: 5,   // v0.152.0: nowa gra w kampanii – opłata pobierana po ukończeniu tego poziomu
@@ -5647,7 +5647,7 @@ function drawAddonLayer() {
     text(Tx('shop.pay'), A.x0, A.sumY, 28, M, '600', 'left'); if (premOwned) text(Tx('shop.free'), A.x0 + textW(Tx('shop.pay'), 28, '600') + 20, A.sumY, 28, CFG.colors.bonus, '700', 'left'); else drawSpecAmt(cost, A.x0 + textW(Tx('shop.pay'), 28, '600') + 70, A.sumY, 30);
     const lx = drawSpecAmt(Math.max(0, bal - cost), A.xr, A.sumY, 30); text(Tx('shop.left'), lx - 16, A.sumY, 28, M, '600', 'right');
     if (n) text(Tx('shop.pen', { n: n * CFG.addScorePen }), A.xr, A.sumY + 40, 24, PREM_GOLD, '700', 'right');
-    if (A.short) { text(Tx('add.short'), LW / 2, A.noteY, 28, PREM_GOLD, '700'); const b = A.buy; roundRectPath(b.x, b.y, b.w, b.h, 22); ctx.fillStyle = 'rgba(255,198,26,0.12)'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = PREM_GOLD; ctx.stroke(); text(Tx('add.buy', { p: PREM_PRICE.pts }), b.x + b.w / 2, b.y + b.h / 2, 34, PREM_GOLD, '800'); }
+    if (A.short) { text(Tx('add.short'), LW / 2, A.noteY, 28, SPEC_COL, '700'); const b = A.buy; roundRectPath(b.x, b.y, b.w, b.h, 22); ctx.fillStyle = SPEC_COL; ctx.fill(); text(Tx('add.buy', { p: PREM_PRICE.pts }), b.x + b.w / 2, b.y + b.h / 2, 34, '#07101f', '800'); }   /* v0.155.5: kolor punktów (jak przycisk pakietu 1000 pkt) */
     roundRectPath(A.go.x, A.go.y, A.go.w, A.go.h, 22); ctx.fillStyle = CFG.colors.ship; ctx.fill(); text(Tx('add.ok'), A.go.x + A.go.w / 2, A.go.y + A.go.h / 2, 40, CFG.colors.buttonText, '800');
     text(Tx('add.skip'), LW / 2, A.skipY, 30, M, '700');
     return;
@@ -6870,7 +6870,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.155.4 · 2027-01-02", "items": ["Karta zadania dnia nie jest już ucięta po bokach.", "Premium na wszystko: w prawym górnym rogu zamiast punktów napis „PREMIUM AKTYWNE”.", "Kod promocyjny na punkty przy Premium na wszystko: gra informuje, że punkty nie są potrzebne, a kod nie zostaje zużyty."]}, {"v": "v0.155.3 · 2027-01-02", "items": ["Dodatki: przycisk pokazuje się także wtedy, gdy brakuje punktów – formularz mówi wtedy, że brakuje punktów Premium, i ma przycisk „Kup 1000 pkt · 5 zł” (w wersji testowej bez płatności)."]}, {"v": "v0.155.2 · 2027-01-01", "items": ["Przycisk „Dodatki” po poziomie pokazuje się tylko wtedy, gdy jest co dokupić: nie pojawia się, gdy wszystko masz na maksimum, zostały same opcje Premium, których nie masz, albo brakuje punktów."]}, {"v": "v0.155.1 · 2027-01-01", "items": ["Premium: przyciski KUP TERAZ i DOPŁAĆ 10 ZŁ znów działają (w v0.154.0–v0.155.0 dotknięcie nic nie robiło)."]}, {"v": "v0.155.0 · 2027-01-01", "items": ["Wyniki: po przewinięciu listy pojawia się okrągły przycisk „na górę”.", "Wyniki: lupa przy tytule – wpisz nick, a lista przewinie się do gracza, albo numer, a przejdzie do tego miejsca. Znaleziony wiersz świeci na żółto.", "Rankingi świata: gra wysyła czas gry razem z wynikiem – nienaturalnie szybkie wyniki serwer odrzuci."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.155.5 · 2027-01-02", "items": ["Dodatki: napis o braku punktów i przycisk „Kup 1000 pkt” w kolorze punktów (różowym), jak na ekranie Premium."]}, {"v": "v0.155.4 · 2027-01-02", "items": ["Karta zadania dnia nie jest już ucięta po bokach.", "Premium na wszystko: w prawym górnym rogu zamiast punktów napis „PREMIUM AKTYWNE”.", "Kod promocyjny na punkty przy Premium na wszystko: gra informuje, że punkty nie są potrzebne, a kod nie zostaje zużyty."]}, {"v": "v0.155.3 · 2027-01-02", "items": ["Dodatki: przycisk pokazuje się także wtedy, gdy brakuje punktów – formularz mówi wtedy, że brakuje punktów Premium, i ma przycisk „Kup 1000 pkt · 5 zł” (w wersji testowej bez płatności)."]}, {"v": "v0.155.2 · 2027-01-01", "items": ["Przycisk „Dodatki” po poziomie pokazuje się tylko wtedy, gdy jest co dokupić: nie pojawia się, gdy wszystko masz na maksimum, zostały same opcje Premium, których nie masz, albo brakuje punktów."]}, {"v": "v0.155.1 · 2027-01-01", "items": ["Premium: przyciski KUP TERAZ i DOPŁAĆ 10 ZŁ znów działają (w v0.154.0–v0.155.0 dotknięcie nic nie robiło)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
