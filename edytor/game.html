@@ -69,7 +69,7 @@ const FONT = '"Oxanium", system-ui, -apple-system, "Segoe UI", Roboto, sans-seri
 const DEV_BUILD = true;
 
 const CFG = {
-  version: 'v0.156.0', boardHlT: 3, boardTopSz: 92, rocketFreeAfter: 50, addScorePen: 10, addShipPrice: 5, addBtnGap: 175,   // v0.154.0: dodatki – kara w wyniku za punkt, cena statku, odstęp przycisku Dodatki nad statkiem
+  version: 'v0.156.1', boardHlT: 3, boardTopSz: 92, rocketFreeAfter: 50, addScorePen: 10, addShipPrice: 5, addBtnGap: 175,   // v0.154.0: dodatki – kara w wyniku za punkt, cena statku, odstęp przycisku Dodatki nad statkiem
    menuSeq: [0.2, 0.6, 0.5, 2.5],   // v0.152.3: wejście menu – opóźnienie karty zadania, jej wjazd, wjazd premii dziennej, przerwa do nazwy utworu (s)
    playerHold: 3, playerSlide: 0.5, playerOutT: 0.8, playerInT: 1.2,   // v0.152.1: odtwarzacz w menu – ikony zostają po zmianie (s), wjazd/odjazd ikon (s), wyciszenie starego i wejście nowego utworu (s)
    feeLevel: 5,   // v0.152.0: nowa gra w kampanii – opłata pobierana po ukończeniu tego poziomu
@@ -6299,7 +6299,7 @@ const ACH = [
   { id: 'proj', tr: true, kind: 'count', tiers: [[100, 10], [200, 20], [500, 30], [1000, 40], [2500, 50]] },   // v0.73.0: tylko bomby kasetowe
   { id: 'rock', tr: true, kind: 'count', tiers: [[100, 10], [200, 20], [500, 30], [1000, 40], [2500, 50]] },   // v0.73.0
   { id: 'bonus', tr: true, kind: 'best', unit: 'pkt', tiers: [[30, 15], [40, 25], [45, 40], [51, 80], [55, 120]] },
-  { id: 'bossLeft', tr: true, kind: 'best', tiers: [[1, 20], [2, 40], [3, 60], [4, 80], [5, 100]] },   // v0.76.7: progi 1–5
+  { id: 'bossLeft', sp: [1, 2, 3, 10, 20], tr: true, kind: 'best', tiers: [[1, 20], [2, 40], [3, 60], [4, 80], [5, 100]] },   // v0.76.7: progi 1–5
   { id: 'acc100', tr: true, kind: 'count', tiers: [[1, 20], [2, 40], [3, 60], [5, 80], [10, 120]] },   // v0.72.2: liczba poziomów ze 100%
   { id: 'medic', sp: [5], kind: 'flag', tiers: [[1, 20]] },
   { id: 'medicLast', sp: [5], tr: false, kind: 'flag', tiers: [[1, 30]] },   // v0.73.1
@@ -6308,7 +6308,7 @@ const ACH = [
   { id: 'lastSec', sp: [10], tr: true, kind: 'flag', tiers: [[1, 30]] },
   { id: 'split2', sp: [5], tr: true, kind: 'flag', tiers: [[1, 30]] },
   { id: 'splitN', tr: true, kind: 'count', tiers: [[10, 10], [50, 20], [100, 30], [250, 40], [500, 50]] },
-  { id: 'streakB', tr: false, kind: 'best', tiers: [[100, 15], [200, 30], [400, 50], [600, 80], [1000, 120]] },   // v0.126.0: maks. 1000 (było 50–500)
+  { id: 'streakB', sp: [1, 2, 3, 10, 20], tr: false, kind: 'best', tiers: [[100, 15], [250, 30], [500, 50], [1000, 80], [2000, 120]] },   /* v0.156.1 (decyzja 530): progi 100/250/500/1000/2000 */   // v0.126.0: maks. 1000 (było 50–500)
   { id: 'nearMiss3', sp: [20], tr: true, kind: 'flag', tiers: [[1, 50]] },
   { id: 'fast3', sp: [20], tr: true, kind: 'flag', tiers: [[1, 30]] },
   { id: 'capsN', tr: true, kind: 'count', tiers: [[250, 20], [1000, 40], [2500, 60], [5000, 100], [10000, 150]] },
@@ -6870,7 +6870,7 @@ function drawAchPop(A, x0) {                                     // v0.72.9: opi
   ctx.restore();
 }
 // ----- „O grze” – kompendium (treść jak w wiki, skrócona) -----
-/*NEWS*/const NEWS = [{"v": "v0.156.0 · 2027-01-02", "items": ["Nowe punkty za osiągnięcia: stopnie jak dotąd 1–5 (brąz 1, srebro 2, złoto 3, platyna 4, purpura 5); pojedyncze osiągnięcia: Bez powrotu, Przez sam środek, Idealny start, Pełna eskadra, W ostatniej chwili, Kolekcjoner Basic – 10; O mały włos, Zaklinacz czasu, Kolekcjoner Premium – 20; Bez leczenia, Ostatni medyk, Strzelając do rzutków – 5; Szkoła lotnicza – 5 / 10 / 15 / 20 / 30.", "Zdobyte już osiągnięcia liczą się według nowych stawek – saldo punktów może wzrosnąć."]}, {"v": "v0.155.5 · 2027-01-02", "items": ["Dodatki: napis o braku punktów i przycisk „Kup 1000 pkt” w kolorze punktów (różowym), jak na ekranie Premium."]}, {"v": "v0.155.4 · 2027-01-02", "items": ["Karta zadania dnia nie jest już ucięta po bokach.", "Premium na wszystko: w prawym górnym rogu zamiast punktów napis „PREMIUM AKTYWNE”.", "Kod promocyjny na punkty przy Premium na wszystko: gra informuje, że punkty nie są potrzebne, a kod nie zostaje zużyty."]}, {"v": "v0.155.3 · 2027-01-02", "items": ["Dodatki: przycisk pokazuje się także wtedy, gdy brakuje punktów – formularz mówi wtedy, że brakuje punktów Premium, i ma przycisk „Kup 1000 pkt · 5 zł” (w wersji testowej bez płatności)."]}, {"v": "v0.155.2 · 2027-01-01", "items": ["Przycisk „Dodatki” po poziomie pokazuje się tylko wtedy, gdy jest co dokupić: nie pojawia się, gdy wszystko masz na maksimum, zostały same opcje Premium, których nie masz, albo brakuje punktów."]}];/*/NEWS*/
+/*NEWS*/const NEWS = [{"v": "v0.156.1 · 2027-01-02", "items": ["Mistrz serii: nowe progi bonusu za serię – 100, 250, 500, 1000, 2000 pkt; za 4. stopień 10 punktów, za 5. – 20.", "Za jednym zamachem: za 4. stopień 10 punktów, za 5. – 20."]}, {"v": "v0.156.0 · 2027-01-02", "items": ["Nowe punkty za osiągnięcia: stopnie jak dotąd 1–5 (brąz 1, srebro 2, złoto 3, platyna 4, purpura 5); pojedyncze osiągnięcia: Bez powrotu, Przez sam środek, Idealny start, Pełna eskadra, W ostatniej chwili, Kolekcjoner Basic – 10; O mały włos, Zaklinacz czasu, Kolekcjoner Premium – 20; Bez leczenia, Ostatni medyk, Strzelając do rzutków – 5; Szkoła lotnicza – 5 / 10 / 15 / 20 / 30.", "Zdobyte już osiągnięcia liczą się według nowych stawek – saldo punktów może wzrosnąć."]}, {"v": "v0.155.5 · 2027-01-02", "items": ["Dodatki: napis o braku punktów i przycisk „Kup 1000 pkt” w kolorze punktów (różowym), jak na ekranie Premium."]}, {"v": "v0.155.4 · 2027-01-02", "items": ["Karta zadania dnia nie jest już ucięta po bokach.", "Premium na wszystko: w prawym górnym rogu zamiast punktów napis „PREMIUM AKTYWNE”.", "Kod promocyjny na punkty przy Premium na wszystko: gra informuje, że punkty nie są potrzebne, a kod nie zostaje zużyty."]}, {"v": "v0.155.3 · 2027-01-02", "items": ["Dodatki: przycisk pokazuje się także wtedy, gdy brakuje punktów – formularz mówi wtedy, że brakuje punktów Premium, i ma przycisk „Kup 1000 pkt · 5 zł” (w wersji testowej bez płatności)."]}];/*/NEWS*/
 const ABOUT = {
   play: [
     { k: 1 },
