@@ -1050,5 +1050,7 @@
   "bd.findWait": "Cerco…",
   "bd.findNo": "Nessun giocatore «{n}»",
   "bd.findNoHere": "{n} non ha risultati in questa classifica",
-  "bd.findFar": "La lista ha {n} posizioni – mostro l’ultima"
+  "bd.findFar": "La lista ha {n} posizioni – mostro l’ultima",
+  "add.short": "Punti Premium insufficienti – puoi comprarne altri",
+  "add.buy": "COMPRA 1000 PT · {p}"
 }

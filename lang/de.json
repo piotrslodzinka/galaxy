@@ -1050,5 +1050,7 @@
   "bd.findWait": "Suche…",
   "bd.findNo": "Kein Spieler mit dem Nick „{n}“",
   "bd.findNoHere": "{n} hat kein Ergebnis in dieser Rangliste",
-  "bd.findFar": "Die Liste hat {n} Plätze – zeige den letzten"
+  "bd.findFar": "Die Liste hat {n} Plätze – zeige den letzten",
+  "add.short": "Zu wenig Premium-Punkte – du kannst welche kaufen",
+  "add.buy": "1000 PKT KAUFEN · {p}"
 }

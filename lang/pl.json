@@ -1054,5 +1054,7 @@
   "bd.findWait": "Szukam…",
   "bd.findNo": "Nie ma gracza o nicku „{n}”",
   "bd.findNoHere": "{n} nie ma wyniku w tym rankingu",
-  "bd.findFar": "Lista ma {n} miejsc – pokazuję ostatnie"
+  "bd.findFar": "Lista ma {n} miejsc – pokazuję ostatnie",
+  "add.short": "Brakuje punktów Premium – możesz je dokupić",
+  "add.buy": "KUP 1000 PKT · {p}"
 }

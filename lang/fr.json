@@ -1050,5 +1050,7 @@
   "bd.findWait": "Recherche…",
   "bd.findNo": "Aucun joueur nommé « {n} »",
   "bd.findNoHere": "{n} n’a pas de score dans ce classement",
-  "bd.findFar": "La liste a {n} places – voici la dernière"
+  "bd.findFar": "La liste a {n} places – voici la dernière",
+  "add.short": "Pas assez de points Premium – tu peux en acheter",
+  "add.buy": "ACHETER 1000 PTS · {p}"
 }
